@@ -46,6 +46,8 @@ const dayLeft = k => k.set.daily > 0 ? k.set.daily - (k.today.d === today() ? k.
 const sitLeft = k => k.sit.start ? k.set.sitMax - (Date.now() - k.sit.start) / 60000 : k.set.sitMax;
 const dayOver = k => dayLeft(k) <= 0;
 function sittingDone(k = kid()) {
+  // minutes that ran out while the app was closed: the break counts from when they ran out
+  if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + k.set.sitMax * 60000); }
   // after a long enough break, a new sitting may start by itself (a grown-up can switch this off)
   if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > BREAK_MIN * 60000) k.sit = {done: 0, at: 0, start: 0};
   return k.sit.done >= k.set.rounds || (k.sit.start > 0 && sitLeft(k) <= 0);
@@ -153,7 +155,7 @@ function setPin(then) {
     <p class="oops" role="alert"></p><button class="big">${esc(P().save)}</button></div></form>`, 'blue');
   $('form').onsubmit = async e => { e.preventDefault(); const v = $('#pin').value.trim();
     if (!/^\d{4}$/.test(v)) { $('.oops').textContent = P().pinHelp; return; }
-    db.pin = await hash('pin:' + v); flushSave(); then(); };
+    if (db.pin) db.pinReset = new Date().toLocaleDateString('en-IN'); db.pin = await hash('pin:' + v); flushSave(); then(); };
 }
 const lockBtn = () => `${offline.s === 'update' ? `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>` : ''}<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
 const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); $('#upd')?.addEventListener('click', applyUpdate); };
@@ -434,7 +436,7 @@ function parent(first) {
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LANGS[c.lang].t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
   const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinReset ? `<p class="bubble soft">${esc(fill(pp.pinWasReset, {d: db.pinReset}))}</p>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}

@@ -206,3 +206,4 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .mission{background:#3d4a86!important}
 .updpill{background:var(--sun);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;min-height:44px;box-shadow:0 3px 0 #d9a200}
 .pill.play{background:var(--coral);color:#fff}
+.me.swap{background:var(--card);border-radius:999px;padding:2px 12px;min-height:48px;display:flex;align-items:center;gap:4px;font-size:30px;box-shadow:0 3px 0 #0002}.me.swap small{font-size:16px;opacity:.7}

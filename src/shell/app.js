@@ -161,9 +161,9 @@ const lockBtn = () => `${offline.s === 'update' ? `<button class="updpill" id="u
 const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); $('#upd')?.addEventListener('click', applyUpdate); };
 
 /* ---------- choosing who plays ---------- */
-function who() {
+function who(fromHome) {
   if (db.kids.length === 1) { db.now = db.kids[0].id; save(); return home(); }
-  show(`<section class="screen">${bar('<span></span>', lockBtn())}${mynu()}<h1>${esc(LANGS.en.t.who)}<small>${esc(LANGS.hi.t.who)}</small></h1>
+  show(`<section class="screen">${bar(fromHome ? homeBtn : '<span></span>', lockBtn())}${mynu()}<h1>${esc(LANGS.en.t.who)}<small>${esc(LANGS.hi.t.who)}</small></h1>
     <div class="kids">${db.kids.map(k => `<button class="kid" data-k="${k.id}"><span>${k.av}</span><b>${esc(k.name)}</b></button>`).join('')}</div></section>`, 'blue');
   wireLock(who); applyUpdate();
   $$('[data-k]').forEach(b => b.onclick = () => { db.now = b.dataset.k; save(); applySettings(); home(); });
@@ -184,7 +184,8 @@ function home() {
   // children see the best level they have reached, never a drop; under 6 they see no levels
   const tile = g => `<button class="tile" data-g="${g.id}"><span class="em">${g.icon}</span><b>${esc(T().games[g.id])}</b>${k.set.scores && k.age >= 6 && k.games[g.id] ? `<small>${esc(fill(T().level, {n: k.games[g.id].best || k.games[g.id].lvl}))}</small>` : ''}</button>`;
   const hello = k.name ? fill(T().hello, {name: k.name}) : T().helloNoName, soon = endSoon(k);
-  show(`<section class="screen home">${bar(`<span class="me">${k.av}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
+  const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${k.av}<small>⇄</small></button>` : `<span class="me">${k.av}</span>`;
+  show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
     <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>
@@ -197,6 +198,7 @@ function home() {
     </div>
     <h2>${esc(T().allGames)}</h2><div class="tiles small">${others.map(tile).join('')}</div></section>`);
   wireLock(); speak(soon ? hello + ' ' + soon : hello);
+  $('#swap')?.addEventListener('click', () => who(true));
   $$('[data-g]').forEach(b => b.onclick = () => playRound(GAMES.find(g => g.id === b.dataset.g)));
   $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, garden, stickers, dress})[b.dataset.f]());
   $('.hero .mynu').onclick = () => { $('.hero .mynu').classList.add('hop'); later(() => $('.hero .mynu')?.classList.remove('hop'), 700); speak(soon || hello); };

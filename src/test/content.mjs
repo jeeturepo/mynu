@@ -1,0 +1,47 @@
+// Checks every game, every level, both languages: one right answer, no repeats, no missing words or pictures.
+// node test/content.mjs
+import fs from 'fs'; import vm from 'vm'; import path from 'path';
+const shell = path.resolve(import.meta.dirname, '../shell');
+const win = {}; win.window = win; const box = vm.createContext(win);
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'games.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+const {GAMES, LANGS, PIC} = win;
+let bad = 0; const fail = (m) => { if (bad++ < 40) console.log('✗', m); };
+// every word id used anywhere has a picture and an English name; list Hindi gaps
+const enKeys = Object.keys(LANGS.en.words);
+for (const id of Object.keys(PIC)) if (!LANGS.en.words[id]) fail(`no English word for picture ${id}`);
+const hiMissing = Object.keys(PIC).filter(id => !LANGS.hi.words[id]); if (hiMissing.length) console.log('Hindi words missing (English is used):', hiMissing.join(', '));
+for (const L of Object.values(LANGS)) {
+  for (const [l, w] of L.alphabet) { if (!PIC[w]) fail(`${L.name} letter ${l}: no picture for ${w}`); }
+  for (const lvl of L.spell) for (const [id, t] of lvl) { if (!PIC[id]) fail(`${L.name} spell ${id}: no picture`);
+    if (L === LANGS.en && t.replace(/ /g, '') !== L.words[id]) fail(`${L.name} spell ${id}: tiles ${t} don't spell ${L.words[id]}`);
+    if (L === LANGS.hi && t.replace(/ /g, '') !== L.words[id]) fail(`${L.name} spell ${id}: tiles ${t} don't spell ${L.words[id]}`); }
+  if (L.numberWords(99) === undefined || L.numberWords(123456).includes('undefined')) fail(`${L.name} numberWords`);
+  for (const key of Object.keys(LANGS.en.t)) if (!(key in L.t)) fail(`${L.name}: missing text ${key}`);
+  for (const key of Object.keys(LANGS.en.t.p)) if (!(key in L.t.p)) fail(`${L.name}: missing grown-up text ${key}`);
+  for (const key of Object.keys(LANGS.en.t.games)) if (!(key in L.t.games)) fail(`${L.name}: missing game name ${key}`);
+}
+if (LANGS.hi.numberWords(99) !== 'निन्यानवे' || LANGS.hi.numberWords(45) !== 'पैंतालीस') fail('Hindi number words are out of order');
+console.log('en 1,23,456 =', LANGS.en.numberWords(123456), '| hi =', LANGS.hi.numberWords(123456));
+console.log('times:', LANGS.en.time(3, 45), '|', LANGS.hi.time(1, 30), '|', LANGS.hi.time(2, 30), '|', LANGS.hi.time(4, 15), '|', LANGS.hi.time(12, 45), '|', LANGS.hi.time(7, 20));
+let made = 0;
+for (const code of Object.keys(LANGS)) {
+  const L = LANGS[code], W = id => L.words[id] || LANGS.en.words[id] || id;
+  for (const g of GAMES) for (let lvl = 1; lvl <= g.levels; lvl++) for (let i = 0; i < 300; i++) {
+    const where = `${code} ${g.id} level ${lvl}`;
+    let q; try { q = g.make(lvl, {lang: L, t: L.t, W, O: id => L.oblique?.[id] || W(id)}); } catch (e) { fail(`${where}: ${e.stack.split('\n').slice(0, 2).join(' ')}`); break; }
+    made++;
+    const all = JSON.stringify(q);
+    if (/undefined|NaN|null|\{[a-zA-Z]\}/.test(all.replace(/"cls":null/g, ''))) { fail(`${where}: ${all.slice(0, 200)}`); break; }
+    if (!q.text) fail(`${where}: no text`);
+    if (q.kind === 'explore') { if (new Set(q.items.map(x => x.id)).size !== q.items.length) fail(`${where}: repeated item`); continue; }
+    if (q.kind === 'build') { if (!q.target.every(t => q.tiles.includes(t))) fail(`${where}: tiles can't make the word`); continue; }
+    if (q.kind === 'pay') { if (!(q.price > 0) || !q.money.length) fail(`${where}: bad price`); continue; }
+    const ok = q.choices.filter(c => c.ok);
+    if (ok.length !== 1) { fail(`${where}: ${ok.length} right answers: ${q.text} ${q.choices.map(c => c.label).join('|')}`); break; }
+    if (new Set(q.choices.map(c => c.html)).size !== q.choices.length) { fail(`${where}: repeated choices ${q.text} ${q.choices.map(c => c.label).join('|')}`); break; }
+    if (q.choices.length < 2) { fail(`${where}: only one choice`); break; }
+    if (g.id === 'find' && lvl < 5 && new Set(q.choices.map(c => c.label)).size !== q.choices.length) { fail(`${where}: two pictures share a name`); break; }
+  }
+}
+console.log(`${made} questions made, ${bad ? bad + ' problems' : 'no problems'}`);
+process.exitCode = bad ? 1 : 0;

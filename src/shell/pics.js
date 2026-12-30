@@ -41,15 +41,12 @@ window.STICKERS = {
   travel: ['🛺', '🚂', '🚌', '🚲', '⛵', '✈️', '🚀', '🚜', '🏔️', '🏖️', '🏝️', '🌋', '🚁', '🛶', '🚤', '🗺️'],
   nature: ['🌳', '🌴', '🌵', '🌻', '🌈', '⭐', '🌙', '☀️', '⛅', '❄️', '🌊', '🍄', '🌾', '🍁', '🌺', '🪨'],
 };
-// Things Mynu can wear, chosen by the child once they have enough stars. Pure fun, nothing to buy.
-window.OUTFITS = [
-  {id: 'none', stars: 0}, {id: 'cap', stars: 15}, {id: 'scarf', stars: 30}, {id: 'crown', stars: 60},
-  {id: 'glasses', stars: 100}, {id: 'garland', stars: 150},
-];
+// Places: the sky and ground on every screen. The garden is free; the rest are in Mynu's shop (shop.js).
 window.SCENES = [
-  {id: 'garden', stars: 0, sky: '#bfe8ff', ground: '#3aa66a'}, {id: 'beach', stars: 25, sky: '#aee6f5', ground: '#f2d49b'},
-  {id: 'hills', stars: 50, sky: '#cfe3ff', ground: '#5b9e5a'}, {id: 'desert', stars: 80, sky: '#ffe2b3', ground: '#e3b46b'},
-  {id: 'snow', stars: 120, sky: '#dcecff', ground: '#f4f8ff'}, {id: 'night', stars: 180, sky: '#27305e', ground: '#2d5244'},
+  {id: 'garden', sky: '#bfe8ff', ground: '#3aa66a'}, {id: 'beach', sky: '#aee6f5', ground: '#f2d49b'},
+  {id: 'hills', sky: '#cfe3ff', ground: '#5b9e5a'}, {id: 'desert', sky: '#ffe2b3', ground: '#e3b46b'},
+  {id: 'mustard', sky: '#d8efff', ground: '#e6c229'}, {id: 'monsoon', sky: '#a9b6c2', ground: '#2f7d4a'},
+  {id: 'snow', sky: '#dcecff', ground: '#f4f8ff'}, {id: 'night', sky: '#27305e', ground: '#2d5244'},
 ];
 
 // A phone that can't draw a picture shows an empty box. Draw each one once, compare with a character that no phone has,

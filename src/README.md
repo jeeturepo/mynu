@@ -1,6 +1,6 @@
 # Mynu's Garden
 
-A learning game for children aged 1.5 to 10, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 15 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, and an English reading ladder taught at the right level) plus rangoli, music, a garden and a sticker book. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
+A learning game for children aged 1.5 to 10, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 15 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, and an English reading ladder taught at the right level) plus rangoli, music, a garden, a sticker book and Mynu's shop, where children spend the stars they earn on things for Mynu, the garden, places and rangoli colours. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
 
 ## Put it on a phone
 
@@ -18,12 +18,13 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`
 - Check every game and level in both languages: `node test/content.mjs`
 - Check moving to another phone: `node test/move.mjs`
+- Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
 - See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`
 - Check every screen at phone sizes in a real browser: `node test/layout.cjs ../docs` (see the first line of that file for what it needs)
 - Add a region: copy one in `shell/regions.js` (money, coins and notes, a price for each thing, names), check it with someone who lives there, add it to `REGION_ORDER`, then run the check.

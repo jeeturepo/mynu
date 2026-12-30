@@ -72,6 +72,14 @@ function check() {
         const free = await pg.$$eval('[data-f]', b => [...new Set(b.map(x => x.dataset.f))]);
         if (age === 8 || age === 3) for (const f of free) { await pg.evaluate(() => window.__mynu.route()); await sleep(60); await pg.click(`[data-f="${f}"]`).catch(() => {}); await snap(`${lang} ${f}`); }
         if (age !== 8 && age !== 3) continue;
+        // the shop: every shelf, and every thing as owned, affordable and not yet
+        for (const shelf of ['mynu', 'garden', 'places', 'colours']) { await pg.evaluate(s => window.__mynu.shop(s), shelf); await snap(`${lang} shop ${shelf}`); }
+        for (const [state, spent] of [['later', 136], ['can', 100]]) for (const id of await pg.evaluate(() => window.Shop.ITEMS.map(i => i.id))) {
+          await pg.evaluate((id, spent) => { const k = window.__mynu.db().kids[0]; k.spent = spent; k.owned = []; k.paid = {}; window.__mynu.shopItem(id); }, id, spent); await snap(`${lang} shop ${id} ${state}`);
+        }
+        await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.spent = 0; k.stars = 600; k.owned = []; k.paid = {}; for (const i of window.Shop.ITEMS) window.Shop.buy(k, i.id); window.__mynu.shopItem('wheel'); }); await snap(`${lang} shop owned`);
+        for (const f of ['garden', 'dress', 'rangoli']) { await pg.evaluate(f => window.__mynu[f](), f); await snap(`${lang} ${f} with everything`); }
+        await pg.evaluate(() => window.__mynu.shop('garden')); await snap(`${lang} shop all owned`);
         for (const g of games) {
           const levels = await pg.evaluate(g => window.GAMES.find(x => x.id === g).levels, g);
           for (let L = 1; L <= levels; L++) for (let i = 0; i < (quick ? 1 : 3); i++) {

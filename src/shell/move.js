@@ -36,6 +36,9 @@ window.Move = (() => {
         stars: int(k.stars, 0, 1e7) ?? 0, flowers: int(k.flowers, 0, 1e7) ?? 0,
         stickers: (Array.isArray(k.stickers) ? k.stickers : []).filter(x => typeof x === 'string' && x.length <= 16).slice(0, 500),
         outfit: str(k.outfit, 24) || 'none', scene: str(k.scene, 24) || 'garden', games: g, set: sets,
+        // the shop: stars spent, things owned and what was paid for each (a file from before the shop has none: shop.js gives back what it had)
+        spent: int(k.spent, 0, 1e7) ?? 0, owned: (Array.isArray(k.owned) ? k.owned : []).filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 300),
+        paid: Object.fromEntries(Object.entries(isObj(k.paid) ? k.paid : {}).filter(([id, n]) => /^[a-z]{1,16}$/.test(id) && int(n, 1, 1000)).slice(0, 300)), ...(k.shop === 1 && {shop: 1}),
         today: isObj(k.today) && k.today.d === day && day ? {d: day, ms: int(Math.round(k.today.ms), 0, 864e5) ?? 0} : {d: '', ms: 0}});
     }
     if (!kids.length) return {bad: 'empty'};
@@ -54,6 +57,8 @@ window.Move = (() => {
       if (t.today.d && t.today.d === m.today?.d) m.today.ms = Math.max(m.today.ms, t.today.ms); else if (t.today.d) m.today = {...t.today}; // the file's day is today (read() checked), so it replaces an older day
       m.stars = Math.max(m.stars, t.stars); m.flowers = Math.max(m.flowers, t.flowers);
       m.stickers = [...new Set([...m.stickers, ...t.stickers])];
+      m.owned = [...new Set([...(m.owned || []), ...(t.owned || [])])]; m.paid = {...t.paid, ...m.paid};
+      m.spent = Math.min(m.stars, Object.entries(m.paid).reduce((a, [id, n]) => a + (m.owned.includes(id) ? n : 0), 0)); // everything owned on either phone, paid for once
       for (const [id, s] of Object.entries(t.games)) { const a = m.games[id];
         if (!a || s.best > (a.best || 0) || (s.best === (a.best || 0) && s.plays > a.plays)) m.games[id] = {...s, seen: [...new Set([...(a?.seen || []), ...s.seen])].slice(-60)}; }
       now.updated.push(m.name || m.av);

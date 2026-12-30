@@ -18,15 +18,15 @@ let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
 db.set = {sound: true, voice: true, ...db.set};
-for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); } // older saves
+for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 const save = () => { saveTimer ||= setTimeout(flushSave, 300); };
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => document.hidden && flushSave());
 const kid = () => db.kids.find(k => k.id === db.now);
-const newKid = () => Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
-  games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}});
+const newKid = () => Garden.upgrade(Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
+  games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}}));
 const ks = () => kid()?.set || kidDefaults(4);
 const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1});
 applySettings();
@@ -192,7 +192,7 @@ function moveScreen(back, pp = P()) {
     let got = {bad: 'other'}; try { if (f.size < 5e6) got = Move.read(await f.text(), GAMES, LANG_ORDER, today()); } catch {}
     e.target.value = '';
     if (got.bad) { $('.oops').textContent = got.bad === 'newer' ? pp.moveNewer : got.bad === 'empty' ? pp.moveEmpty : pp.moveBad; return; }
-    got.kids.forEach(Shop.upgrade); const now = Move.merge(db, got, kidDefaults); db.guideSeen = true; flushSave(); applySettings();
+    got.kids.forEach(Shop.upgrade); const now = Move.merge(db, got, kidDefaults); db.kids.forEach(Garden.upgrade); db.guideSeen = true; flushSave(); applySettings();
     show(`<section class="screen door">${mynu()}<div class="panel"><p class="bubble">${esc(fill(pp.moveDone, {a: now.added.join(', ') || pp.moveNone, u: now.updated.join(', ') || pp.moveNone}))}</p>
       <button class="big" id="go">${esc(pp.done)}</button></div></section>`, 'blue');
     $('#go').onclick = route;
@@ -244,8 +244,13 @@ function mynuPick(k) { // a different game each day, from the ones that fit
   const fit = GAMES.filter(g => fits(k, g)), d = new Date();
   return fit[(d.getDate() + d.getMonth() * 31 + k.id.length) % fit.length];
 }
+const visitorEm = id => { const e = Garden.visitor(id)?.em; return e && EMOJI_OK(e) ? e : '🦋'; }; // one this phone can't draw shows as a butterfly
+const decorOf = k => Shop.ITEMS.filter(i => i.shelf === 'garden' && Shop.owns(k, i.id)).map(i => i.id);
+// the first visit on a new day moves the garden on: seeds grow a stage, and a visitor may come (garden.js)
+const gardenDay = k => { if (Garden.newDay(k, today(), Date.now(), decorOf(k), EMOJI_OK)) save(); };
 function home() {
   const k = kid(); if (!k) return route();
+  gardenDay(k);
   if (dayOver(k)) return dayDone();
   if (sittingDone(k)) return rest();
   if (k.set.meal && k.set.mealStep === 3) return talkCards();
@@ -257,17 +262,21 @@ function home() {
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
-    <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>
+    <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>${wishBar(k)}
     <h2>${esc(T().free)}</h2><div class="tiles">
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
-      <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b></button>
+      <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${visitorEm(k.visitor)}</i>` : ''}</button>
       ${k.set.scores ? `<button class="tile" data-f="stickers"><span class="em">📒</span><b>${esc(T().stickers)}</b></button>
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
       <button class="tile" data-f="shop"><span class="em">🛍️</span><b>${esc(T().shop.title)}</b></button>` : ''}
     </div>
     <h2>${esc(T().allGames)}</h2><div class="tiles small">${others.map(tile).join('')}</div></section>`);
-  wireLock(); speak(soon ? hello + ' ' + soon : hello);
+  // a wish the child has saved enough for is said once, never bought by itself
+  const w = wishItem(k), enough = w && Shop.wallet(k) >= w.price && k.wishSaid !== k.wish ? ' ' + fill(T().gard.enough, {thing: itemName(w.id)}) : '';
+  if (enough) { k.wishSaid = k.wish; save(); }
+  wireLock(); speak((soon ? hello + ' ' + soon : hello) + enough);
+  $('#wish')?.addEventListener('click', () => shopItem(k.wish));
   $('#swap')?.addEventListener('click', () => who(true));
   $$('[data-g]').forEach(b => b.onclick = () => playRound(GAMES.find(g => g.id === b.dataset.g)));
   $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
@@ -465,16 +474,40 @@ function stickers() {
   const k = kid();
   show(`<section class="screen">${bar(homeBtn, starCount())}<h1>${esc(T().stickers)}</h1>
     ${Object.values(STICKERS).map(set => `<div class="book">${set.map(s => `<span class="${k.stickers.includes(s) ? '' : 'empty'}">${k.stickers.includes(s) ? s : ''}</span>`).join('')}</div>`).join('')}
+    <h2>${esc(T().gard.friends)}</h2><div class="book">${Garden.VISITORS.filter(v => k.met.includes(v.id) || (EMOJI_OK(v.em) && (!v.needs || decorOf(k).includes(v.needs)))).map(v => `<span class="${k.met.includes(v.id) ? '' : 'empty'}">${k.met.includes(v.id) ? visitorEm(v.id) : ''}</span>`).join('')}</div>
     <div class="dots next" aria-hidden="true">${Array.from({length: STARS_PER_STICKER}, (_, i) => `<i class="${i < k.stars % STARS_PER_STICKER ? 'on' : ''}"></i>`).join('')}</div></section>`);
   speak(T().stickers);
 }
-function garden() {
-  const k = kid();
+function garden(said = '') {
+  const k = kid(), G = T().gard;
   // things bought in the shop stand in the garden; one this phone can't draw (moved from another phone) shows as a flower
   const decor = Shop.ITEMS.filter(i => i.shelf === 'garden' && Shop.owns(k, i.id)).map(i => `<span>${EMOJI_OK(i.em) ? i.em : '🌼'}</span>`).join('');
-  show(`<section class="screen">${bar(homeBtn, `${starCount()}${shopBtn('garden')}`)}<h1>${esc(T().garden)}</h1>${decor ? `<div class="garden decor">${decor}</div>` : ''}<div class="garden">${flowerRow(Math.min(k.flowers, 120))}</div>${mynu('small')}</section>`);
-  speak(T().gardenSay); wireShopBtn();
+  const v = k.visitor && Garden.visitor(k.visitor);
+  const pots = k.pots.map((p, i) => `<button class="pot${p ? '' : ' empty'}" data-pot="${i}" aria-label="${esc(p ? G.stage[Garden.stage(k, p)] : G.emptyPot)}">${p ? Garden.look(k, p) : ''}</button>`).join('');
+  show(`<section class="screen">${bar(homeBtn, `${starCount()}${shopBtn('seeds')}`)}<h1>${esc(T().garden)}</h1>
+    ${v ? `<button class="visitor" id="visitor" aria-label="${esc(G.visitors[v.id])}">${visitorEm(v.id)}</button>` : ''}${decor ? `<div class="garden decor">${decor}</div>` : ''}
+    <div class="pots">${pots}</div>${k.vase ? `<p class="vase">🏺 <b>${k.vase}</b></p>` : ''}
+    <div class="garden">${flowerRow(Math.min(k.flowers, 120))}</div>${mynu('small')}</section>`);
+  speak(said || (v ? G.someone : T().gardenSay)); wireShopBtn();
   $$('.garden span').forEach(f => f.onclick = () => { f.classList.remove('wiggle'); void f.offsetWidth; f.classList.add('wiggle'); Voice.pop(); });
+  $('#visitor')?.addEventListener('click', () => {
+    const id = Garden.meet(k); save(); Voice.big();
+    // the visitor's name in the child's language, then in the other one
+    const other = LANG_ORDER.find(c => c !== k.lang && LANGS[c]), name = G.visitors[id];
+    const el = $('#visitor'); el.disabled = true; el.classList.add('met'); later(() => el.remove(), 1600);
+    speak(fill(G.came, {a: name}), () => other && speak(fill(G.inOther, {lang: G.langName[other] || LANGS[other].name}), () => Voice.say(LANGS[other].t.gard.visitors[id], LANGS[other].voice)));
+  });
+  $$('[data-pot]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.pot, p = k.pots[i];
+    if (!p) { // an empty pot: seeds come from the shop, or one free a day for children without stars
+      if (k.set.scores) return shop('seeds', true);
+      if (k.freeSeed === today()) return speak(G.tomorrow);
+      Garden.plant(k, 'marigold'); k.freeSeed = today(); save(); Voice.pop(); return garden(G.plantedFree);
+    }
+    const st = Garden.stage(k, p);
+    if (st < 3) { b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); return speak(G.stage[st]); }
+    Garden.pick(k, i); save(); Voice.big(); garden(fill(k.vase === 1 ? G.picked1 : G.picked, {n: k.vase, f: G.flowers[p.s]}));
+  });
 }
 function dress() {
   const k = kid();
@@ -500,6 +533,9 @@ const itemPic = it => it.shelf === 'mynu' ? mynu('tiny', false, it.id) : it.shel
 // a price of 10 or less as that many stars to count; more as a number
 const priceTag = it => it.price <= 10 ? `<span class="pstars" aria-label="${it.price} ${esc(T().stars)}">${'⭐'.repeat(Math.min(5, it.price))}${it.price > 5 ? '<br>' + '⭐'.repeat(it.price - 5) : ''}</span>` : `<span class="pnum">⭐ ${it.price}</span>`;
 // how many of the price the child has: a jar that fills
+const wishItem = k => k.set.scores && k.wish && Shop.item(k.wish) && !Shop.owns(k, k.wish) ? Shop.item(k.wish) : null;
+// the thing a child is saving for, on home: how close they are; nothing is bought until they choose
+const wishBar = k => { const w = wishItem(k); return w ? `<button class="wishbar" id="wish" aria-label="${esc(T().gard.myWish)}">🌟 ${itemPic(w)}${Shop.wallet(k) >= w.price ? '<b>✅</b>' : jar(k, w)}</button>` : ''; };
 const jar = (k, it) => `<span class="jar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(Shop.wallet(k) / it.price * 100))}%"></i></span><small>${esc(fill(T().shop.of, {m: Shop.wallet(k), n: it.price}))}</small>`;
 function shop(shelf = 'mynu', talk = false) {
   const k = kid(); if (!k || !k.set.scores) return home();
@@ -520,13 +556,17 @@ function shopItem(id, said = '') {
   const preview = it.shelf === 'mynu' ? mynu('', false, id)
     : it.shelf === 'places' ? `<div class="scenecard" style="background:${sceneBg(id)}">${mynu('small')}</div>`
     : it.cols ? `<div class="dots3 large">${Object.values(it.cols).map(c => `<i style="background:${c}"></i>`).join('')}</div>`
+    : it.seed ? `<div class="garden huge seedgrow"><span>🌰</span><small>→</small><span>${it.em}</span></div>`
     : `<div class="garden huge"><span>${it.em}</span></div>`;
   const use = {mynu: S.wear, places: S.goThere, garden: S.see, colours: S.paint}[it.shelf];
-  const words = said || fill(have ? say('have') : can ? say('costs') : m === 0 ? S.saveFor0 : m === 1 ? S.saveFor1 : say('saveFor'), {thing: name, n: it.price, m});
+  const pot = Garden.freePot(k) >= 0, G = T().gard;
+  const words = said || (it.seed && !pot ? G.potsFull : fill(have ? say('have') : can ? say('costs') : m === 0 ? S.saveFor0 : m === 1 ? S.saveFor1 : say('saveFor'), {thing: name, n: it.price, m}) + (it.seed ? ' ' + G.grows : ''));
   show(`<section class="screen store">${bar(`<button class="round" id="back" aria-label="${esc(S.back)}">←</button>`, starCount())}<div class="preview">${preview}</div><p class="bubble">${esc(words)}</p>
     ${have ? `<button class="big" id="use">${esc(use)}</button>${k.paid[id] ? `<button class="pill" id="giveback">${esc(S.giveBack)}</button>` : ''}`
+      : it.seed && !pot ? `<button class="big" id="use">${esc(S.see)}</button>`
       : can ? `<div class="row wrap"><button class="big buy" id="buy" disabled>✅ ⭐ ${it.price}</button><button class="pill" id="no">✋ ${esc(S.notNow)}</button></div>`
-      : `<div class="item later">${jar(k, it)}</div><button class="pill" id="no">✋ ${esc(S.back)}</button>`}</section>`);
+      : `<div class="item later">${jar(k, it)}</div><button class="pill" id="no">✋ ${esc(S.back)}</button>`}
+    ${!have && !it.seed ? `<button class="pill${k.wish === id ? ' on' : ''}" id="wishme">🌟 ${esc(k.wish === id ? G.myWish : G.makeWish)}</button>` : ''}</section>`);
   speak(words);
   const back = () => shop(it.shelf);
   $('#back').onclick = back; $('#no')?.addEventListener('click', back);
@@ -534,6 +574,8 @@ function shopItem(id, said = '') {
   if ($('#buy')) later(() => { if ($('#buy')) $('#buy').disabled = false; }, 600);
   $('#buy')?.addEventListener('click', () => {
     if (!Shop.buy(k, id)) return back();
+    if (k.wish === id) k.wish = null;
+    if (it.seed) { Garden.plant(k, id); save(); Voice.big(); return garden(G.planted); }
     if (it.shelf === 'mynu') k.outfit = id; else if (it.shelf === 'places') k.scene = id;
     save(); Voice.big();
     shopItem(id, say('yours') + ' ' + {mynu: say('onMynu'), places: S.allAround, garden: S.inGarden, colours: S.inRangoli}[it.shelf]);
@@ -542,9 +584,11 @@ function shopItem(id, said = '') {
   $('#use')?.addEventListener('click', () => {
     if (it.shelf === 'mynu') { k.outfit = id; save(); return dress(); }
     if (it.shelf === 'places') { k.scene = id; save(); return dress(); }
-    if (it.shelf === 'garden') return garden();
+    if (it.shelf === 'garden' || it.seed) return garden();
     rangoli();
   });
+  // a wish: the one thing a child is saving for, shown on home; tap again to stop wishing for it
+  $('#wishme')?.addEventListener('click', () => { k.wish = k.wish === id ? null : id; k.wishSaid = null; save(); Voice.tick(); shopItem(id, k.wish ? G.wishSet : G.wishOff); });
   // swapping back for the stars takes two taps at least a second apart (a quick double tap does nothing), and resets after 4 seconds
   let sureAt = 0;
   $('#giveback')?.addEventListener('click', e => {
@@ -759,5 +803,5 @@ let lastTouch = 0;
 document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input')) e.preventDefault(); lastTouch = now; }, {passive: false});
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shop, shopItem, garden, dress, rangoli}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shop, shopItem, garden, dress, rangoli, stickers, home}; // for the tests
 }

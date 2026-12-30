@@ -474,7 +474,7 @@ function stickers() {
   const k = kid();
   show(`<section class="screen">${bar(homeBtn, starCount())}<h1>${esc(T().stickers)}</h1>
     ${Object.values(STICKERS).map(set => `<div class="book">${set.map(s => `<span class="${k.stickers.includes(s) ? '' : 'empty'}">${k.stickers.includes(s) ? s : ''}</span>`).join('')}</div>`).join('')}
-    <h2>${esc(T().gard.friends)}</h2><div class="book">${Garden.VISITORS.filter(v => EMOJI_OK(v.em) && (k.met.includes(v.id) || !v.needs || decorOf(k).includes(v.needs))).map(v => `<span class="${k.met.includes(v.id) ? '' : 'empty'}">${k.met.includes(v.id) ? v.em : ''}</span>`).join('')}</div>
+    <h2>${esc(T().gard.friends)}</h2><div class="book">${Garden.VISITORS.filter(v => k.met.includes(v.id) || (EMOJI_OK(v.em) && (!v.needs || decorOf(k).includes(v.needs)))).map(v => `<span class="${k.met.includes(v.id) ? '' : 'empty'}">${k.met.includes(v.id) ? visitorEm(v.id) : ''}</span>`).join('')}</div>
     <div class="dots next" aria-hidden="true">${Array.from({length: STARS_PER_STICKER}, (_, i) => `<i class="${i < k.stars % STARS_PER_STICKER ? 'on' : ''}"></i>`).join('')}</div></section>`);
   speak(T().stickers);
 }

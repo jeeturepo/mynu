@@ -39,6 +39,12 @@ window.Move = (() => {
         // the shop: stars spent, things owned and what was paid for each (a file from before the shop has none: shop.js gives back what it had)
         spent: int(k.spent, 0, 1e7) ?? 0, owned: (Array.isArray(k.owned) ? k.owned : []).filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 300),
         paid: Object.fromEntries(Object.entries(isObj(k.paid) ? k.paid : {}).filter(([id, n]) => /^[a-z]{1,16}$/.test(id) && int(n, 1, 1000)).slice(0, 300)), ...(k.shop === 1 && {shop: 1}),
+        // the garden between visits (garden.js): pots, days grown, the vase, visitors met, one waiting, and a wish
+        pots: (Array.isArray(k.pots) ? k.pots : []).slice(0, 6).map(p => isObj(p) && /^[a-z0-9]{1,16}$/.test(p.s) && int(p.d, 0, 1e6) !== null ? {s: p.s, d: p.d} : null),
+        gday: int(k.gday, 0, 1e6) ?? 0, vase: int(k.vase, 0, 1e6) ?? 0, sown: int(k.sown, 0, 1e7) ?? 0,
+        met: (Array.isArray(k.met) ? k.met : []).filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 100),
+        ...(typeof k.visitor === 'string' && /^[a-z]{1,16}$/.test(k.visitor) && {visitor: k.visitor}),
+        ...(typeof k.wish === 'string' && /^[a-z0-9]{1,16}$/.test(k.wish) && {wish: k.wish}),
         today: isObj(k.today) && k.today.d === day && day ? {d: day, ms: int(Math.round(k.today.ms), 0, 864e5) ?? 0} : {d: '', ms: 0}});
     }
     if (!kids.length) return {bad: 'empty'};
@@ -58,7 +64,10 @@ window.Move = (() => {
       m.stars = Math.max(m.stars, t.stars); m.flowers = Math.max(m.flowers, t.flowers);
       m.stickers = [...new Set([...m.stickers, ...t.stickers])];
       m.owned = [...new Set([...(m.owned || []), ...(t.owned || [])])]; m.paid = {...t.paid, ...m.paid};
-      m.spent = Math.min(m.stars, Object.entries(m.paid).reduce((a, [id, n]) => a + (m.owned.includes(id) ? n : 0), 0)); // everything owned on either phone, paid for once
+      m.sown = Math.max(m.sown || 0, t.sown || 0);
+      m.spent = Math.min(m.stars, m.sown + Object.entries(m.paid).reduce((a, [id, n]) => a + (m.owned.includes(id) ? n : 0), 0)); // everything owned on either phone, paid for once
+      m.gday = Math.max(m.gday || 0, t.gday); m.vase = Math.max(m.vase || 0, t.vase); m.met = [...new Set([...(m.met || []), ...t.met])];
+      if (!(m.pots || []).some(Boolean)) m.pots = t.pots; m.visitor ||= t.visitor; m.wish ||= t.wish;
       for (const [id, s] of Object.entries(t.games)) { const a = m.games[id];
         if (!a || s.best > (a.best || 0) || (s.best === (a.best || 0) && s.plays > a.plays)) m.games[id] = {...s, seen: [...new Set([...(a?.seen || []), ...s.seen])].slice(-60)}; }
       now.updated.push(m.name || m.av);

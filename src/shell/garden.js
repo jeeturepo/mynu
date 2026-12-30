@@ -3,8 +3,7 @@
 // Checked by test/garden.mjs.
 window.Garden = (() => {
   const POTS = 6;
-  // Seeds: bought for stars in the shop (or one free a day for children without stars). A stage a day: seed, sprout, leaves, flower.
-  const SEEDS = [{id: 'marigold', price: 3, em: '🌼'}, {id: 'tulip', price: 4, em: '🌷'}, {id: 'rose', price: 5, em: '🌹'}, {id: 'sunflower2', price: 5, em: '🌻'}];
+  // Seeds: bought for stars in the shop (shop.js, the seeds shelf), or one free a day for children without stars. A stage a day: seed, sprout, leaves, flower.
   const STAGES = ['🌰', '🌱', '🌿'];
   // Visitors: some come to any garden, others only to something the child put there
   const VISITORS = [
@@ -14,7 +13,7 @@ window.Garden = (() => {
     {id: 'peacock', em: '🦚', needs: 'rainbow'}, {id: 'monkey', em: '🐒', needs: 'carousel'}, {id: 'elephant', em: '🐘', needs: 'wheel'},
     {id: 'rabbit', em: '🐇', needs: 'mushroom'}, {id: 'sparrow', em: '🐦', needs: 'sunflower'},
   ];
-  const seed = id => SEEDS.find(s => s.id === id);
+  const seed = id => Shop.ITEMS.find(s => s.seed && s.id === id);
   const visitor = id => VISITORS.find(v => v.id === id);
 
   function upgrade(k) {
@@ -31,18 +30,18 @@ window.Garden = (() => {
   // A new day seen on this phone moves the garden one day on, however long the child was away; the clock going back moves nothing.
   // Returns true when it moved.
   function newDay(k, dateText, now, decor, canDraw = () => true) {
-    if (k.gdate === dateText || (k.gat && now < k.gat)) return false;
+    if (k.gdate === dateText) return false;
+    if (k.gat && now < k.gat) { k.gdate = dateText; k.gat = now; return false; } // the clock went back: nothing grows now, and the next real day carries on
     const first = !k.gdate;
     k.gdate = dateText; k.gat = now;
-    if (first) return false; // the first visit after the update starts the count; nothing grows yet
-    k.gday++;
+    if (!first) k.gday++; // the first visit starts the count: nothing grows yet, but a visitor may come
     // a new visitor only when nobody is waiting: one who hasn't been met yet stays
     if (!k.visitor) {
       const can = VISITORS.filter(v => (!v.needs || decor.includes(v.needs)) && canDraw(v.em));
       const fresh = can.filter(v => !k.met.includes(v.id)), from = fresh.length ? fresh : can;
       if (from.length) k.visitor = from[(k.gday * 7 + k.met.length) % from.length].id;
     }
-    return true;
+    return !first || !!k.visitor;
   }
   // 0 seed, 1 sprout, 2 leaves, 3 flower
   const stage = (k, pot) => Math.min(3, Math.max(0, k.gday - pot.d));
@@ -52,5 +51,5 @@ window.Garden = (() => {
   // a grown flower is picked into the vase, which frees its pot
   function pick(k, i) { const p = k.pots[i]; if (!p || stage(k, p) < 3) return false; k.pots[i] = null; k.vase++; return true; }
   function meet(k) { const v = k.visitor; if (!v) return null; k.visitor = null; if (!k.met.includes(v)) k.met.push(v); return v; }
-  return {POTS, SEEDS, VISITORS, seed, visitor, upgrade, newDay, stage, look, freePot, plant, pick, meet};
+  return {POTS, VISITORS, seed, visitor, upgrade, newDay, stage, look, freePot, plant, pick, meet};
 })();

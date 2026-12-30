@@ -80,6 +80,13 @@ function check() {
         await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.spent = 0; k.stars = 600; k.owned = []; k.paid = {}; for (const i of window.Shop.ITEMS) window.Shop.buy(k, i.id); window.__mynu.shopItem('wheel'); }); await snap(`${lang} shop owned`);
         for (const f of ['garden', 'dress', 'rangoli']) { await pg.evaluate(f => window.__mynu[f](), f); await snap(`${lang} ${f} with everything`); }
         await pg.evaluate(() => window.__mynu.shop('garden')); await snap(`${lang} shop all owned`);
+        // the garden between visits: every stage in the pots, a visitor waiting, the vase, a wish on home, the seeds shelf, garden friends
+        await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.gday = 5; k.pots = [{s: 'rose', d: 5}, {s: 'sunseed', d: 4}, {s: 'marigold', d: 3}, {s: 'hibiscus', d: 1}, null, null]; k.visitor = 'peacock'; k.vase = 12; k.met = ['duck', 'bee']; window.__mynu.garden(); }); await snap(`${lang} garden pots and visitor`);
+        await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.wish = 'wheel'; k.owned = k.owned.filter(x => x !== 'wheel'); k.spent = 590; window.__mynu.home(); }); await snap(`${lang} home with a wish`);
+        await pg.evaluate(() => window.__mynu.shop('seeds')); await snap(`${lang} shop seeds`);
+        await pg.evaluate(() => window.__mynu.shopItem('rose')); await snap(`${lang} shop seed`);
+        await pg.evaluate(() => { window.__mynu.db().kids[0].pots = Array(6).fill({s: 'rose', d: 0}); window.__mynu.shopItem('rose'); }); await snap(`${lang} shop seed pots full`);
+        await pg.evaluate(() => window.__mynu.stickers()); await snap(`${lang} stickers and friends`);
         for (const g of games) {
           const levels = await pg.evaluate(g => window.GAMES.find(x => x.id === g).levels, g);
           for (let L = 1; L <= levels; L++) for (let i = 0; i < (quick ? 1 : 3); i++) {

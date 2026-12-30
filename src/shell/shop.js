@@ -20,9 +20,12 @@ window.Shop = (() => {
     // Colours: three more rangoli colours in each pack; Mynu says each new colour's name
     {id: 'soft', shelf: 'colours', price: 10, cols: {sky: '#7fd3ff', mint: '#9be7c4', peach: '#ffc8a2'}},
     {id: 'festival', shelf: 'colours', price: 12, cols: {rani: '#e0218a', turquoise: '#1fb5ad', lime: '#a4d82b'}},
+    // Seeds: planted in a pot in the garden, never owned, so there is always something to save for. They grow a stage a day (garden.js).
+    {id: 'marigold', shelf: 'seeds', price: 3, em: '🌼', seed: true}, {id: 'sunseed', shelf: 'seeds', price: 4, em: '🌻', seed: true},
+    {id: 'rose', shelf: 'seeds', price: 5, em: '🌹', seed: true}, {id: 'hibiscus', shelf: 'seeds', price: 5, em: '🌺', seed: true},
     {id: 'special', shelf: 'colours', price: 20, cols: {gold: '#d4a017', silver: '#c0c6cc', maroon: '#8b1a3a'}},
   ];
-  const SHELVES = [{id: 'mynu', em: '🐦'}, {id: 'garden', em: '🌳'}, {id: 'places', em: '🏞️'}, {id: 'colours', em: '🎨'}];
+  const SHELVES = [{id: 'mynu', em: '🐦'}, {id: 'seeds', em: '🌱'}, {id: 'garden', em: '🌳'}, {id: 'places', em: '🏞️'}, {id: 'colours', em: '🎨'}];
   const FREE = ['none', 'garden']; // always theirs: Mynu with nothing on, and the garden place
   // Before the shop, outfits and places came at these stars earned. Whatever a child had reached stays theirs.
   const BEFORE = {cap: 15, scarf: 30, crown: 60, glasses: 100, garland: 150, beach: 25, hills: 50, desert: 80, snow: 120, night: 180};
@@ -35,6 +38,7 @@ window.Shop = (() => {
     k.spent = Number.isInteger(k.spent) && k.spent >= 0 ? k.spent : 0;
     k.owned = Array.isArray(k.owned) ? k.owned.filter(id => typeof id === 'string') : [];
     k.paid = k.paid && typeof k.paid === 'object' && !Array.isArray(k.paid) ? k.paid : {};
+    k.sown = Number.isInteger(k.sown) && k.sown >= 0 ? k.sown : 0; // stars spent on seeds
     if (!k.shop) {
       for (const [id, n] of Object.entries(BEFORE)) if ((k.stars || 0) >= n && !k.owned.includes(id)) k.owned.push(id);
       for (const id of [k.outfit, k.scene]) if (id && item(id) && !k.owned.includes(id)) k.owned.push(id);
@@ -46,6 +50,7 @@ window.Shop = (() => {
   function buy(k, id) {
     const it = item(id);
     if (!it || owns(k, id) || wallet(k) < it.price) return false;
+    if (it.seed) { k.spent += it.price; k.sown = (k.sown || 0) + it.price; return true; } // a seed is planted, not kept: the garden plants it
     k.spent += it.price; k.owned.push(id); k.paid[id] = it.price;
     return true;
   }

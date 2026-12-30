@@ -505,7 +505,7 @@ function shop(shelf = 'mynu', talk = false) {
   const k = kid(); if (!k || !k.set.scores) return home();
   const S = T().shop, items = Shop.ITEMS.filter(i => i.shelf === shelf && usable(i))
     .sort((a, b) => Shop.owns(k, a.id) - Shop.owns(k, b.id) || a.price - b.price); // things to buy first, cheapest first
-  show(`<section class="screen shop">${bar(homeBtn, starCount())}<h1>${esc(S.title)}</h1>
+  show(`<section class="screen store">${bar(homeBtn, starCount())}<h1>${esc(S.title)}</h1>
     <div class="row wrap shelves">${Shop.SHELVES.map(s => `<button class="pill${s.id === shelf ? ' on' : ''}" data-shelf="${s.id}" aria-label="${esc(S.shelves[s.id])}">${s.em}</button>`).join('')}</div>
     <div class="tiles">${items.map(it => { const have = Shop.owns(k, it.id), can = Shop.wallet(k) >= it.price;
       return `<button class="tile item${have ? ' have' : can ? '' : ' later'}" data-it="${it.id}">${itemPic(it)}<b>${esc(itemName(it.id))}</b>${have ? `<small>✅ ${esc(S.yoursShort)}</small>` : priceTag(it)}${have || can ? '' : jar(k, it)}</button>`; }).join('')}</div></section>`);
@@ -523,7 +523,7 @@ function shopItem(id, said = '') {
     : `<div class="garden huge"><span>${it.em}</span></div>`;
   const use = {mynu: S.wear, places: S.goThere, garden: S.see, colours: S.paint}[it.shelf];
   const words = said || fill(have ? say('have') : can ? say('costs') : m === 0 ? S.saveFor0 : m === 1 ? S.saveFor1 : say('saveFor'), {thing: name, n: it.price, m});
-  show(`<section class="screen shop">${bar(`<button class="round" id="back" aria-label="${esc(S.back)}">←</button>`, starCount())}<div class="preview">${preview}</div><p class="bubble">${esc(words)}</p>
+  show(`<section class="screen store">${bar(`<button class="round" id="back" aria-label="${esc(S.back)}">←</button>`, starCount())}<div class="preview">${preview}</div><p class="bubble">${esc(words)}</p>
     ${have ? `<button class="big" id="use">${esc(use)}</button>${k.paid[id] ? `<button class="pill" id="giveback">${esc(S.giveBack)}</button>` : ''}`
       : can ? `<div class="row wrap"><button class="big buy" id="buy" disabled>✅ ⭐ ${it.price}</button><button class="pill" id="no">✋ ${esc(S.notNow)}</button></div>`
       : `<div class="item later">${jar(k, it)}</div><button class="pill" id="no">✋ ${esc(S.back)}</button>`}</section>`);

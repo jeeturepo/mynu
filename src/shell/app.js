@@ -37,6 +37,9 @@ const T = () => lang().t, P = () => T().p;
 const W = id => lang().words[id] || LANGS.en.words[id] || id;
 const ctx = () => ({lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid()});
 const speak = (text, then) => Voice.say(text, lang().voice, then);
+const speakEn = (text, then) => Voice.say(text, LANGS.en.voice, then);
+// an instruction in the child's language, then the English to read or hear
+const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) : speak(text, then); // say() calls back even when it can't speak
 
 /* ---------- time: counted on every child screen; a sitting ends after its rounds or its minutes ---------- */
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -106,8 +109,8 @@ const starCount = () => ks().scores ? `<span class="score" aria-label="${kid().s
 const leaves = () => `<div class="leaves" aria-hidden="true">${Array.from({length: ks().rounds}, (_, i) => `<i class="${i < (kid()?.sit.done || 0) ? 'on' : ''}"></i>`).join('')}</div>`;
 
 function route() {
-  if (!db.open) return gate();
-  if (!db.pin) return setPin(route);
+  if (db.pinReset) { db.pinResets = [db.pinReset]; delete db.pinReset; } // older phones kept one date
+  if (!db.pin) return setPin(route); // the first grown-up on this phone chooses a PIN
   if (!db.kids.length) return parent(true);
   if (!kid()) return who();
   home();
@@ -115,17 +118,6 @@ function route() {
 
 /* ---------- password, like Code Bench: checked on this phone, then remembered ---------- */
 async function hash(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-const pwOk = async w => (await hash(CONFIG.prefix + w.trim().toLowerCase())) === CONFIG.hash;
-function gate() {
-  show(`<form class="screen door">${mynu()}<h1>${esc(LANGS.en.t.appName)}<small>${esc(LANGS.hi.t.appName)}</small></h1>
-    <div class="panel"><label for="pw"><b>Password</b> · पासवर्ड</label><input id="pw" type="password" autocapitalize="off" autocorrect="off" autocomplete="current-password">
-    <p class="oops" role="alert"></p><button class="big">Open · खोलें</button>${CONFIG.hint ? `<p class="fine">${esc(CONFIG.hint)}</p>` : ''}<p class="fine">v${esc(CONFIG.version)}</p></div></form>`, 'blue');
-  $('form').onsubmit = async e => {
-    e.preventDefault();
-    if (await pwOk($('#pw').value)) { db.open = true; flushSave(); route(); }
-    else { $('.oops').textContent = "That's not it. Try again."; $('#pw').select(); }
-  };
-}
 // Grown-ups: hold for 2 seconds, then the password. Children rarely get past both.
 function holdButton(btn, done, ms = 2000) {
   let t, start; const fillBar = document.createElement('i'); btn.classList.add('hold'); btn.prepend(fillBar);
@@ -136,26 +128,46 @@ function holdButton(btn, done, ms = 2000) {
   btn.addEventListener('contextmenu', e => e.preventDefault());
   btn.addEventListener('click', e => e.preventDefault());
 }
-// Grown-ups have their own 4-digit PIN on this phone, separate from the site password that older children may know
+// Grown-ups have their own 4-digit PIN on this phone; it opens the grown-ups area and extra play
 const pinOk = async p => !!db.pin && (await hash('pin:' + p.trim())) === db.pin;
-function grownUpGate(then, back, forgot = false) {
-  const usePw = forgot || !db.pin;
+function grownUpGate(then, back) {
+  if (!db.pin) return setPin(then);
   show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().gateTitle)}</h1>
-    <div class="panel"><label for="pw">${esc(usePw ? P().gatePw : P().pin)}</label><input id="pw" type="password" ${usePw ? '' : 'inputmode="numeric" maxlength="4"'} autocapitalize="off" autocorrect="off" autocomplete="off">
-    <p class="oops" role="alert"></p><button class="big">${esc(P().open)}</button>${!usePw ? `<button type="button" class="quiet" id="forgot">${esc(P().forgotPin)}</button>` : ''}</div></form>`, 'blue');
+    <div class="panel"><label for="pw">${esc(P().pin)}</label><input id="pw" type="password" inputmode="numeric" maxlength="4" autocapitalize="off" autocorrect="off" autocomplete="off">
+    <p class="oops" role="alert"></p><button class="big">${esc(P().open)}</button><button type="button" class="quiet" id="forgot">${esc(P().forgotPin)}</button></div></form>`, 'blue');
   $('#no').onclick = back || home;
-  $('#forgot')?.addEventListener('click', () => grownUpGate(then, back, true));
-  $('form').onsubmit = async e => { e.preventDefault(); const v = $('#pw').value;
-    if (usePw ? await pwOk(v) : await pinOk(v)) { if (forgot || !db.pin) return setPin(then); then(); }
-    else { $('.oops').textContent = P().wrong; $('#pw').select(); } };
+  $('#forgot').onclick = () => forgotPin(then, back);
+  if (db.pinAsk) $('.panel').insertAdjacentHTML('afterbegin', `<p class="bubble soft">${esc(P().resetAsked)}</p>`);
+  $('form').onsubmit = async e => { e.preventDefault(); if (await pinOk($('#pw').value)) then(); else { $('.oops').textContent = P().wrong; $('#pw').select(); } };
 }
-function setPin(then) {
+const resetAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
+function forgotPin(then, back) {
+  if (db.pinAsk && Date.now() >= db.pinAsk) return setPin(then, true); // asked yesterday or earlier: choose the new PIN now
+  if (db.pinAsk) {
+    show(`<div class="screen door">${bar(`<button class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
+      <div class="panel"><p>${esc(P().resetWaiting)}</p><button class="quiet" id="cancel">${esc(P().resetCancel)}</button></div></div>`, 'blue');
+    $('#no').onclick = () => grownUpGate(then, back);
+    $('#cancel').onclick = () => { delete db.pinAsk; flushSave(); grownUpGate(then, back); };
+    return;
+  }
+  show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
+    <div class="panel"><p>${esc(P().forgotHelp)}</p><button type="button" class="big" id="hold">${esc(P().holdTen)}</button>
+    <label for="cf" hidden>${esc(P().typeReset)}</label><input id="cf" hidden autocapitalize="characters" autocorrect="off" autocomplete="off"><p class="oops" role="alert"></p>
+    <button class="big" id="go" hidden>${esc(P().resetPin)}</button></div></form>`, 'blue');
+  $('#no').onclick = () => grownUpGate(then, back);
+  holdButton($('#hold'), () => { $('#hold').hidden = true; $('#cf').hidden = $('label[for=cf]').hidden = $('#go').hidden = false; $('#cf').focus(); }, 10000);
+  $('form').onsubmit = e => { e.preventDefault(); if ($('#cf').value.trim().toUpperCase() !== 'RESET') { $('.oops').textContent = P().typeReset; return; }
+    // a forgotten PIN is rarely urgent, and waiting until morning gives a child no reason to try for more play now
+    db.pinAsk = resetAt(); flushSave(); forgotPin(then, back); };
+}
+function setPin(then, reset = false) {
   show(`<form class="screen door"><h1>${esc(P().gateTitle)}</h1><div class="panel"><label for="pin">${esc(P().newPin)}</label>
     <input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"><p class="fine">${esc(P().pinHelp)}</p>
     <p class="oops" role="alert"></p><button class="big">${esc(P().save)}</button></div></form>`, 'blue');
   $('form').onsubmit = async e => { e.preventDefault(); const v = $('#pin').value.trim();
     if (!/^\d{4}$/.test(v)) { $('.oops').textContent = P().pinHelp; return; }
-    if (db.pin) db.pinReset = new Date().toLocaleDateString('en-IN'); db.pin = await hash('pin:' + v); flushSave(); then(); };
+    if (reset) { db.pinResets = [...(db.pinResets || []), new Date().toLocaleDateString('en-IN')]; delete db.pinAsk; }
+    db.pin = await hash('pin:' + v); flushSave(); then(); };
 }
 const lockBtn = () => `${offline.s === 'update' ? `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>` : ''}<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
 const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); $('#upd')?.addEventListener('click', applyUpdate); };
@@ -207,25 +219,55 @@ function home() {
 /* ---------- one round ---------- */
 function playRound(g) {
   const k = kid(), state = k.games[g.id] ??= {lvl: g.start(k.age), plays: 0, best: 0, streak: 0};
-  let n = 0, got = 0;
-  const starsBefore = k.stars, total = g.id === 'explore' ? 1 : QUESTIONS;
-  const next = () => { if (n === total) return roundDone(g, got, total, starsBefore); n++; ask(g.make(state.lvl, ctx())); };
-  const dotsHtml = () => g.id === 'explore' ? '' : `<div class="dots" aria-hidden="true">${Array.from({length: total}, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
+  let n = 0, got = 0, lastOk = null;
+  // A game with a level check (the English ladder) finds the child's step first, the TaRL way:
+  // two right at a step moves up, two misses at a step stops; the child starts at the highest step they managed
+  // too little time left for the check: a normal round at the age's step, and the check waits for next time
+  const shortOnTime = Math.min(sitLeft(k), dayLeft(k)) < 6;
+  const placing = g.check && !state.placed && !shortOnTime, rechecking = placing && state.found > 0, pl = {lvl: 1, pass: {}, fail: {}, best: 0};
+  if (g.check && !state.placed && shortOnTime && !state.found) state.lvl = g.start(k.age); // a child who was checked before keeps their practice step
+  const needed = L => L === 1 && k.age >= 8 ? 2 : 3;
+  let strong = 0, helped = false; // a right answer after read-along help earns a star but doesn't count towards moving up
+  const starsBefore = k.stars, lvlBefore = state.lvl, total = g.id === 'explore' ? 1 : placing ? 16 : QUESTIONS;
+  const next = () => {
+    if (placing && lastOk !== null) {
+      const L = pl.lvl;
+      if (lastOk) { pl.pass[L] = (pl.pass[L] || 0) + 1; if (pl.pass[L] >= needed(L)) { pl.best = L; if (L < g.levels) pl.lvl++; else n = total; } }
+      else { pl.fail[L] = (pl.fail[L] || 0) + 1; if (pl.fail[L] >= 2) n = total; }
+      lastOk = null;
+    }
+    if (n === total) {
+      if (!placing) return roundDone(g, got, total, starsBefore, {lvlBefore, bestBefore: state.best || 0, strong});
+      // a re-check never shows a lower step: the child keeps their best, and practice starts where they read now
+      const found = Math.max(1, pl.best), prevBest = state.best || 0;
+      state.placed = true; state.lvl = found; state.best = Math.max(prevBest, found); state.found = found;
+      return roundDone(g, got, n, starsBefore, {placedAt: found, lower: found < prevBest});
+    }
+    n++; helped = false; ask(g.make(placing ? pl.lvl : state.lvl, {...ctx(), placing}));
+  };
+  const dotsHtml = () => g.id === 'explore' || placing ? '' : `<div class="dots" aria-hidden="true">${Array.from({length: total}, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
   const ask = q => {
     const say = q.say || q.text;
     show(`<section class="screen play ${g.id}">${bar(homeBtn + dotsHtml(), `${starCount()}<button class="round" id="again" aria-label="Say it again">🔊</button>`)}
-      <div class="ask">${mynu('small')}<p class="bubble">${esc(q.text)}</p></div>${q.show || ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
-    inRound = true;
-    $('#again').onclick = () => speak(say); $('.ask .mynu').onclick = () => speak(say);
-    speak(say);
+      <div class="ask">${mynu('small')}<p class="bubble">${esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" hidden>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
+    inRound = true; window.__mynuQ = q; // lets the tests see the question
+    const intro = placing && n === 1 ? (rechecking ? T().eng.recheckStart : T().eng.checkStart) + ' ' : '';
+    $('#again').onclick = () => speakBoth(say, q.sayEn); $('.ask .mynu').onclick = () => speakBoth(say, q.sayEn);
+    speakBoth(intro + say, q.sayEn);
+    // read-along: tap any English word to hear it; "Read to me" reads the whole story slowly
+    // during the level check the child reads alone; in practice, tapping words is fine and "Read to me" appears after a first miss
+    if (!placing) $$('.rw').forEach(b => b.onclick = () => { b.classList.add('heard'); helped = true; speakEn(b.dataset.w || b.textContent); });
+    $('#readme')?.addEventListener('click', () => { helped = true; speakEn(q.story); });
     let misses = 0;
-    const right = () => { if (!misses) { got++; if (ks().scores) { k.stars++; save(); popStar(); } } Voice.yay(); speak([q.right, pick(T().praise)].filter(Boolean).join('. '));
+    const right = () => { lastOk = !misses; if (!misses && !helped) strong++; if (!misses) { got++; if (ks().scores) { k.stars++; save(); popStar(); } } Voice.yay();
+      if (q.rightEn) speakEn(q.right, () => speak(pick(T().praise))); else speak([q.right, pick(T().praise)].filter(Boolean).join('. '));
       later(next, ks().meal ? 2600 : 1900); };
     // a mistake costs nothing: a soft sound, "look again", then help
     const wrong = btn => {
       misses++; Voice.soft(); if (btn) { btn.classList.add('no'); btn.disabled = true; }
       if (misses === 1 && q.aid) $('#aid').innerHTML = q.aid;
-      if (misses >= 2 && q.right && q.choices) speak(T().hint + ' ' + q.right); else speak(pick(T().again));
+      if (misses === 1 && $('#readme')) $('#readme').hidden = false;
+      if (misses >= 2 && q.right && q.choices) q.rightEn ? speak(T().hint, () => speakEn(q.right)) : speak(T().hint + ' ' + q.right); else speak(pick(T().again));
       return misses;
     };
     if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speak(String($$('.ct.done').length)); });
@@ -259,7 +301,7 @@ function playRound(g) {
     $('#ans').innerHTML = `<div class="slots">${q.target.map(() => '<i></i>').join('')}</div><div class="tilesrow">${q.tiles.map((t, i) => `<button class="lt" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
     $$('.lt').forEach(b => b.onclick = () => {
       const t = q.tiles[b.dataset.i];
-      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); speak(t);
+      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speak(t);
         $$('.lt').forEach(x => x.classList.remove('glow'));
         if (at === q.target.length) { $$('.lt').forEach(x => x.disabled = true); right(); } }
       else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); wrong(); slips++;
@@ -289,22 +331,32 @@ function popStar() {
   const s = document.createElement('div'); s.className = 'starpop'; s.textContent = '⭐'; document.body.append(s); setTimeout(() => s.remove(), 1100);
   const sc = $('.score'); if (sc) sc.textContent = `⭐ ${kid().stars}`;
 }
-function roundDone(g, got, total, before) {
+function roundDone(g, got, total, before, extra = {}) {
   const k = kid(), st = k.games[g.id];
   st.plays++;
+  const unplaced = g.check && !st.placed; // a round played while the check waits moves no step and shows no ladder
+  if (!extra.placedAt && !unplaced) {
   // Levels move gently: up after two strong rounds in a row, down after a hard one
+  const score = g.check ? extra.strong ?? got : got; // English ladder: answers without read-along help
   if (g.id === 'explore') st.lvl = Math.min(g.levels, st.lvl + (st.plays % 3 === 0 ? 1 : 0));
-  else if (got >= 4) { st.streak = (st.streak || 0) + 1; if (st.streak >= 2) { st.lvl = Math.min(g.levels, st.lvl + 1); st.streak = 0; } }
-  else { st.streak = 0; if (got <= 2 && st.lvl > 1) st.lvl--; }
+  else if (score >= 4) { st.streak = (st.streak || 0) + 1; st.weak = 0; if (st.streak >= 2) { st.lvl = Math.min(g.levels, st.lvl + 1); st.streak = 0; } }
+  else { st.streak = 0; st.weak = score <= 2 ? (st.weak || 0) + 1 : 0;
+    // practice eases down quietly; the English ladder only after two hard rounds in a row
+    if (score <= 2 && st.lvl > 1 && (!g.check || st.weak >= 2)) { st.lvl--; st.weak = 0; } }
   st.best = Math.max(st.best || 0, st.lvl);
+  }
   k.flowers++; k.sit.done++; k.sit.at = Date.now(); save();
   const scores = ks().scores;
   const newOutfit = scores && OUTFITS.find(o => o.stars > before && o.stars <= k.stars), newScene = scores && SCENES.find(s => s.stars > before && s.stars <= k.stars);
   const stickerDue = scores && Math.floor(k.stars / STARS_PER_STICKER) > k.stickers.length;
   const last = sittingDone(k) || dayOver(k) ? ' ' + T().lastGame : '';
-  const words = (scores && g.id !== 'explore' ? (got === 1 ? T().starsGot1 : got ? fill(T().starsGot, {n: got}) : T().starsGot0) + ' ' + T().roundDone : T().roundDone) + last;
+  // children see only their best step: a climb is news, a quiet step down never shows
+  const step = g.stepName && !unplaced && (extra.lower ? T().eng.keepClimbing : extra.placedAt ? fill(T().eng.checkDone, {l: g.stepName(ctx(), st.best)}) : st.best > (extra.bestBefore ?? st.best) ? fill(T().eng.climbed, {l: g.stepName(ctx(), st.best)}) : '');
+  const words = (step ? step + ' ' : '') + (scores && g.id !== 'explore' && !extra.placedAt ? (got === 1 ? T().starsGot1 : got ? fill(T().starsGot, {n: got}) : T().starsGot0) + ' ' + T().roundDone : T().roundDone) + last;
+  // the ladder names the steps up to the next one; higher steps are stars, so siblings have less to compare
+  const ladder = g.stepName && step ? `<div class="ladder">${Array.from({length: g.levels}, (_, i) => g.levels - i).map(l => `<div class="${l === st.best ? 'on' : l < st.best ? 'past' : ''}">${l === st.best ? '🐦 ' : ''}${l <= st.best + 1 ? esc(g.stepName(ctx(), l)) : '🌟'}</div>`).join('')}</div>` : '';
   show(`<section class="screen done">${bar('<span></span>', leaves())}${mynu('hop')}<p class="bubble">${esc(words)}</p>
-    ${scores && got && g.id !== 'explore' ? `<div class="bigstars">${'⭐'.repeat(got)}</div>` : ''}
+    ${scores && got && g.id !== 'explore' && !extra.placedAt ? `<div class="bigstars">${'⭐'.repeat(got)}</div>` : ''}${ladder}
     <div class="garden mini">${flowerRow(Math.min(k.flowers, 12))}</div>
     ${newOutfit || newScene ? `<p class="bubble new">🎁 ${esc(T().newThing)}</p>` : ''}
     <button class="big" id="ok">👍</button></section>`, 'party');
@@ -435,10 +487,10 @@ function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
-  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LANGS[c.lang].t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
+  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LANGS[c.lang].t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
   const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinReset ? `<p class="bubble soft">${esc(fill(pp.pinWasReset, {d: db.pinReset}))}</p>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
@@ -466,6 +518,10 @@ function parent(first) {
   $('#add').onclick = () => editKid(newKid(), true);
   $$('[data-pick]').forEach(b => b.onclick = () => { db.now = b.dataset.pick; save(); applySettings(); again(); });
   $$('[data-edit]').forEach(b => b.onclick = () => editKid(db.kids.find(c => c.id === b.dataset.edit)));
+  // the English level check runs again the next time that child opens the English ladder
+  $('#wasme')?.addEventListener('click', () => { delete db.pinResets; flushSave(); $('#resets').hidden = true; });
+  $('#noreset')?.addEventListener('click', e => { delete db.pinAsk; flushSave(); e.target.parentNode.hidden = true; });
+  $$('[data-recheck]').forEach(b => b.onclick = () => { const c = db.kids.find(x => x.id === b.dataset.recheck); c.games.english.placed = false; save(); b.disabled = true; b.textContent = '✓'; });
   // only a grown-up switches who is playing, so a child can't move to a sibling's profile to get more time
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });

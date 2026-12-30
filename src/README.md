@@ -1,28 +1,27 @@
 # Mynu's Garden
 
-A learning game for children aged 1.5 to 10, in English and Hindi, for phones. Mynu the mynah bird hosts 14 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time) plus rangoli, music, a garden and a sticker book. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
+A learning game for children aged 1.5 to 10, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. Mynu the mynah bird hosts 15 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, and an English reading ladder taught at the right level) plus rangoli, music, a garden and a sticker book. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
 
 ## Put it on a phone
 
 1. Open https://jeeturepo.github.io/mynu/ in Safari (iPhone) or Chrome (Android).
 2. iPhone: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app.
-3. Open it from the new icon **while still online**, enter the password, set a 4-digit grown-up PIN, and add each child. Wait for "Works offline" in the grown-ups area. On iPhone, Safari and the Home Screen app keep separate copies, so step 3 matters.
+3. Open it from the new icon **while still online**, set a 4-digit grown-up PIN, and add each child. Wait for "Works offline" in the grown-ups area. On iPhone, Safari and the Home Screen app keep separate copies, so step 3 matters.
 
 Names, stars and progress are kept on that phone only. Deleting the icon deletes them.
 
 ## Grown-ups
 
-Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. Use "Play as" to switch which child is playing. If the PIN is forgotten, the site password lets you set a new one.
+Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset.
 
 ## Change it
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (all 14 games), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`
-- Change the password: `python3 build.py --password newword`. It keeps casual visitors out. It isn't real security, because this repository can be read by anyone who can see it. Phones that are already open stay open.
 - Check every game and level in both languages: `node test/content.mjs`
 - Add a language: copy `shell/lang/en.js`, translate every value, add it to `index.html` and `LANG_ORDER` in `app.js`, then run the check.
 

@@ -1,7 +1,7 @@
 // Saves every file on the phone, so the game opens with no connection (same approach as Code Bench).
 // Files are stored under their content hash: a new version downloads only what changed,
 // and a download that was cut off carries on where it stopped. build.py fills in FILES.
-const FILES = {"app.js": ["90c1476c8967", 45118], "config.js": ["c8013cc7676c", 260], "games.js": ["3ae0be53481a", 24650], "icon-180.png": ["4fe38b53d26a", 13862], "icon-192.png": ["3234b05673e9", 14329], "icon-512.png": ["04ea430e63b6", 25403], "icon-maskable-512.png": ["5ab207cfe3b3", 23060], "index.html": ["8a28bff1b08e", 1078], "lang/en.js": ["5e439602be4f", 17027], "lang/hi.js": ["7436b860bde4", 30498], "manifest.webmanifest": ["93d63333247a", 463], "pics.js": ["bfc948624190", 6727], "speech.js": ["6e6f8b4f6ce7", 4252], "style.css": ["0837fb7595d0", 15245]};
+const FILES = {"app.js": ["e98deccb9e07", 51711], "config.js": ["cf1a94831c10", 62], "english.js": ["688afe39a9db", 16788], "games.js": ["3ae0be53481a", 24650], "icon-180.png": ["4fe38b53d26a", 13862], "icon-192.png": ["3234b05673e9", 14329], "icon-512.png": ["04ea430e63b6", 25403], "icon-maskable-512.png": ["5ab207cfe3b3", 23060], "index.html": ["1ae05e91e691", 1113], "lang/en.js": ["cfd81bdd9091", 18958], "lang/hi.js": ["7a1a34dc96c2", 34468], "manifest.webmanifest": ["93d63333247a", 463], "pics.js": ["bfc948624190", 6727], "speech.js": ["6e6f8b4f6ce7", 4252], "style.css": ["bdd7d310031a", 16567]};
 const STORE = 'mynu-files', scope = self.registration.scope;
 const key = rel => new URL(rel + '?h=' + FILES[rel][0], scope).href;
 const tell = async m => (await clients.matchAll({includeUncontrolled: true})).forEach(c => c.postMessage(m));

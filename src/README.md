@@ -18,13 +18,14 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`
 - Check every game and level in both languages: `node test/content.mjs`
 - Check moving to another phone: `node test/move.mjs`
 - Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
+- Check the garden between visits (seeds growing a stage a day, visitors, the vase, moving phones): `node test/garden.mjs`
 - See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`
 - Check every screen at phone sizes in a real browser: `node test/layout.cjs ../docs` (see the first line of that file for what it needs)
 - Add a region: copy one in `shell/regions.js` (money, coins and notes, a price for each thing, names), check it with someone who lives there, add it to `REGION_ORDER`, then run the check.

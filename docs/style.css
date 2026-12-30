@@ -233,3 +233,4 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .rw{padding:2px 3px;min-width:22px}
 .guide .panel{text-align:center}.gicon{font-size:64px;margin:4px 0}.dots{display:flex;gap:6px;justify-content:center}.dots i{width:9px;height:9px;border-radius:50%;background:#0002}.dots i.on{background:var(--deep)}
 .move .panel h2{margin:0 0 6px}
+.note.plain{background:#cfe8d2;color:#1d4d2a;border:2px solid #7fb48a}

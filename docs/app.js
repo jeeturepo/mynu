@@ -32,12 +32,15 @@ const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound 
 applySettings();
 
 /* ---------- words ---------- */
-const lang = () => LANGS[kid()?.lang] || LANGS.en;
+// a language made to fit this phone's region (money, names, numbers), guessed from the phone's settings until a grown-up picks one
+const region = () => REGIONS[db.set.region] ? db.set.region : (db.set.region = guessRegion(navigator.languages || [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone || ''));
+const LL = code => localize(LANGS[code] || LANGS.en, region());
+const lang = () => LL(kid()?.lang);
 const T = () => lang().t, P = () => T().p;
 const W = id => lang().words[id] || LANGS.en.words[id] || id;
-const ctx = () => ({lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid()});
+const ctx = () => { window.NUM_LOCALE = lang().numLocale; window.FOOD = lang().food; return {lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid(), region: REGIONS[region()]}; };
 const speak = (text, then) => Voice.say(text, lang().voice, then);
-const speakEn = (text, then) => Voice.say(text, LANGS.en.voice, then);
+const speakEn = (text, then) => Voice.say(text, LL('en').voice, then);
 // an instruction in the child's language, then the English to read or hear
 const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) : speak(text, then); // say() calls back even when it can't speak
 
@@ -146,9 +149,10 @@ const resetAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setH
 // Language of the guide before any child exists: Hindi if the phone is set to Hindi, otherwise English; it can be switched
 let guideLang = /^hi\b/.test(navigator.language || '') ? 'hi' : 'en';
 function guide(back, at = 0) {
-  const pp = LANGS[guideLang].t.p, cards = pp.guide, [icon, title, body] = cards[at], last = at === cards.length - 1, other = guideLang === 'en' ? 'hi' : 'en';
+  const pp = LL(guideLang).t.p, cards = pp.guide, [icon, title, body] = cards[at], last = at === cards.length - 1, other = guideLang === 'en' ? 'hi' : 'en';
   show(`<section class="screen door guide">${bar(back ? `<button class="round" id="no" aria-label="${esc(pp.back)}">←</button>` : '<span></span>', `<button class="pill" id="gl">${esc(LANGS[other].name)}</button>`)}
     <div class="panel"><p class="gicon">${icon}</p><h1>${esc(title)}</h1><p>${esc(body)}</p>
+    ${at === 0 ? `<p class="fine">${esc(pp.region)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div>` : ''}
     <p class="dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</p>
     <button class="big" id="next">${esc(last ? (back ? pp.done : pp.guideStart) : pp.guideNext)}</button>
     ${!last && !back ? `<button class="quiet" id="skip">${esc(pp.guideSkip)}</button>` : ''}
@@ -156,9 +160,10 @@ function guide(back, at = 0) {
   const done = () => { db.guideSeen = true; flushSave(); (back || route)(); };
   $('#no')?.addEventListener('click', back);
   $('#gl').onclick = () => { guideLang = other; guide(back, at); };
+  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; flushSave(); guide(back, at); });
   $('#next').onclick = () => last ? done() : guide(back, at + 1);
   $('#skip')?.addEventListener('click', done);
-  $('#bring')?.addEventListener('click', () => { db.guideSeen = true; flushSave(); moveScreen(() => guide(back, at), LANGS[guideLang].t.p); });
+  $('#bring')?.addEventListener('click', () => { db.guideSeen = true; flushSave(); moveScreen(() => guide(back, at), LL(guideLang).t.p); });
 }
 
 /* ---------- moving to another phone: save a file here, open it there ---------- */
@@ -362,10 +367,11 @@ function playRound(g) {
   // Rupee shop: tap coins and notes to pay the exact price
   const pay = (q, right, wrong) => {
     let sum = 0, missed = false;
-    // ₹1, ₹2 and ₹5 are steel coins, ₹10 and ₹20 two-coloured coins, ₹50 and up are notes
-    const money = v => v >= 50 ? `<button class="note n${v}" data-v="${v}" aria-label="${v}">₹${v}</button>` : `<button class="coin${v >= 10 ? ' bi' : ''}" data-v="${v}" aria-label="${v}">₹${v}</button>`;
-    $('#ans').innerHTML = `<div class="shopitem">${pic(q.item)}<span class="price">₹${q.price}</span></div><div class="tray" id="tray" aria-live="polite"></div><p class="total" id="tot">₹0 / ₹${q.price}</p><div class="wallet">${q.money.map(money).join('')}</div>`;
-    const tot = () => $('#tot').textContent = `₹${sum} / ₹${q.price}`;
+    // India: ₹1, ₹2 and ₹5 are steel coins, ₹10 and ₹20 two-coloured coins, ₹50 and up are notes. Other regions: their own coins and notes
+    const R = REGIONS[region()], sym = R.sym, india = region() === 'IN';
+    const money = v => !R.coins(v) ? `<button class="note${india ? ' n' + v : ' plain'}" data-v="${v}" aria-label="${v}">${sym}${v}</button>` : `<button class="coin${india && v >= 10 ? ' bi' : ''}" data-v="${v}" aria-label="${v}">${sym}${v}</button>`;
+    $('#ans').innerHTML = `<div class="shopitem">${pic(q.item)}<span class="price">${sym}${q.price}</span></div><div class="tray" id="tray" aria-live="polite"></div><p class="total" id="tot">${sym}0 / ${sym}${q.price}</p><div class="wallet">${q.money.map(money).join('')}</div>`;
+    const tot = () => $('#tot').textContent = `${sym}${sum} / ${sym}${q.price}`;
     $$('.wallet [data-v]').forEach(c => c.onclick = () => {
       if (sum >= q.price) return;
       const v = +c.dataset.v, b = c.cloneNode(true); $('#tray').append(b); sum += v; Voice.tick(); tot();
@@ -558,7 +564,7 @@ function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
-  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LANGS[c.lang].t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
+  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
   const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
     <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
@@ -580,6 +586,7 @@ function parent(first) {
       ${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
+    <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
       ${LANG_ORDER.map(voiceRow).join('')}<p class="fine">${esc(pp.heard)}</p></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -604,6 +611,7 @@ function parent(first) {
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });
   $('#end')?.addEventListener('click', () => { kid().sit.done = ks().rounds; kid().sit.at = Date.now(); save(); rest(); });
   $('#off').onclick = offClick;
+  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
 }
@@ -633,7 +641,7 @@ function editKid(k, isNew) {
 
 /* ---------- offline copy and updates, as in Code Bench ---------- */
 let offline = {s: 'none'};
-const offText = () => { const pp = (LANGS[kid()?.lang] || LANGS.en).t.p; return {saved: pp.saved, saving: fill(pp.saving, {n: Math.floor((offline.part || 0) * 100)}), update: pp.update, na: pp.na, none: pp.checking, failed: pp.unsaved}[offline.s]; };
+const offText = () => { const pp = lang().t.p; return {saved: pp.saved, saving: fill(pp.saving, {n: Math.floor((offline.part || 0) * 100)}), update: pp.update, na: pp.na, none: pp.checking, failed: pp.unsaved}[offline.s]; };
 const showOff = o => { offline = {...offline, ...o}; const e = $('#off'); if (e) { e.textContent = offText(); e.dataset.s = offline.s; } };
 // A new version goes live only on a screen where nothing is being played
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }

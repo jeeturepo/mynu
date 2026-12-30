@@ -1,4 +1,4 @@
-// Needs: npm install @sparticuz/chromium puppeteer-core @fontsource/noto-sans-devanagari (run from the folder that has them)
+// Needs: npm install @sparticuz/chromium puppeteer-core @fontsource/noto-sans-devanagari (run from the folder that has them). Set REGION to IN, US, GB or AE to pick the region.
 // Layout audit in a real headless Chromium: every screen and game, en and hi, at phone sizes.
 // node audit.cjs SITE_DIR [quick]
 const chromium = require('@sparticuz/chromium').default || require('@sparticuz/chromium'), puppeteer = require('puppeteer-core');
@@ -50,7 +50,7 @@ function check() {
   const found = new Map(); let screens = 0;
   const note = (screen, view, list) => { screens++; for (const p of list) { const k = `${p.kind} | ${screen.replace(/ L\d+$/, '')} | ${p.where}`; const v = found.get(k) || {n: 0, views: new Set(), eg: p, screens: new Set()}; v.n++; v.views.add(view); v.screens.add(screen); found.set(k, v); } };
   const runView = async ([w, h]) => {
-    const view = `${w}x${h}`, pg = await browser.newPage();
+    const view = `${w}x${h}`, bctx = await browser.createBrowserContext(), pg = await bctx.newPage(); // own storage per size, so sizes checked side by side don't overwrite each other
     await pg.setViewport({width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
     pg.on('console', m => m.text().startsWith('NO LOCK') && console.log(view, m.text()));
     pg.on('pageerror', e => note('page error', view, [{kind: 'script error', where: e.message.slice(0, 80), text: '', extra: ''}]));
@@ -58,7 +58,7 @@ function check() {
     await pg.evaluateOnNewDocument(() => { const s = window.name; if (s.startsWith('seed:')) { localStorage.clear(); localStorage.setItem('mynu.v1', s.slice(5)); } });
     const load = async (lang, age, extra = {}) => {
       const kid = (id, name, age, av) => ({id, name, age, lang, av, stars: 140, flowers: 12, stickers: ['s1', 's2'], games: {}, today: {d: '', ms: 0}});
-      const data = JSON.stringify(Object.assign({pin: 'x', now: 'a', set: {}, kids: [kid('a', 'Ananya Krishnamurthy', age, '🐯'), kid('b', 'Vihaan', 5, '🦊')]}, extra));
+      const data = JSON.stringify(Object.assign({pin: 'x', now: 'a', set: {region: process.env.REGION || 'IN'}, kids: [kid('a', 'Ananya Krishnamurthy', age, '🐯'), kid('b', 'Vihaan', 5, '🦊')]}, extra));
       await pg.goto('about:blank'); await pg.evaluate(d => { window.name = 'seed:' + d; }, data);
       await pg.goto('file://' + site + '/index.html'); await pg.addStyleTag({content: FONTS}); await sleep(150);
       await pg.evaluate(() => { window.name = ''; const db = window.__mynu.db(); db.kids.forEach(k => { Object.assign(k.set, {rounds: 8, sitMax: 999, daily: 0, auto: false, breaks: false}); k.sit = {done: 0, at: 0, start: 0}; }); window.__mynu.route(); });

@@ -4,9 +4,10 @@
 {
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+// fills {x} in a text; a price of 1 takes the singular money word (1 dollar, 1 pound)
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '').replace(/(^|[^\d,.])1 (rupees|dollars|pounds|dirhams)\b/g, (_, a, w) => `${a}1 ${w.slice(0, -1)}`);
 const pic = id => `<span class="pic">${PIC[id]}</span>`;
-const num = n => n.toLocaleString('en-IN'); // 1,23,456
+const num = n => n.toLocaleString(window.NUM_LOCALE || 'en-IN'); // 1,23,456 in India, 123,456 elsewhere
 // Wrong answers near the right one, all different, never negative
 // Wrong answers close to the right one. First it picks whether the right answer is the smallest, middle or biggest number,
 // so a child can't win by always taking one of them. The likely mistake (the first extra) is kept, or mirrored to the other side.
@@ -20,10 +21,16 @@ function near(right, count, spread = 3, min = 0, extra = []) {
   for (const e of shuffle(ok.slice(1))) add(e);
   for (let t = 0; out.size < count && t < 200; t++) add(right + (1 + rnd(spread)) * (rnd(2) ? 1 : -1));
   for (const e of ok) if (out.size < count && e >= min && e !== right) out.add(e);
-  for (let v = right + 1; out.size < count; v++) out.add(v);
+  for (let v = right + 1; out.size < count && Number.isFinite(v); v++) out.add(v);
   return shuffle([...out]);
 }
 const numChoices = (right, values, fmt = String) => values.map(v => ({html: fmt(v), ok: v === right, label: String(v), cls: 'txt'}));
+
+// Each thing has a believable price range in rupees; other regions have their own (regions.js)
+const PRICE = {pencil: [3, 10], sweet: [2, 5], balloon: [2, 10], lemon: [2, 8], banana: [5, 10], egg: [6, 9],
+  notebook: [20, 60], milk: [25, 35], bread: [30, 50], kite: [10, 40], ball: [30, 60], soap: [20, 45],
+  book: [60, 200], umbrella: [150, 400], schoolbag: [250, 450], toycar: [80, 200], shoe: [200, 450], bat: [150, 400], cake: [150, 450]};
+const priceOf = (R, x, step = 1) => { const [lo, hi] = R.prices ? R.prices[x] : PRICE[x]; const s = R.prices ? 1 : step; return lo + s * rnd(Math.floor((hi - lo) / s) + 1); };
 
 /* ---------- drawings ---------- */
 const SHAPES = {
@@ -40,13 +47,14 @@ const poly = (n, turn = 0) => { const pts = Array.from({length: n}, (_, i) => { 
 const balloon = c => `<svg class="balloon" viewBox="0 0 60 90" aria-hidden="true"><path d="M30 62q-2 10 4 26" stroke="#555" fill="none" stroke-width="1.5"/><ellipse cx="30" cy="30" rx="24" ry="29" fill="${c}" stroke="#0002" stroke-width="2"/><path d="M26 58h8l-4 6z" fill="${c}"/><ellipse cx="21" cy="19" rx="5" ry="8" fill="#fff6"/></svg>`;
 // A roti cut into d pieces with n coloured with ghee
 function roti(n, d) {
-  let s = '<svg class="roti" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8c27d" stroke="#b98a3e" stroke-width="3"/>';
+  const pz = window.FOOD === 'pizza', base = pz ? '#f6d27a' : '#e8c27d', edge = pz ? '#c9822e' : '#b98a3e', part = pz ? '#e0533a' : '#f0a020', dot = pz ? '#b5371f' : '#a87332';
+  let s = `<svg class="roti" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${base}" stroke="${edge}" stroke-width="${pz ? 5 : 3}"/>`;
   for (let i = 0; i < d; i++) {
     const a1 = -Math.PI / 2 + i * 2 * Math.PI / d, a2 = a1 + 2 * Math.PI / d, x1 = 50 + 46 * Math.cos(a1), y1 = 50 + 46 * Math.sin(a1), x2 = 50 + 46 * Math.cos(a2), y2 = 50 + 46 * Math.sin(a2);
-    if (i < n) s += d === 1 ? '<circle cx="50" cy="50" r="46" fill="#f0a020"/>' : `<path d="M50 50L${x1} ${y1}A46 46 0 ${d === 2 ? 0 : 0} 1 ${x2} ${y2}z" fill="#f0a020"/>`;
+    if (i < n) s += d === 1 ? `<circle cx="50" cy="50" r="46" fill="${part}"/>` : `<path d="M50 50L${x1} ${y1}A46 46 0 0 1 ${x2} ${y2}z" fill="${part}"/>`;
     if (d > 1) s += `<path d="M50 50L${x1} ${y1}" stroke="#8a5a20" stroke-width="2.5"/>`;
   }
-  return s + '<circle cx="34" cy="38" r="3" fill="#a87332" opacity=".5"/><circle cx="62" cy="66" r="4" fill="#a87332" opacity=".5"/><circle cx="66" cy="34" r="2.5" fill="#a87332" opacity=".5"/></svg>';
+  return s + `<circle cx="34" cy="38" r="3" fill="${dot}" opacity=".5"/><circle cx="62" cy="66" r="4" fill="${dot}" opacity=".5"/><circle cx="66" cy="34" r="2.5" fill="${dot}" opacity=".5"/></svg>`;
 }
 const frac = (n, d) => `<span class="frac"><b>${n}</b><b>${d}</b></span>`;
 function clockFace(h, m) {
@@ -195,9 +203,9 @@ window.GAMES = [
         cols: 3, right: String(right), choices: numChoices(right, near(right, 3, 2, 0))};
     }
     if (l === 9 && rnd(2)) { // a two-step story in rupees: buy two things, how much is left
-      const n = pick(c.lang.names), have = pick([100, 200, 500]), p = 10 + 5 * rnd(Math.floor(have / 15)), q = 5 + 5 * rnd(Math.max(1, Math.floor((have - p) / 10)));
-      const [x, y] = shuffle(['book', 'pencil', 'kite', 'ball', 'notebook', 'toycar', 'cake'].filter(PIC_OK));
-      if (p + q < have && x && y) { const right = have - p - q;
+      const R = c.region || REGIONS.IN, n = pick(c.lang.names), [x, y] = shuffle(['book', 'pencil', 'kite', 'ball', 'notebook', 'toycar', 'cake'].filter(PIC_OK));
+      const p = x && priceOf(R, x, 5), q = y && priceOf(R, y, 5), have = R.haves.find(v => v > p + q);
+      if (x && y && have) { const right = have - p - q;
         return {text: fill(c.t.leftOver, {n, have, p, q, x: c.O(x), y: c.O(y)}), cols: 3, right: String(right), choices: numChoices(right, near(right, 3, 5, 0, [have - p, right + 10, right - 10]))}; }
     }
     let a, b, sub = rnd(2), missing = l === 7;
@@ -231,31 +239,30 @@ window.GAMES = [
   }},
 {id: 'shop', icon: '🪙', age: [5, 10], levels: 6, start: a => byAge(a, [6, 7, 8, 9, 10.5]),
   make(l, c) {
-    // Each thing has a believable price range in rupees
-    const PRICE = {pencil: [3, 10], sweet: [2, 5], balloon: [2, 10], lemon: [2, 8], banana: [5, 10], egg: [6, 9],
-      notebook: [20, 60], milk: [25, 35], bread: [30, 50], kite: [10, 40], ball: [30, 60], soap: [20, 45],
-      book: [60, 200], umbrella: [150, 400], schoolbag: [250, 450], toycar: [80, 200], shoe: [200, 450], bat: [150, 400], cake: [150, 450]};
-    const price = (x, step = 1) => { const [lo, hi] = PRICE[x]; return lo + step * rnd(Math.floor((hi - lo) / step) + 1); };
-    const small = ['pencil', 'sweet', 'balloon', 'lemon', 'banana', 'egg'].filter(PIC_OK), mid = ['notebook', 'milk', 'bread', 'kite', 'ball', 'soap'].filter(PIC_OK),
-      big = ['book', 'umbrella', 'schoolbag', 'toycar', 'shoe', 'bat', 'cake'].filter(PIC_OK);
+    const R0 = c.region || REGIONS.IN, has = x => PIC_OK(x) && !(R0.skip || []).includes(x);
+    const small = ['pencil', 'sweet', 'balloon', 'lemon', 'banana', 'egg'].filter(has), mid = ['notebook', 'milk', 'bread', 'kite', 'ball', 'soap'].filter(has),
+      big = ['book', 'umbrella', 'schoolbag', 'toycar', 'shoe', 'bat', 'cake'].filter(has);
+    const R = c.region || REGIONS.IN, price = (x, step) => priceOf(R, x, step);
     if (l <= 3) {
-      const x = pick([small, mid, big][l - 1]), p = Math.min(price(x, l === 3 ? 5 : 1), l === 1 ? 10 : l === 2 ? 60 : 200);
-      const money = l === 1 ? [1, 2, 5] : l === 2 ? [1, 2, 5, 10, 20] : [5, 10, 20, 50, 100, 200];
+      const x = pick([small, mid, big][l - 1]), p = Math.min(price(x, l === 3 ? 5 : 1), R.caps[l - 1]), money = R.wallets[l - 1];
       return {kind: 'pay', text: fill(c.t.pay, {x: c.O(x), p}), item: x, price: p, money, right: c.t.paid};
     }
     if (l === 4) {
-      const x = pick(mid.concat(big)), p = price(x, 5), g = [20, 50, 100, 200, 500].find(v => v > p);
-      return {text: fill(c.t.change, {x: c.O(x), p, g}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span></div>`, cols: 3, right: fill(c.t.rupees, {n: g - p}),
-        choices: numChoices(g - p, near(g - p, 3, 10, 1, [g - p + 10, g - p - 5]), v => '₹' + v)};
+      const x = pick(mid.concat(big)), p = Math.min(price(x, 5), R.notes[R.notes.length - 1] - 1), g = R.notes.find(v => v > p);
+      return {text: fill(c.t.change, {x: c.O(x), p, g}), show: `<div class="show one">${pic(x)}<span class="price">${c.lang.sym}${p}</span></div>`, cols: 3, right: fill(c.t.rupees, {n: g - p}),
+        choices: numChoices(g - p, near(g - p, 3, 10, 1, [g - p + 10, g - p - 5]), v => c.lang.sym + v)};
     }
     if (l === 6) { // two things, paid with one note: the change
-      const [x, y] = shuffle(mid.concat(big)), p = price(x, 5), q = price(y, 5), g = [100, 200, 500, 1000].find(v => v > p + q);
-      return {text: fill(c.t.twoChange, {x: c.O(x), y: c.O(y), p, q, g}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span>${pic(y)}<span class="price">₹${q}</span></div>`,
-        cols: 3, right: fill(c.t.rupees, {n: g - p - q}), choices: numChoices(g - p - q, near(g - p - q, 3, 10, 1, [g - p, g - p - q + 10, g - p - q - 10]), v => '₹' + v)};
+      let [x, y] = shuffle(mid.concat(big)), p = price(x, 5), q = price(y, 5), top = R.notes[R.notes.length - 1];
+      for (let i = 0; p + q >= top && i < 20; i++) { [x, y] = shuffle(mid.concat(big)); p = price(x, 5); q = price(y, 5); } // the biggest note must pay for both
+      if (p + q >= top) { [x, y] = shuffle(mid); p = price(x); q = price(y); }
+      const g = R.notes.find(v => v > p + q && v >= R.notes[2]) || R.notes.find(v => v > p + q);
+      return {text: fill(c.t.twoChange, {x: c.O(x), y: c.O(y), p, q, g}), show: `<div class="show one">${pic(x)}<span class="price">${c.lang.sym}${p}</span>${pic(y)}<span class="price">${c.lang.sym}${q}</span></div>`,
+        cols: 3, right: fill(c.t.rupees, {n: g - p - q}), choices: numChoices(g - p - q, near(g - p - q, 3, 10, 1, [g - p, g - p - q + 10, g - p - q - 10]), v => c.lang.sym + v)};
     }
     const [x, y] = shuffle(mid.concat(rnd(2) ? small : big)), p = price(x), q = price(y);
-    return {text: fill(c.t.twoItems, {x: c.O(x), y: c.O(y), p, q}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span>${pic(y)}<span class="price">₹${q}</span></div>`,
-      cols: 3, right: fill(c.t.rupees, {n: p + q}), choices: numChoices(p + q, near(p + q, 3, 10, 2, [p + q + 10, p + q - 10]), v => '₹' + v)};
+    return {text: fill(c.t.twoItems, {x: c.O(x), y: c.O(y), p, q}), show: `<div class="show one">${pic(x)}<span class="price">${c.lang.sym}${p}</span>${pic(y)}<span class="price">${c.lang.sym}${q}</span></div>`,
+      cols: 3, right: fill(c.t.rupees, {n: p + q}), choices: numChoices(p + q, near(p + q, 3, 10, 2, [p + q + 10, p + q - 10]), v => c.lang.sym + v)};
   }},
 {id: 'tables', icon: '✖️', age: [7, 10], levels: 8, start: a => byAge(a, [7.5, 8, 9, 9.5, 10, 10]),
   make(l, c) {

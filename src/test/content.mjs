@@ -3,8 +3,8 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'games.js', 'english.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
-const {GAMES, LANGS, PIC} = win;
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'regions.js', 'games.js', 'english.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+const {GAMES, LANGS, PIC, REGIONS, REGION_ORDER, localize} = win;
 let bad = 0; const fail = (m) => { if (bad++ < 40) console.log('✗', m); };
 // every word id used anywhere has a picture and an English name; list Hindi gaps
 const enKeys = Object.keys(LANGS.en.words);
@@ -24,11 +24,13 @@ if (LANGS.hi.numberWords(99) !== 'निन्यानवे' || LANGS.hi.numbe
 console.log('en 1,23,456 =', LANGS.en.numberWords(123456), '| hi =', LANGS.hi.numberWords(123456));
 console.log('times:', LANGS.en.time(3, 45), '|', LANGS.hi.time(1, 30), '|', LANGS.hi.time(2, 30), '|', LANGS.hi.time(4, 15), '|', LANGS.hi.time(12, 45), '|', LANGS.hi.time(7, 20));
 let made = 0;
-for (const code of Object.keys(LANGS)) {
-  const L = LANGS[code], W = id => L.words[id] || LANGS.en.words[id] || id;
-  for (const g of GAMES) for (let lvl = 1; lvl <= g.levels; lvl++) for (let i = 0; i < 300; i++) {
-    const where = `${code} ${g.id} level ${lvl}`;
-    let q; try { q = g.make(lvl, {lang: L, t: L.t, W, O: id => L.oblique?.[id] || W(id)}); } catch (e) { fail(`${where}: ${e.stack.split('\n').slice(0, 2).join(' ')}`); break; }
+for (const reg of REGION_ORDER) for (const code of Object.keys(LANGS)) {
+  const L = localize(LANGS[code], reg), W = id => L.words[id] || LANGS.en.words[id] || id; win.NUM_LOCALE = L.numLocale; win.FOOD = L.food;
+  const tries = reg === 'IN' ? 300 : 120;
+  for (const g of GAMES) for (let lvl = 1; lvl <= g.levels; lvl++) for (let i = 0; i < tries; i++) {
+    const where = `${reg} ${code} ${g.id} level ${lvl}`;
+    let q; try { q = g.make(lvl, {lang: L, t: L.t, W, O: id => L.oblique?.[id] || W(id), region: REGIONS[reg]}); } catch (e) { fail(`${where}: ${e.stack.split('\n').slice(0, 2).join(' ')}`); break; }
+    if (reg !== 'IN') { const all = JSON.stringify(q); if (/rupee|रुपय|रुपये|₹|lakh/.test(all) || (REGIONS[reg].food && g.id === 'fractions' && /\broti|रोटी/.test(all.replace(/"roti"|class=\\"roti\\"/g, '')))) { fail(`${where}: India's words left: ${all.slice(0, 160)}`); break; } }
     made++;
     const all = JSON.stringify(q);
     if (/undefined|NaN|null|\{[a-zA-Z]\}/.test(all.replace(/"cls":null/g, ''))) { fail(`${where}: ${all.slice(0, 200)}`); break; }

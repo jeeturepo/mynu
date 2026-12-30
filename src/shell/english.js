@@ -135,14 +135,14 @@ const levels = {
   // 4 Stories: read a short story (or have it read aloud), then answer a question about it
   4(c) {
     if (!c.placing && rnd(4) === 0) return levels[5](c, true); // a little word fun now and then
-    const st = freshStory(STORIES), [q, right, ...wrong] = pick(st.q);
+    const L = c.lang.region ? localize(LANGS.en, c.lang.region).swapText : s => s, st0 = freshStory(STORIES), st = {t: L(st0.t), q: st0.q.map(x => x.map(L))}, [q, right, ...wrong] = pick(st.q);
     return {text: c.t.eng.readStory, story: st.t, show: `<div class="story">${readable(st.t)}</div><p class="eq">${readable(q)}</p>`, sayEn: c.placing ? '' : q, cols: 1, right, rightEn: true,
       choices: shuffle([right, ...wrong]).map(x => opt(esc(x), x === right, x, 'txt eng wide'))};
   },
   // 5 Word fun: opposites, rhymes and the missing word
   5(c, short) {
     if (!short && rnd(5) === 0) { // longer stories with a "why" question for the strongest readers
-      const st = freshStory(LONG), [q, right, ...wrong] = pick(st.q);
+      const L = c.lang.region ? localize(LANGS.en, c.lang.region).swapText : s => s, st0 = freshStory(LONG), st = {t: L(st0.t), q: st0.q.map(x => x.map(L))}, [q, right, ...wrong] = pick(st.q);
       return {text: c.t.eng.readStory, story: st.t, show: `<div class="story">${readable(st.t)}</div><p class="eq">${readable(q)}</p>`, sayEn: c.placing ? '' : q, cols: 1, right, rightEn: true,
         choices: shuffle([right, ...wrong]).map(x => opt(esc(x), x === right, x, 'txt eng wide'))};
     }

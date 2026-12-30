@@ -9,18 +9,23 @@ const {Shop, Garden, Move, GAMES, LANGS} = win;
 for (const L of Object.values(LANGS)) {
   const G = L.t.gard; assert.equal(JSON.stringify(Object.keys(G).sort()), JSON.stringify(Object.keys(LANGS.en.t.gard).sort()), `${L.name}: garden words`);
   assert.equal(G.stage.length, 4);
+  for (const it of Shop.ITEMS.filter(i => i.seed)) assert.ok(G.flowers[it.id], `${L.name}: no flower name for ${it.id}`);
   for (const v of Garden.VISITORS) assert.ok(G.visitors[v.id], `${L.name}: no name for visitor ${v.id}`);
   for (const v of Garden.VISITORS) if (v.needs) assert.ok(Shop.item(v.needs)?.shelf === 'garden', `${v.id} needs ${v.needs}, which the shop doesn't sell`);
 }
 const H = 3600e3, k = Garden.upgrade(Shop.upgrade({stars: 20}));
-assert.equal(k.pots.length, 6); assert.ok(!Garden.newDay(k, 'd1', 1e12, []), 'the first visit only starts the count');
+assert.equal(k.pots.length, 6); Garden.newDay(k, 'd1', 1e12, []); assert.equal(k.gday, 0, 'the first visit only starts the count'); assert.ok(k.visitor, 'but a visitor may come on day one'); Garden.meet(k);
 assert.ok(Shop.buy(k, 'marigold')); assert.equal(Garden.plant(k, 'marigold'), 0); assert.equal(Shop.wallet(k), 17); assert.equal(k.sown, 3);
 assert.equal(Garden.look(k, k.pots[0]), '🌰'); assert.ok(!Garden.pick(k, 0), 'a seed is not a flower yet');
 assert.ok(!Garden.newDay(k, 'd1', 1e12 + H, []), 'same day, no growth');
 assert.ok(Garden.newDay(k, 'd2', 1e12 + 24 * H, [])); assert.equal(Garden.look(k, k.pots[0]), '🌱');
 assert.ok(k.visitor && !Garden.visitor(k.visitor).needs, 'a visitor that needs nothing bought');
+
 const waiting = k.visitor;
 assert.ok(!Garden.newDay(k, 'd0', 1e12, []), 'the clock going back grows nothing');
+// a clock set a year ahead, then put right: the garden carries on from the next real day, not a year later
+{ const c = Garden.upgrade(Shop.upgrade({stars: 0})); Garden.newDay(c, 'x1', 1e12, []); Garden.newDay(c, 'far', 1e12 + 8760 * H, []); assert.equal(c.gday, 1);
+  assert.ok(!Garden.newDay(c, 'x1', 1e12 + H, [])); assert.ok(Garden.newDay(c, 'x2', 1e12 + 25 * H, [])); assert.equal(c.gday, 2, 'grows again the next real day'); }
 // away for a week: one day moves on, nothing wilts, the visitor is still waiting
 assert.ok(Garden.newDay(k, 'd9', 1e12 + 200 * H, [])); assert.equal(Garden.stage(k, k.pots[0]), 2); assert.equal(k.visitor, waiting, 'a visitor waits until met');
 Garden.newDay(k, 'd10', 1e12 + 230 * H, []); assert.equal(Garden.look(k, k.pots[0]), '🌼');
@@ -35,12 +40,12 @@ const p = Garden.upgrade(Shop.upgrade({stars: 99})); for (let i = 0; i < 6; i++)
 assert.ok(!Shop.owns(p, 'rose') && !Shop.giveBack(p, 'rose'), 'seeds are planted, not kept or given back');
 // moving phones keeps the garden and the stars spent on seeds
 const phone = {pin: null, set: {}, kids: [{...JSON.parse(JSON.stringify(k)), id: 'k1', age: 2, name: 'A', games: {}, today: {d: '', ms: 0}, stickers: [], flowers: 0, lang: 'en', av: '🐯', wish: 'crown'}]};
-phone.kids[0].pots[3] = {s: 'tulip', d: 1};
+phone.kids[0].pots[3] = {s: 'sunseed', d: 1};
 const got = Move.read(Move.save(phone), GAMES, ['en', 'hi'], '');
-const g = got.kids[0]; assert.equal(g.gday, k.gday); assert.equal(g.vase, 1); assert.deepEqual(g.met, [waiting]); assert.equal(g.sown, 3); assert.equal(g.wish, 'crown'); assert.deepEqual(g.pots[3], {s: 'tulip', d: 1});
+const g = got.kids[0]; assert.equal(g.gday, k.gday); assert.equal(g.vase, 1); assert.ok(g.met.includes(waiting)); assert.equal(g.sown, 3); assert.equal(g.wish, 'crown'); assert.deepEqual(g.pots[3], {s: 'sunseed', d: 1});
 const there = {pin: null, set: {}, now: null, kids: [Garden.upgrade(Shop.upgrade({id: 'k1', age: 2, name: 'A', stars: 20, games: {}, today: {d: '', ms: 0}, stickers: [], flowers: 0, lang: 'en', av: '🐯', shop: 1}))]};
 got.kids.forEach(Shop.upgrade); Move.merge(there, got, () => ({})); there.kids.forEach(Garden.upgrade);
-const m = there.kids[0]; assert.equal(m.spent, 3); assert.equal(m.pots[3].s, 'tulip'); assert.equal(m.vase, 1);
+const m = there.kids[0]; assert.equal(m.spent, 3); assert.equal(m.pots[3].s, 'sunseed'); assert.equal(m.vase, 1);
 const evil = Move.read(JSON.stringify({kind: 'mynu-garden', v: 1, kids: [{id: 'z1', age: 5, pots: [{s: '<x>', d: 1}, 7, {s: 'rose', d: -1}], gday: -3, visitor: 'dragon<', met: ['ok', 5]}]}), GAMES, ['en'], '');
 Garden.upgrade(evil.kids[0]); assert.deepEqual(evil.kids[0].pots, [null, null, null, null, null, null]); assert.equal(evil.kids[0].gday, 0); assert.ok(!evil.kids[0].visitor); assert.deepEqual(evil.kids[0].met, []);
 console.log('garden: all checks pass');

@@ -267,7 +267,7 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .store .bubble{flex:none}
 /* the garden between visits: pots, a visitor, the vase, a wish */
 .tile{position:relative}
-.tile .badge{position:absolute;top:8px;right:10px;font-size:28px;font-style:normal;animation:hop 1.6s infinite}
+.tile .badge{position:absolute;top:8px;right:10px;font-size:28px;font-style:normal;animation:hop 1.6s 3}
 .pots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;max-width:420px}
 .pot{aspect-ratio:1;border-radius:14px 14px 22px 22px;background:#c97b4a;box-shadow:inset 0 -6px 0 #a35f35;font-size:clamp(24px,7vw,36px);display:grid;place-items:center;padding:0}
 .pot.empty{background:#e3b28d;box-shadow:inset 0 -6px 0 #c98f63}

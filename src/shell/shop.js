@@ -21,7 +21,7 @@ window.Shop = (() => {
     {id: 'soft', shelf: 'colours', price: 10, cols: {sky: '#7fd3ff', mint: '#9be7c4', peach: '#ffc8a2'}},
     {id: 'festival', shelf: 'colours', price: 12, cols: {rani: '#e0218a', turquoise: '#1fb5ad', lime: '#a4d82b'}},
     // Seeds: planted in a pot in the garden, never owned, so there is always something to save for. They grow a stage a day (garden.js).
-    {id: 'marigold', shelf: 'seeds', price: 3, em: '🌼', seed: true}, {id: 'tulip', shelf: 'seeds', price: 4, em: '🌷', seed: true},
+    {id: 'marigold', shelf: 'seeds', price: 3, em: '🌼', seed: true}, {id: 'sunseed', shelf: 'seeds', price: 4, em: '🌻', seed: true},
     {id: 'rose', shelf: 'seeds', price: 5, em: '🌹', seed: true}, {id: 'hibiscus', shelf: 'seeds', price: 5, em: '🌺', seed: true},
     {id: 'special', shelf: 'colours', price: 20, cols: {gold: '#d4a017', silver: '#c0c6cc', maroon: '#8b1a3a'}},
   ];

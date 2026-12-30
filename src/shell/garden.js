@@ -30,18 +30,18 @@ window.Garden = (() => {
   // A new day seen on this phone moves the garden one day on, however long the child was away; the clock going back moves nothing.
   // Returns true when it moved.
   function newDay(k, dateText, now, decor, canDraw = () => true) {
-    if (k.gdate === dateText || (k.gat && now < k.gat)) return false;
+    if (k.gdate === dateText) return false;
+    if (k.gat && now < k.gat) { k.gdate = dateText; k.gat = now; return false; } // the clock went back: nothing grows now, and the next real day carries on
     const first = !k.gdate;
     k.gdate = dateText; k.gat = now;
-    if (first) return false; // the first visit after the update starts the count; nothing grows yet
-    k.gday++;
+    if (!first) k.gday++; // the first visit starts the count: nothing grows yet, but a visitor may come
     // a new visitor only when nobody is waiting: one who hasn't been met yet stays
     if (!k.visitor) {
       const can = VISITORS.filter(v => (!v.needs || decor.includes(v.needs)) && canDraw(v.em));
       const fresh = can.filter(v => !k.met.includes(v.id)), from = fresh.length ? fresh : can;
       if (from.length) k.visitor = from[(k.gday * 7 + k.met.length) % from.length].id;
     }
-    return true;
+    return !first || !!k.visitor;
   }
   // 0 seed, 1 sprout, 2 leaves, 3 flower
   const stage = (k, pot) => Math.min(3, Math.max(0, k.gday - pot.d));

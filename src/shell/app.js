@@ -244,6 +244,7 @@ function mynuPick(k) { // a different game each day, from the ones that fit
   const fit = GAMES.filter(g => fits(k, g)), d = new Date();
   return fit[(d.getDate() + d.getMonth() * 31 + k.id.length) % fit.length];
 }
+const visitorEm = id => { const e = Garden.visitor(id)?.em; return e && EMOJI_OK(e) ? e : '🦋'; }; // one this phone can't draw shows as a butterfly
 const decorOf = k => Shop.ITEMS.filter(i => i.shelf === 'garden' && Shop.owns(k, i.id)).map(i => i.id);
 // the first visit on a new day moves the garden on: seeds grow a stage, and a visitor may come (garden.js)
 const gardenDay = k => { if (Garden.newDay(k, today(), Date.now(), decorOf(k), EMOJI_OK)) save(); };
@@ -260,13 +261,12 @@ function home() {
   const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${k.av}<small>⇄</small></button>` : `<span class="me">${k.av}</span>`;
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
-    ${wishBar(k)}
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
-    <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>
+    <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>${wishBar(k)}
     <h2>${esc(T().free)}</h2><div class="tiles">
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
-      <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${Garden.visitor(k.visitor).em}</i>` : ''}</button>
+      <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${visitorEm(k.visitor)}</i>` : ''}</button>
       ${k.set.scores ? `<button class="tile" data-f="stickers"><span class="em">📒</span><b>${esc(T().stickers)}</b></button>
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
       <button class="tile" data-f="shop"><span class="em">🛍️</span><b>${esc(T().shop.title)}</b></button>` : ''}
@@ -474,7 +474,7 @@ function stickers() {
   const k = kid();
   show(`<section class="screen">${bar(homeBtn, starCount())}<h1>${esc(T().stickers)}</h1>
     ${Object.values(STICKERS).map(set => `<div class="book">${set.map(s => `<span class="${k.stickers.includes(s) ? '' : 'empty'}">${k.stickers.includes(s) ? s : ''}</span>`).join('')}</div>`).join('')}
-    <h2>${esc(T().gard.friends)}</h2><div class="book">${Garden.VISITORS.filter(v => EMOJI_OK(v.em)).map(v => `<span class="${k.met.includes(v.id) ? '' : 'empty'}">${k.met.includes(v.id) ? v.em : ''}</span>`).join('')}</div>
+    <h2>${esc(T().gard.friends)}</h2><div class="book">${Garden.VISITORS.filter(v => EMOJI_OK(v.em) && (k.met.includes(v.id) || !v.needs || decorOf(k).includes(v.needs))).map(v => `<span class="${k.met.includes(v.id) ? '' : 'empty'}">${k.met.includes(v.id) ? v.em : ''}</span>`).join('')}</div>
     <div class="dots next" aria-hidden="true">${Array.from({length: STARS_PER_STICKER}, (_, i) => `<i class="${i < k.stars % STARS_PER_STICKER ? 'on' : ''}"></i>`).join('')}</div></section>`);
   speak(T().stickers);
 }
@@ -485,7 +485,7 @@ function garden(said = '') {
   const v = k.visitor && Garden.visitor(k.visitor);
   const pots = k.pots.map((p, i) => `<button class="pot${p ? '' : ' empty'}" data-pot="${i}" aria-label="${esc(p ? G.stage[Garden.stage(k, p)] : G.emptyPot)}">${p ? Garden.look(k, p) : ''}</button>`).join('');
   show(`<section class="screen">${bar(homeBtn, `${starCount()}${shopBtn('seeds')}`)}<h1>${esc(T().garden)}</h1>
-    ${v ? `<button class="visitor" id="visitor" aria-label="${esc(G.visitors[v.id])}">${v.em}</button>` : ''}${decor ? `<div class="garden decor">${decor}</div>` : ''}
+    ${v ? `<button class="visitor" id="visitor" aria-label="${esc(G.visitors[v.id])}">${visitorEm(v.id)}</button>` : ''}${decor ? `<div class="garden decor">${decor}</div>` : ''}
     <div class="pots">${pots}</div>${k.vase ? `<p class="vase">🏺 <b>${k.vase}</b></p>` : ''}
     <div class="garden">${flowerRow(Math.min(k.flowers, 120))}</div>${mynu('small')}</section>`);
   speak(said || (v ? G.someone : T().gardenSay)); wireShopBtn();
@@ -495,7 +495,7 @@ function garden(said = '') {
     // the visitor's name in the child's language, then in the other one
     const other = LANG_ORDER.find(c => c !== k.lang && LANGS[c]), name = G.visitors[id];
     const el = $('#visitor'); el.disabled = true; el.classList.add('met'); later(() => el.remove(), 1600);
-    speak(fill(G.came, {a: name}), () => other && speak(fill(G.inOther, {lang: LANGS[other].name}), () => Voice.say(LANGS[other].t.gard.visitors[id], LANGS[other].voice)));
+    speak(fill(G.came, {a: name}), () => other && speak(fill(G.inOther, {lang: G.langName[other] || LANGS[other].name}), () => Voice.say(LANGS[other].t.gard.visitors[id], LANGS[other].voice)));
   });
   $$('[data-pot]').forEach(b => b.onclick = () => {
     const i = +b.dataset.pot, p = k.pots[i];
@@ -506,7 +506,7 @@ function garden(said = '') {
     }
     const st = Garden.stage(k, p);
     if (st < 3) { b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); return speak(G.stage[st]); }
-    Garden.pick(k, i); save(); Voice.big(); garden(fill(k.vase === 1 ? G.picked1 : G.picked, {n: k.vase}));
+    Garden.pick(k, i); save(); Voice.big(); garden(fill(k.vase === 1 ? G.picked1 : G.picked, {n: k.vase, f: G.flowers[p.s]}));
   });
 }
 function dress() {

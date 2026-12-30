@@ -21,6 +21,16 @@ const NAMES = ['Aarav', 'Ananya', 'Kabir', 'Zoya', 'Gurpreet', 'Lakshmi', 'Joel'
 const COUNT = {mango: 'mangoes', ball: 'balls', star: 'stars', duck: 'ducks', kite: 'kites', apple: 'apples', egg: 'eggs', flower: 'flowers'};
 // Short stories from everyday Indian life. The right answer is listed first; choices are shuffled.
 const STORIES = [
+  {t: 'Tenzin has a little brown puppy. Every morning they walk to the park. The puppy runs after a yellow ball. Then they go home and drink water.', q: [['What colour is the ball?', 'yellow', 'brown', 'red'], ['Where do they walk?', 'to the park', 'to school', 'to the shop']]},
+  {t: 'Priya and her father make paper boats. They put the boats in the rain water. Priya\'s boat is green. It floats far away.', q: [['What do they make?', 'paper boats', 'kites', 'rotis'], ['What colour is Priya\'s boat?', 'green', 'blue', 'white']]},
+  {t: 'Arjun\'s grandmother tells him a story at bedtime. It is about a clever crow. Arjun closes his eyes and falls asleep.', q: [['Who tells the story?', 'his grandmother', 'his teacher', 'his sister'], ['What is the story about?', 'a clever crow', 'a big lion', 'a fast car']]},
+  {t: 'Sana goes to the shop with five rupees. She buys two toffees. One is for her and one is for her brother Imran.', q: [['What does Sana buy?', 'two toffees', 'a balloon', 'a pencil'], ['Who gets the other toffee?', 'her brother', 'her friend', 'her mother']]},
+  {t: 'On Sunday, Rohan washes the car with his mother. They use a bucket of water and soap. The car is very clean and shiny.', q: [['What do they wash?', 'the car', 'the dog', 'the floor'], ['When do they wash it?', 'on Sunday', 'on Monday', 'at night']]},
+  {t: 'Nisha plants a sunflower seed in a small pot. She keeps the pot near the window. After many days, a tall yellow flower grows.', q: [['Where is the pot?', 'near the window', 'under the bed', 'in the car'], ['What colour is the flower?', 'yellow', 'red', 'blue']]},
+  {t: 'The school bus is late today. The children wait at the gate. Dev reads his book while he waits. At last the bus comes.', q: [['What does Dev do while he waits?', 'reads his book', 'eats a mango', 'plays cricket'], ['Where do the children wait?', 'at the gate', 'in the park', 'on the roof']]},
+  {t: 'Aisha draws a picture of her family. She draws her mother, her father and her baby sister. She gives the picture to her teacher.', q: [['Who does Aisha draw?', 'her family', 'her school', 'her cat'], ['Who gets the picture?', 'her teacher', 'her mother', 'her sister']]},
+  {t: 'It is very hot in the afternoon. Vikram sits under a big tree. A cool wind blows. He eats a slice of watermelon.', q: [['Where does Vikram sit?', 'under a big tree', 'on the roof', 'in the bus'], ['What does he eat?', 'watermelon', 'a roti', 'rice']]},
+  {t: 'Maya lost her pencil at school. Her friend Lucy has two pencils. Lucy gives one to Maya. Maya says thank you.', q: [['What did Maya lose?', 'her pencil', 'her bag', 'her shoe'], ['Who gives Maya a pencil?', 'Lucy', 'her teacher', 'her brother']]},
   {t: 'Ravi has a red kite. He goes up to the roof. The wind is strong. The kite flies high.', q: [['What colour is the kite?', 'red', 'blue', 'green'], ['Where does Ravi go?', 'the roof', 'the school', 'the shop']]},
   {t: 'Meera helps her mother in the kitchen. They make hot rotis. Meera puts ghee on each roti. Then they eat together.', q: [['What do they make?', 'rotis', 'cake', 'ice cream'], ['Who helps in the kitchen?', 'Meera', 'Ravi', 'the cat']]},
   {t: 'It is raining. Zoya takes her blue umbrella. She jumps in a puddle. Splash! Her shoes get wet.', q: [['What colour is the umbrella?', 'blue', 'red', 'green'], ['What gets wet?', 'her shoes', 'her book', 'her hat']]},
@@ -38,20 +48,32 @@ const STORIES = [
 const LONG = [
   {t: 'It is the day of the school sports race. Aarav ties his shoes tight. The race starts and he runs fast. Then he sees his friend Joel fall down. Aarav stops and helps Joel get up. They finish the race together, last of all. The teacher says they are the kindest runners.', q: [['Why does Aarav stop running?', 'his friend falls down', 'he is tired', 'his shoe is open'], ['How do they finish the race?', 'together', 'first', 'they do not finish']]},
   {t: 'Zoya wants to make a card for her grandfather. She has paper but no colours. Her brother gives her his old crayons. Zoya draws a big yellow sun and a green tree. She writes Happy Birthday at the top. Her grandfather keeps the card on his table.', q: [['Why does Zoya make a card?', 'for her grandfather\'s birthday', 'for school', 'to sell it'], ['Who gives her the crayons?', 'her brother', 'her grandfather', 'her teacher']]},
+  {t: 'Rani wants to buy a gift for her friend. She has saved twenty rupees. The toy she likes costs thirty rupees. So she makes a card with her own drawing instead. Her friend loves it.', q: [['Why does Rani make a card?', 'the toy costs too much', 'she likes drawing', 'her friend asked'], ['How much has Rani saved?', 'twenty rupees', 'thirty rupees', 'ten rupees']]},
+  {t: 'The class is going on a picnic. Sam forgets his lunch box at home. His friends share their food with him. Sam eats a roti from Neha and an apple from Om. He says thank you to both.', q: [['Why do the friends share their food?', 'Sam forgot his lunch', 'Sam is sad', 'it is his birthday'], ['What does Om give Sam?', 'an apple', 'a roti', 'a sweet']]},
+  {t: 'Ayaan wakes up early because it is his first day at a new school. He feels a little scared. His teacher smiles and shows him his seat. A girl called Mira asks him to play. By lunch, Ayaan is happy.', q: [['Why does Ayaan feel scared?', 'it is a new school', 'he is late', 'he lost his bag'], ['Who asks Ayaan to play?', 'Mira', 'his teacher', 'his brother']]},
+  {t: 'Grandpa\'s glasses are missing. Everyone looks under the bed and behind the sofa. Little Diya laughs and points. The glasses are on Grandpa\'s head! Grandpa laughs too.', q: [['Why does Diya laugh?', 'the glasses are on his head', 'Grandpa tells a joke', 'the cat jumps'], ['Where does everyone look?', 'under the bed', 'in the car', 'in the garden']]},
   {t: 'In summer the water tank on the roof gets very hot. Kabir\'s mother fills a clay pot with water. The water in the pot stays cool. Kabir drinks a big glass after playing outside. He puts a little water in a bowl for the birds too.', q: [['Why does Kabir\'s mother use a clay pot?', 'it keeps the water cool', 'it is pretty', 'the tank is broken'], ['What does Kabir do for the birds?', 'puts water in a bowl', 'gives them rice', 'makes a nest']]},
   {t: 'Meenakshi\'s class is planting trees near the school gate. Each child gets one small plant. Meenakshi names her plant Chotu. Every morning she gives Chotu some water. One day she sees a tiny new leaf. She runs to tell her teacher.', q: [['Why does Meenakshi run to her teacher?', 'to tell her about the new leaf', 'she is late', 'it is raining'], ['What is the plant\'s name?', 'Chotu', 'Meenakshi', 'Gate']]},
 ];
 const SILLY = [['The bird is in the sky.', true], ['The fish swims in the water.', true], ['We sleep on a bed.', true], ['The cow eats grass.', true], ['We wear shoes on our feet.', true],
+  ['A dog has four legs.', true], ['We drink water when we are thirsty.', true], ['The sun is hot.', true], ['Babies drink milk.', true], ['A car has wheels.', true],
+  ['We brush our teeth.', true], ['Birds build nests.', true], ['Rain falls from the clouds.', true], ['A chair has legs.', true], ['We read books.', true],
+  ['A cat can fly a plane.', false], ['We wear our shoes on our heads.', false], ['The moon is in the kitchen.', false], ['A fish lives in a tree.', false], ['We cook rice in a shoe.', false],
+  ['A cow says quack.', false], ['Snow is very hot.', false], ['We sleep on the roof of a bus.', false], ['The table is eating a banana.', false], ['A mango can sing.', false],
   ['The cow is on the tree.', false], ['The fish is riding a bike.', false], ['We eat shoes for lunch.', false], ['The elephant is in my pocket.', false], ['Ice is very hot.', false]];
 const recent = []; // stories asked lately, so a child at the top steps doesn't see repeats
 const freshStory = list => { const fresh = list.filter(s => !recent.includes(s)); const s = pick(fresh.length ? fresh : list); recent.push(s); if (recent.length > 8) recent.shift(); return s; };
-const OPPOSITE = [['big', 'small'], ['hot', 'cold'], ['up', 'down'], ['day', 'night'], ['happy', 'sad'], ['fast', 'slow'], ['old', 'new'], ['full', 'empty'], ['wet', 'dry'], ['open', 'closed'], ['tall', 'short'], ['in', 'out']];
+const OPPOSITE = [['big', 'small'], ['hot', 'cold'], ['up', 'down'], ['day', 'night'], ['happy', 'sad'], ['fast', 'slow'], ['old', 'new'], ['full', 'empty'], ['wet', 'dry'], ['open', 'closed'], ['tall', 'short'], ['in', 'out'], ['light', 'heavy'], ['clean', 'dirty'], ['loud', 'quiet'], ['early', 'late'], ['hard', 'soft'], ['near', 'far'], ['push', 'pull'], ['first', 'last']];
 const RHYME = [['cat', 'hat', 'bat', 'mat'], ['dog', 'log', 'frog'], ['sun', 'bun', 'run', 'fun'], ['cake', 'lake', 'make'], ['tree', 'bee', 'three', 'see'],
-  ['ball', 'wall', 'tall'], ['star', 'car', 'jar'], ['pen', 'hen', 'ten'], ['fish', 'dish', 'wish'], ['bed', 'red', 'head'], ['king', 'ring', 'sing'], ['boat', 'goat', 'coat']];
+  ['ball', 'wall', 'tall'], ['star', 'car', 'jar'], ['pen', 'hen', 'ten'], ['fish', 'dish', 'wish'], ['bed', 'red', 'head'], ['king', 'ring', 'sing'], ['boat', 'goat', 'coat'],
+  ['rain', 'train', 'pain'], ['moon', 'spoon', 'soon'], ['night', 'light', 'kite'], ['bear', 'chair', 'pear'], ['shop', 'top', 'mop'], ['duck', 'truck', 'luck']];
 const GAP = [['We drink water from a ___.', 'glass', 'shoe', 'kite'], ['Fish live in ___.', 'water', 'trees', 'beds'], ['A bird can ___.', 'fly', 'read', 'cook'],
   ['I wear shoes on my ___.', 'feet', 'hands', 'nose'], ['We see with our ___.', 'eyes', 'ears', 'toes'], ['Cows give us ___.', 'milk', 'bread', 'shoes'],
   ['At night the sky is ___.', 'dark', 'green', 'hot'], ['A train runs on ___.', 'tracks', 'water', 'clouds'], ['Hens lay ___.', 'eggs', 'milk', 'rice'],
-  ['We fly kites when it is ___.', 'windy', 'sleepy', 'hungry'], ['We go to school to ___.', 'learn', 'sleep', 'swim'], ['Ice is very ___.', 'cold', 'hot', 'loud']];
+  ['We fly kites when it is ___.', 'windy', 'sleepy', 'hungry'], ['We go to school to ___.', 'learn', 'sleep', 'swim'], ['Ice is very ___.', 'cold', 'hot', 'loud'],
+  ['We use a spoon to eat ___.', 'rice', 'shoes', 'books'], ['The sun is in the ___.', 'sky', 'box', 'river'], ['We read a ___.', 'book', 'spoon', 'chair'],
+  ['A cat says ___.', 'meow', 'moo', 'quack'], ['We sleep at ___.', 'night', 'noon', 'school'], ['I brush my ___ every morning.', 'teeth', 'shoes', 'books'],
+  ['The baby is ___, so she cries.', 'hungry', 'happy', 'tall'], ['We wear a coat when it is ___.', 'cold', 'hot', 'sunny'], ['A ship sails on the ___.', 'sea', 'road', 'sky']];
 
 const levels = {
   // 1 Letters: the first sound of a picture, a letter from its name, capital and small
@@ -119,7 +141,7 @@ const levels = {
   },
   // 5 Word fun: opposites, rhymes and the missing word
   5(c, short) {
-    if (!short && rnd(5) < 2) { // longer stories with a "why" question for the strongest readers
+    if (!short && rnd(5) === 0) { // longer stories with a "why" question for the strongest readers
       const st = freshStory(LONG), [q, right, ...wrong] = pick(st.q);
       return {text: c.t.eng.readStory, story: st.t, show: `<div class="story">${readable(st.t)}</div><p class="eq">${readable(q)}</p>`, sayEn: c.placing ? '' : q, cols: 1, right, rightEn: true,
         choices: shuffle([right, ...wrong]).map(x => opt(esc(x), x === right, x, 'txt eng wide'))};
@@ -132,8 +154,9 @@ const levels = {
     const kind = rnd(3);
     if (kind === 0) {
       // size words are kept apart, so "tall" never has "small" as a wrong answer that could also fit
-      const SIZE = ['big', 'small', 'tall', 'short'], [a, b] = shuffle(pick(OPPOSITE));
-      const wrong = shuffle(OPPOSITE.flat().filter(x => x !== a && x !== b && !(SIZE.includes(a) && SIZE.includes(x)))).slice(0, 2);
+      // words that can be opposites of each other's pairs are never offered together: big/tall/short/small, loud/quiet/soft/hard
+      const NEAR = [['big', 'small', 'tall', 'short'], ['loud', 'quiet', 'soft', 'hard'], ['light', 'heavy', 'dark'], ['old', 'new', 'young']], [a, b] = shuffle(pick(OPPOSITE));
+      const wrong = shuffle(OPPOSITE.flat().filter(x => x !== a && x !== b && !NEAR.some(g => g.includes(a) && g.includes(x)))).slice(0, 2);
       return {text: fill(c.t.eng.opposite, {w: a}), sayEn: a, cols: 3, right: `${a}, ${b}`, rightEn: true, choices: shuffle([b, ...wrong]).map(x => opt(esc(x), x === b, x))};
     }
     if (kind === 1) {

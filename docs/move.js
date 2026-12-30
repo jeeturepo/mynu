@@ -1,0 +1,67 @@
+// Moving everything to another phone: what goes in the file, reading a file safely, and adding it to what's on this phone.
+// Nothing here touches the screen or the saved data. Checked by test/move.mjs.
+window.Move = (() => {
+  const KIND = 'mynu-garden', V = 1;
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi ? x : null;
+  const str = (x, max) => typeof x === 'string' ? x.slice(0, max) : '';
+
+  // The file: every child, the grown-up PIN (only as its hash) and the phone's voice settings
+  const save = (db, at = Date.now()) => JSON.stringify({kind: KIND, v: V, at, pin: db.pin || null,
+    set: {voice: db.set.voice, sound: db.set.sound}, kids: db.kids.map(({sit, ...k}) => k)}); // today's minutes go too, so moving doesn't give a fresh day
+
+  // Anybody could have made the file, so only what the game knows how to use is kept, and every value is checked
+  const AGES = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10];
+  // only the limits that the grown-ups area offers
+  const OFFER = {rounds: [2, 4, 6, 8], sitMax: [10, 15, 20, 30], daily: [15, 30, 60, 90, 120, 0], mealStep: [1, 2, 3]};
+  function read(text, games, langs, day = '') {
+    let d; try { d = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { return {bad: 'other'}; }
+    if (!isObj(d) || d.kind !== KIND || !Array.isArray(d.kids)) return {bad: 'other'};
+    if (!(d.v <= V)) return {bad: 'newer'};
+    const kids = [], ids = new Set();
+    for (const k of d.kids.slice(0, 12)) {
+      if (!isObj(k) || !/^[a-z0-9]{1,24}$/.test(k.id) || ids.has(k.id)) continue;
+      const age = AGES.includes(k.age) ? k.age : null; if (!age) continue;
+      const g = {};
+      for (const game of games) { const s = isObj(k.games) && k.games[game.id]; if (!isObj(s)) continue;
+        const lvl = int(s.lvl, 1, game.levels); if (!lvl) continue;
+        g[game.id] = {lvl, best: int(s.best, 0, game.levels) ?? lvl, plays: int(s.plays, 0, 1e6) ?? 0, streak: int(s.streak, 0, 10) ?? 0, weak: int(s.weak, 0, 10) ?? 0,
+          ...(typeof s.placed === 'boolean' && {placed: s.placed}), ...(int(s.found, 1, game.levels) && {found: s.found}),
+          seen: (Array.isArray(s.seen) ? s.seen : []).filter(x => typeof x === 'string' && x.length < 12).slice(-60)}; }
+      const set = isObj(k.set) ? k.set : {}, sets = {};
+      for (const key of Object.keys(OFFER)) if (OFFER[key].includes(set[key])) sets[key] = set[key];
+      for (const key of ['scores', 'slow', 'breaks', 'meal', 'autoNext', 'auto']) if (typeof set[key] === 'boolean') sets[key] = set[key];
+      ids.add(k.id);
+      kids.push({id: k.id, name: str(k.name, 30), age, lang: langs.includes(k.lang) ? k.lang : langs[0], av: str(k.av, 8) || '🐯',
+        stars: int(k.stars, 0, 1e7) ?? 0, flowers: int(k.flowers, 0, 1e7) ?? 0,
+        stickers: (Array.isArray(k.stickers) ? k.stickers : []).filter(x => typeof x === 'string' && x.length <= 16).slice(0, 500),
+        outfit: str(k.outfit, 24) || 'none', scene: str(k.scene, 24) || 'garden', games: g, set: sets,
+        today: isObj(k.today) && k.today.d === day && day ? {d: day, ms: int(Math.round(k.today.ms), 0, 864e5) ?? 0} : {d: '', ms: 0}});
+    }
+    if (!kids.length) return {bad: 'empty'};
+    const pin = typeof d.pin === 'string' && /^[0-9a-f]{64}$/.test(d.pin) ? d.pin : null;
+    if (!pin) for (const k of kids) k.set = {}; // a file without a grown-up PIN brings no play limits: this phone's age limits apply
+    return {at: int(d.at, 0, 8.64e15) ?? 0, pin,
+      set: isObj(d.set) ? {voice: d.set.voice !== false, sound: d.set.sound !== false} : null, kids};
+  }
+
+  // Adds the file to what's here. A child who is on both phones keeps the most of everything: stars, stickers, and the higher level in each game
+  function merge(db, got, defaults) {
+    const now = {added: [], updated: []};
+    for (const t of got.kids) {
+      const m = db.kids.find(k => k.id === t.id);
+      if (!m) { db.kids.push({...t, set: {...defaults(t.age), ...t.set, auto: !Object.keys(t.set).length}, sit: {done: 0, at: 0, start: 0}}); now.added.push(t.name || t.av); continue; }
+      if (t.today.d && t.today.d === m.today?.d) m.today.ms = Math.max(m.today.ms, t.today.ms); else if (t.today.d) m.today = {...t.today}; // the file's day is today (read() checked), so it replaces an older day
+      m.stars = Math.max(m.stars, t.stars); m.flowers = Math.max(m.flowers, t.flowers);
+      m.stickers = [...new Set([...m.stickers, ...t.stickers])];
+      for (const [id, s] of Object.entries(t.games)) { const a = m.games[id];
+        if (!a || s.best > (a.best || 0) || (s.best === (a.best || 0) && s.plays > a.plays)) m.games[id] = {...s, seen: [...new Set([...(a?.seen || []), ...s.seen])].slice(-60)}; }
+      now.updated.push(m.name || m.av);
+    }
+    if (!db.pin && got.pin) { db.pin = got.pin; now.pin = true; }
+    if (!db.kids.length) return now;
+    db.now ??= db.kids[0].id;
+    return now;
+  }
+  return {save, read, merge, KIND};
+})();

@@ -109,6 +109,7 @@ const starCount = () => ks().scores ? `<span class="score" aria-label="${kid().s
 const leaves = () => `<div class="leaves" aria-hidden="true">${Array.from({length: ks().rounds}, (_, i) => `<i class="${i < (kid()?.sit.done || 0) ? 'on' : ''}"></i>`).join('')}</div>`;
 
 function route() {
+  if (!db.guideSeen && !db.kids.length) return guide(); // a new phone: the short guide for grown-ups first
   if (db.pinReset) { db.pinResets = [db.pinReset]; delete db.pinReset; } // older phones kept one date
   if (!db.pin) return setPin(route); // the first grown-up on this phone chooses a PIN
   if (!db.kids.length) return parent(true);
@@ -141,6 +142,53 @@ function grownUpGate(then, back) {
   $('form').onsubmit = async e => { e.preventDefault(); if (await pinOk($('#pw').value)) then(); else { $('.oops').textContent = P().wrong; $('#pw').select(); } };
 }
 const resetAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
+/* ---------- the guide for grown-ups ---------- */
+// Language of the guide before any child exists: Hindi if the phone is set to Hindi, otherwise English; it can be switched
+let guideLang = /^hi\b/.test(navigator.language || '') ? 'hi' : 'en';
+function guide(back, at = 0) {
+  const pp = LANGS[guideLang].t.p, cards = pp.guide, [icon, title, body] = cards[at], last = at === cards.length - 1, other = guideLang === 'en' ? 'hi' : 'en';
+  show(`<section class="screen door guide">${bar(back ? `<button class="round" id="no" aria-label="${esc(pp.back)}">←</button>` : '<span></span>', `<button class="pill" id="gl">${esc(LANGS[other].name)}</button>`)}
+    <div class="panel"><p class="gicon">${icon}</p><h1>${esc(title)}</h1><p>${esc(body)}</p>
+    <p class="dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</p>
+    <button class="big" id="next">${esc(last ? (back ? pp.done : pp.guideStart) : pp.guideNext)}</button>
+    ${!last && !back ? `<button class="quiet" id="skip">${esc(pp.guideSkip)}</button>` : ''}
+    ${last && !back ? `<button class="quiet" id="bring">${esc(pp.guideHere)}</button>` : ''}</div></section>`, 'blue');
+  const done = () => { db.guideSeen = true; flushSave(); (back || route)(); };
+  $('#no')?.addEventListener('click', back);
+  $('#gl').onclick = () => { guideLang = other; guide(back, at); };
+  $('#next').onclick = () => last ? done() : guide(back, at + 1);
+  $('#skip')?.addEventListener('click', done);
+  $('#bring')?.addEventListener('click', () => { db.guideSeen = true; flushSave(); moveScreen(() => guide(back, at), LANGS[guideLang].t.p); });
+}
+
+/* ---------- moving to another phone: save a file here, open it there ---------- */
+function moveScreen(back, pp = P()) {
+  flushSave();
+  const shares = isIOS || /Android/.test(navigator.userAgent);
+  show(`<section class="screen door move">${bar(`<button class="round" id="no" aria-label="${esc(pp.back)}">←</button>`, '')}<h1>${esc(pp.move)}</h1>
+    <div class="panel"><p>${esc(pp.moveIntro)}</p></div>
+    ${db.kids.length ? `<div class="panel"><h2>${esc(pp.moveFrom)}</h2><button class="big" id="give">${esc(pp.moveSave)}</button><p class="fine">${esc(pp.movePin)}</p><p class="fine" id="sent" role="status"></p></div>` : ''}
+    <div class="panel"><h2>${esc(db.kids.length ? pp.moveTo : pp.moveFrom)}</h2><p>${esc(pp.moveSteps)}</p>
+      <input type="file" id="pick" accept=".json,application/json" hidden><button class="big" id="open">${esc(pp.moveOpen)}</button><p class="oops" role="alert"></p></div></section>`, 'blue');
+  $('#no').onclick = back;
+  $('#give')?.addEventListener('click', async () => {
+    const file = new File([Move.save(db)], 'mynu-garden.json', {type: 'application/json'});
+    if (shares && navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file]}); $('#sent').textContent = pp.moveShare; return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('#sent').textContent = pp.moveDownload;
+  });
+  $('#open').onclick = () => $('#pick').click();
+  $('#pick').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let got = {bad: 'other'}; try { if (f.size < 5e6) got = Move.read(await f.text(), GAMES, LANG_ORDER, today()); } catch {}
+    e.target.value = '';
+    if (got.bad) { $('.oops').textContent = got.bad === 'newer' ? pp.moveNewer : got.bad === 'empty' ? pp.moveEmpty : pp.moveBad; return; }
+    const now = Move.merge(db, got, kidDefaults); db.guideSeen = true; flushSave(); applySettings();
+    show(`<section class="screen door">${mynu()}<div class="panel"><p class="bubble">${esc(fill(pp.moveDone, {a: now.added.join(', ') || pp.moveNone, u: now.updated.join(', ') || pp.moveNone}))}</p>
+      <button class="big" id="go">${esc(pp.done)}</button></div></section>`, 'blue');
+    $('#go').onclick = route;
+  };
+}
 function forgotPin(then, back) {
   if (db.pinAsk && Date.now() >= db.pinAsk) return setPin(then, true); // asked yesterday or earlier: choose the new PIN now
   if (db.pinAsk) {
@@ -218,14 +266,15 @@ function home() {
 
 /* ---------- one round ---------- */
 function playRound(g) {
-  const k = kid(), state = k.games[g.id] ??= {lvl: g.start(k.age), plays: 0, best: 0, streak: 0};
+  const startAt = a => Math.max(1, Math.min(g.levels - 1, g.start(a)));
+  const k = kid(), state = k.games[g.id] ??= {lvl: startAt(k.age), plays: 0, best: 0, streak: 0};
   let n = 0, got = 0, lastOk = null;
   // A game with a level check (the English ladder) finds the child's step first, the TaRL way:
   // two right at a step moves up, two misses at a step stops; the child starts at the highest step they managed
   // too little time left for the check: a normal round at the age's step, and the check waits for next time
   const shortOnTime = Math.min(sitLeft(k), dayLeft(k)) < 6;
   const placing = g.check && !state.placed && !shortOnTime, rechecking = placing && state.found > 0, pl = {lvl: 1, pass: {}, fail: {}, best: 0};
-  if (g.check && !state.placed && shortOnTime && !state.found) state.lvl = g.start(k.age); // a child who was checked before keeps their practice step
+  if (g.check && !state.placed && shortOnTime && !state.found) state.lvl = startAt(k.age); // a child who was checked before keeps their practice step
   const needed = L => L === 1 && k.age >= 8 ? 2 : 3;
   let strong = 0, helped = false; // a right answer after read-along help earns a star but doesn't count towards moving up
   const starsBefore = k.stars, lvlBefore = state.lvl, total = g.id === 'explore' ? 1 : placing ? 16 : QUESTIONS;
@@ -243,7 +292,8 @@ function playRound(g) {
       state.placed = true; state.lvl = found; state.best = Math.max(prevBest, found); state.found = found;
       return roundDone(g, got, n, starsBefore, {placedAt: found, lower: found < prevBest});
     }
-    n++; helped = false; ask(g.make(placing ? pl.lvl : state.lvl, {...ctx(), placing}));
+    n++; helped = false; const easy = !placing && !g.check && !state.plays && n <= 2 && state.lvl > 1;
+    ask(freshQ(g, placing ? pl.lvl : easy ? state.lvl - 1 : state.lvl, {...ctx(), placing}, state));
   };
   const dotsHtml = () => g.id === 'explore' || placing ? '' : `<div class="dots" aria-hidden="true">${Array.from({length: total}, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
   const ask = q => {
@@ -276,6 +326,7 @@ function playRound(g) {
     if (q.kind === 'pay') return pay(q, right, wrong);
     $('#ans').style.setProperty('--n', q.cols || Math.min(q.choices.length, 3));
     $('#ans').innerHTML = q.choices.map((c, i) => `<button class="choice ${c.cls || ''}" data-i="${i}" aria-label="${esc(c.label)}">${c.html}</button>`).join('');
+    fitAnswers();
     $$('.choice').forEach(b => b.onclick = () => {
       const c = q.choices[b.dataset.i];
       if (c.ok) { b.classList.add('ok'); $$('.choice').forEach(x => x.disabled = true); right(); }
@@ -331,6 +382,24 @@ function popStar() {
   const s = document.createElement('div'); s.className = 'starpop'; s.textContent = '⭐'; document.body.append(s); setTimeout(() => s.remove(), 1100);
   const sc = $('.score'); if (sc) sc.textContent = `⭐ ${kid().stars}`;
 }
+// Shrinks the text on any answer button whose words don't fit its width, so labels never run into each other on small phones
+function fitAnswers() {
+  const fit = () => $$('#ans .choice').forEach(b => {
+    b.style.fontSize = ''; let px = parseFloat(getComputedStyle(b).fontSize) || 0;
+    while (px > 14 && b.scrollWidth > b.clientWidth + 1) { px -= 2; b.style.fontSize = px + 'px'; }
+  });
+  fit(); requestAnimationFrame(fit); document.fonts?.ready.then(fit);
+}
+addEventListener('resize', () => $('#ans') && fitAnswers());
+// A new question that this child hasn't had lately in this game: each child keeps the last 60 per game
+const qKey = q => { const s = JSON.stringify([q.text, q.show, q.right, q.story, q.target, q.price]); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+function freshQ(g, lvl, c, state) {
+  const seen = state.seen ||= [];
+  let q, k;
+  for (let i = 0; i < 40; i++) { q = g.make(lvl, c); k = qKey(q); if (!seen.includes(k)) break; }
+  seen.push(k); if (seen.length > 60) seen.splice(0, seen.length - 60);
+  return q;
+}
 function roundDone(g, got, total, before, extra = {}) {
   const k = kid(), st = k.games[g.id];
   st.plays++;
@@ -339,7 +408,9 @@ function roundDone(g, got, total, before, extra = {}) {
   // Levels move gently: up after two strong rounds in a row, down after a hard one
   const score = g.check ? extra.strong ?? got : got; // English ladder: answers without read-along help
   if (g.id === 'explore') st.lvl = Math.min(g.levels, st.lvl + (st.plays % 3 === 0 ? 1 : 0));
-  else if (score >= 4) { st.streak = (st.streak || 0) + 1; st.weak = 0; if (st.streak >= 2) { st.lvl = Math.min(g.levels, st.lvl + 1); st.streak = 0; } }
+  else if (score >= total && st.plays <= 3 && !g.check && st.lvl < Math.max(1, Math.min(g.levels - 1, g.start(k.age))) + 2) { st.lvl = Math.min(g.levels, st.lvl + 1); st.streak = 0; st.weak = 0; st.quick = true; } // finding the right level quickly
+  else if (st.quick && score <= 3) { st.lvl = Math.max(1, st.lvl - 1); st.quick = false; st.streak = 0; } // that quick step was a little too far: back one, quietly
+  else if (score >= 4) { st.quick = false; st.streak = (st.streak || 0) + 1; st.weak = 0; if (st.streak >= 2) { st.lvl = Math.min(g.levels, st.lvl + 1); st.streak = 0; } }
   else { st.streak = 0; st.weak = score <= 2 ? (st.weak || 0) + 1 : 0;
     // practice eases down quietly; the English ladder only after two hard rounds in a row
     if (score <= 2 && st.lvl > 1 && (!g.check || st.weak >= 2)) { st.lvl--; st.weak = 0; } }
@@ -511,7 +582,8 @@ function parent(first) {
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
       ${LANG_ORDER.map(voiceRow).join('')}<p class="fine">${esc(pp.heard)}</p></div>
-    <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
@@ -532,6 +604,8 @@ function parent(first) {
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });
   $('#end')?.addEventListener('click', () => { kid().sit.done = ks().rounds; kid().sit.at = Date.now(); save(); rest(); });
   $('#off').onclick = offClick;
+  $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
+  $('#move')?.addEventListener('click', () => moveScreen(again));
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];
 function editKid(k, isNew) {
@@ -593,5 +667,5 @@ let lastTouch = 0;
 document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input')) e.preventDefault(); lastTouch = now; }, {passive: false});
 
 route();
-window.__mynu = {db: () => db, route}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen}; // for the tests
 }

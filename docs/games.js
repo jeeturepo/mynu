@@ -8,11 +8,18 @@ const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
 const pic = id => `<span class="pic">${PIC[id]}</span>`;
 const num = n => n.toLocaleString('en-IN'); // 1,23,456
 // Wrong answers near the right one, all different, never negative
+// Wrong answers close to the right one. First it picks whether the right answer is the smallest, middle or biggest number,
+// so a child can't win by always taking one of them. The likely mistake (the first extra) is kept, or mirrored to the other side.
 function near(right, count, spread = 3, min = 0, extra = []) {
-  const out = new Set([right]);
-  for (const e of extra) if (out.size < count && e >= min && e !== right) out.add(e);
-  let tries = 0;
-  while (out.size < count && tries++ < 200) { const v = right + (rnd(spread * 2 + 1) - spread); if (v >= min) out.add(v); }
+  spread = Math.max(spread, 2);
+  const ok = [...new Set(extra)].filter(e => e >= min && e !== right), out = new Set([right]);
+  const wrongs = count - 1, up = rnd(wrongs + 1), want = e => e > right ? up : wrongs - up;
+  const fits = e => e >= min && e !== right && !out.has(e) && [...out].filter(x => x !== right && (x > right) === (e > right)).length < want(e);
+  const add = e => fits(e) && out.add(e);
+  if (ok.length) add(fits(ok[0]) ? ok[0] : 2 * right - ok[0]);
+  for (const e of shuffle(ok.slice(1))) add(e);
+  for (let t = 0; out.size < count && t < 200; t++) add(right + (1 + rnd(spread)) * (rnd(2) ? 1 : -1));
+  for (const e of ok) if (out.size < count && e >= min && e !== right) out.add(e);
   for (let v = right + 1; out.size < count; v++) out.add(v);
   return shuffle([...out]);
 }
@@ -28,7 +35,7 @@ const SHAPES = {
 };
 const SIDES = {triangle: 3, square: 4, rectangle: 4, diamond: 4, circle: 0, oval: 0};
 const shape = (s, c) => `<svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><g fill="${c}" stroke="#0003" stroke-width="3">${SHAPES[s]}</g></svg>`;
-const poly = n => { const pts = Array.from({length: n}, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return `${50 + 42 * Math.cos(a)},${50 + 42 * Math.sin(a)}`; });
+const poly = (n, turn = 0) => { const pts = Array.from({length: n}, (_, i) => { const a = -Math.PI / 2 + turn + i * 2 * Math.PI / n; return `${50 + 42 * Math.cos(a)},${50 + 42 * Math.sin(a)}`; });
   return `<svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${pts.join(' ')}" fill="#4fb3a9" stroke="#0003" stroke-width="3"/></svg>`; };
 const balloon = c => `<svg class="balloon" viewBox="0 0 60 90" aria-hidden="true"><path d="M30 62q-2 10 4 26" stroke="#555" fill="none" stroke-width="1.5"/><ellipse cx="30" cy="30" rx="24" ry="29" fill="${c}" stroke="#0002" stroke-width="2"/><path d="M26 58h8l-4 6z" fill="${c}"/><ellipse cx="21" cy="19" rx="5" ry="8" fill="#fff6"/></svg>`;
 // A roti cut into d pieces with n coloured with ghee
@@ -95,34 +102,38 @@ window.GAMES = [
     return {text: fill(c.t.colour, {c: c.lang.colours[cols[0]]}), cols: Math.min(cols.length, 3), right: c.lang.colours[cols[0]], cls: 'balloons',
       choices: shuffle(cols.map((k, i) => ({html: balloon(COLOURS[k]), ok: i === 0, label: c.lang.colours[k]})))};
   }},
-{id: 'shapes', icon: '🔺', age: [2.5, 7], levels: 5, start: a => byAge(a, [3.5, 4.5, 5.5]),
+{id: 'shapes', icon: '🔺', age: [2.5, 7], levels: 5, start: a => byAge(a, [3.5, 4.5, 5.5, 6.5]),
   make(l, c) {
     if (l >= 4) {
-      const n = pick(l === 4 ? [3, 4] : [3, 4, 5, 6]), others = shuffle([3, 4, 5, 6, 8].filter(x => x !== n)).slice(0, 2);
-      return {text: fill(c.t.sides, {n}), cols: 3, right: String(n), choices: shuffle([n, ...others].map(k => ({html: poly(k), ok: k === n, label: String(k)})))};
+      const n = pick(l === 4 ? [3, 4, 5, 6] : [3, 4, 5, 6, 7, 8]), turn = () => rnd(6) * Math.PI / 9; // turned, so children count sides rather than match outlines
+      if (l === 5 && rnd(2)) { // count the sides of one shape
+        return {text: c.t.howManySides, show: `<div class="show one">${poly(n, turn())}</div>`, cols: 3, right: String(n), choices: numChoices(n, near(n, 3, 1, 3, [n + 1, n - 1, n + 2]).filter(x => x <= 10))};
+      }
+      const others = shuffle([3, 4, 5, 6, 7, 8].filter(x => x !== n && (l === 5 || Math.abs(x - n) <= 2))).slice(0, l === 5 ? 3 : 2);
+      return {text: fill(c.t.sides, {n}), cols: others.length === 3 ? 2 : 3, right: String(n), choices: shuffle([n, ...others].map(k => ({html: poly(k, turn()), ok: k === n, label: String(k)})))};
     }
     const pool = l === 1 ? ['circle', 'square', 'triangle'] : l === 2 ? ['circle', 'square', 'triangle', 'star', 'heart'] : Object.keys(SHAPES);
     const s = shuffle(pool).slice(0, l + 1), colours = shuffle(Object.values(COLOURS).filter(x => x !== '#ffffff'));
     return {text: fill(c.t.shape, {s: c.lang.shapes[s[0]]}), cols: s.length === 4 ? 2 : s.length, right: c.lang.shapes[s[0]],
       choices: shuffle(s.map((k, i) => ({html: shape(k, colours[i]), ok: i === 0, label: c.lang.shapes[k]})))};
   }},
-{id: 'count', icon: '🪔', age: [2.5, 7], levels: 6, start: a => byAge(a, [3.5, 4.5, 5.5, 6.5]),
+{id: 'count', icon: '🪔', age: [2.5, 7], levels: 6, start: a => byAge(a, [3.5, 4.5, 5.5, 6, 7]),
   make(l, c) {
     const id = pick(COUNTABLE);
     if (l === 5) { // which group has more
-      let a = 1 + rnd(8), b = 1 + rnd(8); while (a === b) b = 1 + rnd(8);
+      const a = 3 + rnd(13), b = rnd(2) ? a + 1 + rnd(2) : Math.max(1, a - 1 - rnd(2)); // close numbers, so the child has to count
       return {text: c.t.more, cols: 2, right: String(Math.max(a, b)),
         choices: [a, b].map(v => ({html: group(id, v), ok: v === Math.max(a, b), label: String(v), cls: 'grp-choice'}))};
     }
     if (l === 6) { // tens and ones
-      const n = 11 + rnd(39);
+      const n = 11 + rnd(89);
       return {text: c.t.tens, show: blocks(n), cols: 3, right: String(n), choices: numChoices(n, near(n, 3, 10, 1, [n + 10, n - 10]))};
     }
     const max = [3, 5, 10, 15][l - 1], n = 1 + rnd(max);
     return {text: countQ(c, id), show: `<div class="show count">${Array.from({length: n}, () => `<button class="ct">${PIC[id]}</button>`).join('')}</div>`,
       cols: 3, right: String(n), countable: true, choices: numChoices(n, near(n, l === 1 ? 2 : 3, 2, 1).sort((a, b) => a - b))};
   }},
-{id: 'letters', icon: '🔤', age: [3, 7], levels: 4, start: a => byAge(a, [4, 5, 6]),
+{id: 'letters', icon: '🔤', age: [3, 6], levels: 4, start: a => byAge(a, [4, 5, 6]),
   make(l, c) {
     // Pairs marked weak (a picture a child might name differently) are only used where the letter is shown with its word
     const all = c.lang.alphabet.filter(p => PIC_OK(p[1])), clear = all.filter(p => !p[2]);
@@ -142,10 +153,21 @@ window.GAMES = [
     return {text: fill(c.t.hearLetter, {l: '🔊'}), say: fill(c.t.hearLetter, {l: ls}), cols: 4, right: ls,
       choices: shuffle([[letter], ...others(3)].map(([x]) => ({html: x, ok: x === letter, label: x, cls: 'txt'})))};
   }},
-{id: 'patterns', icon: '🔁', age: [3, 9], levels: 6, start: a => byAge(a, [4, 5, 6, 7, 8]),
+{id: 'patterns', icon: '🔁', age: [3, 10], levels: 7, start: a => byAge(a, [4, 5, 6, 7, 8, 10.5]),
   make(l, c) {
+    if (l === 7) { // growing by one more each time, or doubling
+      const kind = rnd(4), seq = [];
+      if (kind === 0) { const d0 = 1 + rnd(5), inc = 1 + rnd(2); seq.push(1 + rnd(100)); for (let i = 1; i < 5; i++) seq.push(seq[i - 1] + d0 + inc * (i - 1)); } // gaps grow: +3, +4, +5
+      else if (kind === 1) { const m = pick([2, 2, 3]); seq.push(1 + rnd(m === 2 ? 12 : 4)); for (let i = 1; i < 5; i++) seq.push(seq[i - 1] * m); } // doubling or tripling
+      else if (kind === 2) { seq.push(pick([3, 5, 7, 1, 9]) * 16); for (let i = 1; i < 5; i++) seq.push(seq[i - 1] / 2); } // halving
+      else { const a = 2 + rnd(9), b = 1 + rnd(9); seq.push(10 + rnd(60)); for (let i = 1; i < 6; i++) seq.push(seq[i - 1] + (i % 2 ? a : -b)); } // up a, down b
+      const right = seq.pop(), last = seq[seq.length - 1], sameGap = last + (last - seq[seq.length - 2]);
+      return {text: c.t.next, show: `<div class="seq">${seq.map(v => `<b>${num(v)}</b>`).join('')}<b class="q">?</b></div>`, cols: 3, right: String(right),
+        choices: numChoices(right, near(right, 3, 2, 0, [sameGap, right + 1, right - 1, right + 2, right - 2]), num)};
+    }
     if (l >= 4) { // number patterns
-      const step = l === 4 ? pick([1, 2]) : l === 5 ? pick([2, 5, 10]) : pick([3, 4, 25, 100]), down = l === 6 && rnd(2), start = down ? step * (6 + rnd(6)) : step * rnd(5) + (step === 1 ? 1 : 0);
+      const step = l === 4 ? pick([1, 2]) : l === 5 ? pick([2, 5, 10]) : pick([3, 4, 6, 25, 50, 100]), down = l >= 5 && rnd(l === 5 ? 4 : 2) === 0;
+      const start = down ? step * (6 + rnd(l === 4 ? 6 : 15)) : l === 4 ? 1 + rnd(40) : step * rnd(20) + (rnd(3) ? 0 : 1 + rnd(step - 1 || 1));
       const seq = Array.from({length: 5}, (_, i) => down ? start - i * step : start + i * step), right = seq.pop();
       return {text: c.t.next, show: `<div class="seq">${seq.map(v => `<b>${num(v)}</b>`).join('')}<b class="q">?</b></div>`, cols: 3, right: String(right),
         choices: numChoices(right, near(right, 3, step, 0, [right + step, right - step, right + 1]), num)};
@@ -158,7 +180,7 @@ window.GAMES = [
     return {text: c.t.next, show: `<div class="seq em">${seq.map(x => `<b>${x}</b>`).join('')}<b class="q">?</b></div>`, cols: opts.length,
       choices: shuffle(opts.map(x => ({html: `<span class="pic">${x}</span>`, ok: x === right, label: ''})))};
   }},
-{id: 'sums', icon: '➕', age: [4.5, 9], levels: 7, start: a => byAge(a, [5, 6, 7, 8, 8.5]),
+{id: 'sums', icon: '➕', age: [4.5, 10], levels: 9, start: a => byAge(a, [5, 6, 7, 7, 8, 9, 9, 10.5]),
   make(l, c) {
     const id = pick(['mango', 'diya', 'kite', 'ball', 'star', 'duck'].filter(PIC_OK));
     if (l <= 3) {
@@ -172,28 +194,42 @@ window.GAMES = [
         show: sub ? `<div class="sum">${group(id, a - b)}<span class="gone">${group(id, b)}</span></div>` : `<div class="sum">${group(id, a)}<b>+</b>${group(id, b)}</div>`,
         cols: 3, right: String(right), choices: numChoices(right, near(right, 3, 2, 0))};
     }
+    if (l === 9 && rnd(2)) { // a two-step story in rupees: buy two things, how much is left
+      const n = pick(c.lang.names), have = pick([100, 200, 500]), p = 10 + 5 * rnd(Math.floor(have / 15)), q = 5 + 5 * rnd(Math.max(1, Math.floor((have - p) / 10)));
+      const [x, y] = shuffle(['book', 'pencil', 'kite', 'ball', 'notebook', 'toycar', 'cake'].filter(PIC_OK));
+      if (p + q < have && x && y) { const right = have - p - q;
+        return {text: fill(c.t.leftOver, {n, have, p, q, x: c.O(x), y: c.O(y)}), cols: 3, right: String(right), choices: numChoices(right, near(right, 3, 5, 0, [have - p, right + 10, right - 10]))}; }
+    }
     let a, b, sub = rnd(2), missing = l === 7;
     if (l === 4) { a = 2 + rnd(18); b = 1 + rnd(sub ? a - 1 : 20 - a); } // within 20
-    else if (l === 5) { // two digits and one digit, no carrying
-      a = 10 * (1 + rnd(8)) + (sub ? 1 + rnd(9) : rnd(9)); b = 1 + rnd(sub ? a % 10 : 9 - a % 10);
+    else if (l === 5) { // two digits and one digit, crossing the ten: 27 + 5, 43 − 7
+      a = 10 * (1 + rnd(8)) + 1 + rnd(sub ? 8 : 9); b = sub ? a % 10 + 1 + rnd(9 - a % 10) : 10 - a % 10 + rnd(a % 10);
+      if (b < 1 || b > 9) b = sub ? Math.min(9, a % 10 + 1) : Math.max(1, 10 - a % 10);
+    } else if (l >= 8) { // three digits, with carrying
+      if (sub) { a = 200 + rnd(799); b = 101 + rnd(a - 150); } else { a = 100 + rnd(600); b = 100 + rnd(899 - a); }
     } else if (sub) { a = 30 + rnd(69); b = 11 + rnd(a - 11); } // two digits, with carrying
     else { a = 20 + rnd(60); b = 11 + rnd(99 - a - 11); }
     const right = sub ? a - b : a + b;
     // after a mistake, show the numbers as blocks of tens and ones
     const aid = `<div class="sum">${blocks(a)}<b>${sub ? '−' : '+'}</b>${blocks(b)}</div>`, aidMissing = `<div class="sum">${blocks(a)}<b>→</b>${blocks(right)}</div>`;
-    if (missing) return {text: `${a} ${sub ? '−' : '+'} ▢ = ${right}`, say: c.t.missing, aid: aidMissing, cols: 3, right: String(b), choices: numChoices(b, near(b, 3, 3, 0, [b + 10, b - 10]))};
+    if (missing || (l === 9 && rnd(2))) return {text: `${a} ${sub ? '−' : '+'} ▢ = ${right}`, say: c.t.missing, aid: l < 8 ? aidMissing : '', cols: 3, right: String(b), choices: numChoices(b, near(b, 3, 3, 0, [b + 10, b - 10, b + 100]))};
     return {text: `${a} ${sub ? '−' : '+'} ${b} = ?`, say: fill(sub ? c.t.minus : c.t.plus, {a, b}), aid, cols: 3, right: String(right),
-      choices: numChoices(right, near(right, 3, 3, 0, [right + 10, right - 10, right + 1]))};
+      aid: l < 8 ? aid : '', choices: numChoices(right, near(right, 3, 3, 0, l >= 8 ? [right + 100, right - 100, right + 10, right - 10] : l === 4 ? [right + 1, right - 1, right + 2, right - 2] : [right + 10, right - 10, right + 1, right - 1]))};
   }},
-{id: 'words', icon: '🔠', age: [5, 8], levels: 3, start: a => byAge(a, [6, 7]),
+{id: 'words', icon: '🔠', age: [5, 9], levels: 4, start: a => byAge(a, [6, 7, 8]),
   make(l, c) {
+    if (l === 4 ? rnd(3) : l === 3 && rnd(3) === 0) { // spell a word you hear: nothing on screen to copy
+      const [w, tiles] = pick(c.lang.dictation), parts = tiles.split(' '), pool = [...new Set(c.lang.dictation.flatMap(([, t]) => t.split(' ')))];
+      const base = x => x.replace(/\u093C/g, '').replace(/\u0949/g, '\u094B'), extra = shuffle(pool.filter(x => !parts.some(p => base(p) === base(x)))).slice(0, 3);
+      return {kind: 'build', text: c.t.wordListen, say: c.lang.spellSay(w), show: '<div class="show one">👂</div>', target: parts, tiles: shuffle([...parts, ...extra]), right: w};
+    }
     const list = c.lang.spell[l - 1].filter(([id]) => PIC_OK(id)), [id, tiles] = pick(list), parts = tiles.split(' ');
     // extra tiles come from words of the same level, so a child who hasn't met matras yet doesn't see them
-    const extra = shuffle([...new Set(list.flatMap(([, t]) => t.split(' ')))].filter(x => !parts.includes(x))).slice(0, l === 1 ? 1 : 2);
+    const extra = shuffle([...new Set(list.flatMap(([, t]) => t.split(' ')))].filter(x => !parts.includes(x))).slice(0, l === 1 ? 1 : l === 4 ? 3 : 2);
     return {kind: 'build', text: fill(c.t.word, {x: c.W(id)}), say: c.lang.spellSay(c.W(id)), show: `<div class="show one">${pic(id)}</div>`,
       target: parts, tiles: shuffle([...parts, ...extra]), right: c.W(id)};
   }},
-{id: 'shop', icon: '🪙', age: [5, 10], levels: 5, start: a => byAge(a, [6, 7, 8, 9]),
+{id: 'shop', icon: '🪙', age: [5, 10], levels: 6, start: a => byAge(a, [6, 7, 8, 9, 10.5]),
   make(l, c) {
     // Each thing has a believable price range in rupees
     const PRICE = {pencil: [3, 10], sweet: [2, 5], balloon: [2, 10], lemon: [2, 8], banana: [5, 10], egg: [6, 9],
@@ -203,7 +239,7 @@ window.GAMES = [
     const small = ['pencil', 'sweet', 'balloon', 'lemon', 'banana', 'egg'].filter(PIC_OK), mid = ['notebook', 'milk', 'bread', 'kite', 'ball', 'soap'].filter(PIC_OK),
       big = ['book', 'umbrella', 'schoolbag', 'toycar', 'shoe', 'bat', 'cake'].filter(PIC_OK);
     if (l <= 3) {
-      const x = pick([small, mid, big][l - 1]), p = Math.min(price(x, l === 3 ? 5 : 1), l === 1 ? 10 : l === 2 ? 60 : 450);
+      const x = pick([small, mid, big][l - 1]), p = Math.min(price(x, l === 3 ? 5 : 1), l === 1 ? 10 : l === 2 ? 60 : 200);
       const money = l === 1 ? [1, 2, 5] : l === 2 ? [1, 2, 5, 10, 20] : [5, 10, 20, 50, 100, 200];
       return {kind: 'pay', text: fill(c.t.pay, {x: c.O(x), p}), item: x, price: p, money, right: c.t.paid};
     }
@@ -212,21 +248,34 @@ window.GAMES = [
       return {text: fill(c.t.change, {x: c.O(x), p, g}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span></div>`, cols: 3, right: fill(c.t.rupees, {n: g - p}),
         choices: numChoices(g - p, near(g - p, 3, 10, 1, [g - p + 10, g - p - 5]), v => '₹' + v)};
     }
-    const [x, y] = shuffle(small.concat(mid)), p = price(x), q = price(y);
+    if (l === 6) { // two things, paid with one note: the change
+      const [x, y] = shuffle(mid.concat(big)), p = price(x, 5), q = price(y, 5), g = [100, 200, 500, 1000].find(v => v > p + q);
+      return {text: fill(c.t.twoChange, {x: c.O(x), y: c.O(y), p, q, g}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span>${pic(y)}<span class="price">₹${q}</span></div>`,
+        cols: 3, right: fill(c.t.rupees, {n: g - p - q}), choices: numChoices(g - p - q, near(g - p - q, 3, 10, 1, [g - p, g - p - q + 10, g - p - q - 10]), v => '₹' + v)};
+    }
+    const [x, y] = shuffle(mid.concat(rnd(2) ? small : big)), p = price(x), q = price(y);
     return {text: fill(c.t.twoItems, {x: c.O(x), y: c.O(y), p, q}), show: `<div class="show one">${pic(x)}<span class="price">₹${p}</span>${pic(y)}<span class="price">₹${q}</span></div>`,
       cols: 3, right: fill(c.t.rupees, {n: p + q}), choices: numChoices(p + q, near(p + q, 3, 10, 2, [p + q + 10, p + q - 10]), v => '₹' + v)};
   }},
-{id: 'tables', icon: '✖️', age: [7, 10], levels: 6, start: a => byAge(a, [7.5, 8, 8.5, 9.5]),
+{id: 'tables', icon: '✖️', age: [7, 10], levels: 8, start: a => byAge(a, [7.5, 8, 9, 9.5, 10, 10]),
   make(l, c) {
-    const tabs = [[2, 10], [2, 5, 10], [3, 4], [2, 3, 4, 5, 10], [6, 7, 8, 9], [2, 3, 4, 5, 6, 7, 8, 9, 10]][l - 1];
-    const a = pick(tabs), b = 1 + rnd(10);
+    if (l === 8) { // two digits times one digit: 23 × 4
+      const a = 11 + rnd(39), b = 2 + rnd(8), right = a * b;
+      return {text: `${a} × ${b} = ?`, say: fill(c.t.times, {a, b}), cols: 3, right: String(right), choices: numChoices(right, near(right, 3, b, 0, [right + 10, right - 10, right + b]))};
+    }
+    const tabs = [[2, 10], [2, 5, 10], [3, 4], [2, 3, 4, 5, 10], [6, 7, 8, 9], [2, 3, 4, 5, 6, 7, 8, 9, 10], [3, 4, 6, 7, 8, 9, 11, 12]][l - 1];
+    const a = pick(tabs), b = 1 + rnd(l === 7 ? 12 : 10);
+    if (l === 7 && rnd(3)) { // missing number: ▢ × 7 = 42, or a division
+      if (rnd(2)) return {text: `▢ × ${a} = ${a * b}`, say: c.t.missing, cols: 3, right: String(b), choices: numChoices(b, near(b, 3, 1, 1, [b + 1, b - 1, b + 2]))};
+      return {text: `${a * b} ÷ ${a} = ?`, say: fill(c.t.divide, {a: a * b, b: a}), cols: 3, right: String(b), choices: numChoices(b, near(b, 3, 1, 1, [b + 1, b - 1]))};
+    }
     if (l === 6 && rnd(2)) { // division
       return {text: `${a * b} ÷ ${a} = ?`, say: fill(c.t.divide, {a: a * b, b: a}), cols: 3, right: String(b), choices: numChoices(b, near(b, 3, 2, 1))};
     }
     return {text: `${a} × ${b} = ?`, say: fill(c.t.times, {a, b}), show: l <= 3 ? dots(b, a) : '', aid: l > 3 ? dots(b, a) : '', cols: 3, right: String(a * b),
-      choices: numChoices(a * b, near(a * b, 3, a, 0, [a * (b + 1), a * (b - 1), a + b]))};
+      choices: numChoices(a * b, near(a * b, 3, a, 0, [a + b, a * (b + 1), a * (b - 1), a * b + 1]))};
   }},
-{id: 'bignum', icon: '🔢', age: [6, 10], levels: 6, start: a => byAge(a, [7, 8, 8.5, 9, 9.5]),
+{id: 'bignum', icon: '🔢', age: [6, 10], levels: 6, start: a => byAge(a, [7, 8, 8.5, 9.5, 10.5]),
   make(l, c) {
     if (l <= 2) {
       const n = l === 1 ? 10 + rnd(90) : 100 + rnd(400);
@@ -242,9 +291,9 @@ window.GAMES = [
     const n = make();
     if (l === 4 || rnd(2)) {
       const d = String(n).split(''), i = rnd(d.length - 1), j = i + 1, sw = [...d]; [sw[i], sw[j]] = [sw[j], sw[i]];
-      const wrong = [Number(sw.join('')), n + 10 ** (digits - 2), n - 10 ** (digits - 3)].filter(v => v !== n && v >= lo);
+      const wrong = near(n, 3, 10, lo, [Number(sw.join('')), n + 10 ** (digits - 2), n - 10 ** (digits - 2), n + 10 ** (digits - 3), n - 10 ** (digits - 3)]).filter(v => v !== n);
       const w = c.lang.numberWords(n);
-      return {text: fill(c.t.read, {w}), cols: 3, right: w, choices: shuffle([n, ...new Set(wrong)].slice(0, 3)).map(v => ({html: num(v), ok: v === n, label: num(v), cls: 'txt'}))};
+      return {text: fill(c.t.read, {w}), cols: n >= 10000 ? 1 : 3, right: w, choices: shuffle([n, ...new Set(wrong)].slice(0, 3)).map(v => ({html: num(v), ok: v === n, label: num(v), cls: 'txt'}))};
     }
     // ask about a digit that appears only once, so there is one right answer
     const s = String(n), once = [...s].map((_, p) => p).filter(p => s.split(s[s.length - 1 - p]).length === 2);
@@ -255,31 +304,44 @@ window.GAMES = [
       show: `<div class="letter num">${num(n)}</div>`,
       choices: shuffle([c.lang.places[pos], ...others]).map(p => ({html: p, ok: p === c.lang.places[pos], label: p, cls: 'txt small'}))};
   }},
-{id: 'fractions', icon: '🫓', age: [7, 10], levels: 4, start: a => byAge(a, [8, 9, 9.5]),
+{id: 'fractions', icon: '🫓', age: [7, 10], levels: 5, start: a => byAge(a, [8, 9, 9.5, 10.5]),
   make(l, c) {
     const fr = (n, d) => ({html: frac(n, d), label: c.lang.fraction(n, d), cls: 'txt'});
     // Two wrong fractions: proper, different from each other, not equal to the right one, with a denominator we can say
     const others = (n, d, cands) => { const seen = new Set(); return shuffle(cands).filter(([a, b]) => a >= 1 && a < b && b <= 12 && b !== 11 && a * d !== n * b && !seen.has(a + '/' + b) && seen.add(a + '/' + b)).slice(0, 2); };
     if (l <= 2) {
-      const d = l === 1 ? pick([2, 3, 4]) : pick([3, 4, 5, 6, 8]), n = l === 1 ? 1 : 1 + rnd(d - 1);
+      const d = l === 1 ? pick([2, 3, 4, 6, 8]) : pick([3, 4, 5, 6, 8, 10, 12]), n = l === 1 ? 1 : 1 + rnd(d - 1);
       const wrong = others(n, d, [[n, d + 1], [d - n, d], [n, d - 1], [n + 1, d], [n, d + 2], [Math.max(1, n - 1), d]]);
       return {text: c.t.part, show: roti(n, d), cols: 3, right: c.lang.fraction(n, d), choices: shuffle([[n, d], ...wrong].map(([a, b]) => ({...fr(a, b), ok: a === n && b === d})))};
     }
     if (l === 3) {
-      let a = [1 + rnd(3), pick([2, 3, 4, 6, 8])], b = [1 + rnd(3), pick([2, 3, 4, 6, 8])];
+      const dd = () => pick([2, 3, 4, 5, 6, 8, 10, 12]); let a = [0, dd()], b = [0, dd()]; a[0] = 1 + rnd(a[1] - 1); b[0] = 1 + rnd(b[1] - 1);
       a[0] = Math.min(a[0], a[1] - 1) || 1; b[0] = Math.min(b[0], b[1] - 1) || 1;
       if (a[0] * b[1] === b[0] * a[1]) b = [1, a[1] === 2 ? 4 : 2];
       const bigA = a[0] / a[1] > b[0] / b[1];
       return {text: c.t.bigFrac, cols: 2, right: c.lang.fraction(...(bigA ? a : b)),
         choices: [a, b].map((f, i) => ({html: roti(f[0], f[1]) + frac(f[0], f[1]), ok: i === 0 ? bigA : !bigA, label: c.lang.fraction(f[0], f[1]), cls: 'fr-choice'}))};
     }
-    const [n, d] = pick([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4]]), k = 2 + rnd(2);
+    if (l === 5 && rnd(2)) { // a fraction of a number: 3/4 of 12 rotis
+      const [n, d] = pick([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6], [3, 8], [5, 8], [3, 10], [7, 10]]), N = d * (1 + rnd(10)), right = N / d * n;
+      return {text: fill(c.t.fracOf, {f: `${n}/${d}`, n: N}), say: fill(c.t.fracOf, {f: c.lang.fraction(n, d), n: N}), cols: 3, right: String(right),
+        choices: numChoices(right, near(right, 3, 1, 1, [N / d, N - right, right + n, right - n].filter(v => v !== right)))};
+    }
+    const base = l === 5 ? [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6]] : [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5], [2, 5], [1, 6]];
+    const [n, d] = pick(base), ks = [2, 3, 4].filter(k => d * k <= 12), k = pick(l === 5 && ks.length > 1 ? ks.slice(1) : ks);
     const wrong = others(n, d, [[n + 1, d * k], [n * k, d * k + 1], [n, d * k], [n * k + 1, d * k], [n * k - 1, d * k], [n, d + 1]]);
     return {text: fill(c.t.same, {f: `${n}/${d}`}), say: fill(c.t.same, {f: (c.lang.fractionObl || c.lang.fraction).call(c.lang, n, d)}), show: roti(n, d), cols: 3, right: c.lang.fraction(n * k, d * k),
       choices: shuffle([[n * k, d * k], ...wrong].map(([a, b]) => ({...fr(a, b), ok: a * d === n * b})))};
   }},
-{id: 'clock', icon: '⏰', age: [6, 10], levels: 4, start: a => byAge(a, [7, 8, 9]),
+{id: 'clock', icon: '⏰', age: [6, 10], levels: 5, start: a => byAge(a, [7, 8, 9, 10.5]),
   make(l, c) {
+    if (l === 5) { // what time will it be later?
+      const h = 1 + rnd(12), m = 5 * rnd(12), add = pick([15, 20, 30, 45, 60, 90]), t = (h % 12) * 60 + m + add, h2 = Math.floor(t / 60) % 12 || 12, m2 = t % 60;
+      const opts = new Map([[hhmm(h2, m2), [h2, m2]]]), shift = [[0, 5], [0, -5], [1, 0], [0, 10], [-1, 0], [0, -10]];
+      for (const [dh, dm] of shuffle(shift)) { if (opts.size >= 3) break; const tt = ((h2 % 12) * 60 + m2 + dh * 60 + dm + 720) % 720, hh = Math.floor(tt / 60) || 12, mm = tt % 60; opts.set(hhmm(hh, mm), [hh, mm]); }
+      return {text: add === 60 ? c.t.laterHour : add === 90 ? c.t.laterHalf : fill(c.t.later, {m: add}), show: clockFace(h, m), cols: 3, right: c.lang.time(h2, m2),
+        choices: shuffle([...opts.keys()]).map(k => ({html: k, ok: k === hhmm(h2, m2), label: c.lang.time(...opts.get(k)), cls: 'txt'}))};
+    }
     const h = 1 + rnd(12), m = [() => 0, () => pick([0, 30]), () => pick([0, 15, 30, 45]), () => 5 * rnd(12)][l - 1]();
     const opts = new Map([[hhmm(h, m), [h, m]]]);
     while (opts.size < 3) { const hh = rnd(3) ? 1 + rnd(12) : h, mm = l === 1 ? 0 : l === 2 ? pick([0, 30]) : l === 3 ? pick([0, 15, 30, 45]) : 5 * rnd(12); opts.set(hhmm(hh, mm), [hh, mm]); }

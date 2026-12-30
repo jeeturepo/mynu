@@ -6,23 +6,26 @@ A learning game for children aged 1.5 to 10, in English and Hindi, for phones. A
 
 1. Open https://jeeturepo.github.io/mynu/ in Safari (iPhone) or Chrome (Android).
 2. iPhone: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app.
-3. Open it from the new icon **while still online**, set a 4-digit grown-up PIN, and add each child. Wait for "Works offline" in the grown-ups area. On iPhone, Safari and the Home Screen app keep separate copies, so step 3 matters.
+3. Open it from the new icon **while still online**. A short guide explains the game; then set a 4-digit grown-up PIN and add each child. Moving from another phone? Use "Started on another phone?" on the guide's last card. Wait for "Works offline" in the grown-ups area. On iPhone, Safari and the Home Screen app keep separate copies, so step 3 matters.
 
 Names, stars and progress are kept on that phone only. Deleting the icon deletes them.
 
 ## Grown-ups
 
-Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset.
+Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset. To move everything to another phone, tap "Move to another phone" in the grown-ups area, save the file, and open it on the other phone. The guide can be opened again from there too.
 
 ## Change it
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`
 - Check every game and level in both languages: `node test/content.mjs`
+- Check moving to another phone: `node test/move.mjs`
+- See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`
+- Check every screen at phone sizes in a real browser: `node test/layout.cjs ../docs` (see the first line of that file for what it needs)
 - Add a language: copy `shell/lang/en.js`, translate every value, add it to `index.html` and `LANG_ORDER` in `app.js`, then run the check.
 
 When a new version is published, each phone downloads it the next time the game opens online and shows "✨ Update" at the top. Tap it to switch; it also switches by itself the next time the game opens or Mynu goes to sleep. Progress is kept.

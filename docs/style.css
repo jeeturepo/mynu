@@ -66,7 +66,7 @@ button:disabled{cursor:default}
 
 /* questions */
 .answers{display:grid;gap:12px;width:100%;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));margin-top:auto}
-.choice{background:var(--card);border-radius:24px;min-height:min(30vw,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 5px 0 #0002;transition:transform .15s,opacity .3s;padding:8px}
+.choice{background:var(--card);border-radius:24px;overflow:hidden;text-align:center;min-height:min(30vw,150px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 5px 0 #0002;transition:transform .15s,opacity .3s;padding:8px}
 .choice .pic{font-size:clamp(48px,15vw,88px);line-height:1}
 .choice.txt{font-size:clamp(28px,9vw,46px);font-weight:800;min-height:96px}
 .choice.txt.small{font-size:clamp(18px,5vw,24px)}
@@ -106,7 +106,7 @@ button:disabled{cursor:default}
 .frac b:last-child{padding-top:2px}
 .roti{width:min(46vw,190px)}
 .fr-choice .roti{width:min(34vw,140px)}
-.clock{width:min(56vw,220px)}
+svg.clock{width:min(56vw,220px)}
 .shape{width:min(24vw,110px)}
 .balloon{width:min(20vw,96px)}
 .balloons .choice{background:transparent;box-shadow:none}
@@ -224,3 +224,12 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .ladder .on{background:var(--sun)}.ladder .past{background:#d6f5df}
 .stack{display:flex;flex-direction:column;align-items:center;line-height:1}.stack i{font-style:normal;font-size:clamp(28px,8vw,40px)}
 .pic.huge{font-size:clamp(60px,18vw,96px)!important}.pic.tiny{font-size:clamp(22px,6vw,30px)!important}
+/* small phones: the top bar, shop item, grown-ups buttons and read-along words keep inside the screen */
+.bar>*{min-width:0}.bar .me,.bar .score,.bar .lock,.bar .round{flex:none}
+.leaves{flex-wrap:wrap;justify-content:center;flex:1 1 auto;max-width:50%}.leaves i{width:clamp(10px,3.6vw,18px);height:clamp(10px,3.6vw,18px)}
+.shopitem{grid-column:1/-1}
+.pill{max-width:100%;overflow-wrap:anywhere}
+.row{flex-wrap:wrap}
+.rw{padding:2px 3px;min-width:22px}
+.guide .panel{text-align:center}.gicon{font-size:64px;margin:4px 0}.dots{display:flex;gap:6px;justify-content:center}.dots i{width:9px;height:9px;border-radius:50%;background:#0002}.dots i.on{background:var(--deep)}
+.move .panel h2{margin:0 0 6px}

@@ -25,10 +25,13 @@ m = re.search(r'"version": "(\w+)", "date": "([\d-]+)"', PREV)
 date = m.group(2) if m and m.group(1) == version else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 (out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version, "date": date, "home": HOME, "old": OLD}) + ";\n")
 (out / ".nojekyll").write_text("")
+# GitHub Pages serves the site at its own address: the CNAME file names it (only for the real site, not test copies)
+if "--out" not in args and "--preview" not in args and HOME.startswith("https://"):
+    (out / "CNAME").write_text(HOME.split("/")[2] + "\n")
 files = {}
 for p in sorted(out.rglob("*")):
     rel = p.relative_to(out).as_posix()
-    if p.is_file() and rel not in ("sw.js", ".nojekyll"):
+    if p.is_file() and rel not in ("sw.js", ".nojekyll", "CNAME"):
         files[rel] = [hashlib.sha256(p.read_bytes()).hexdigest()[:12], p.stat().st_size]
 sw = (out / "sw.js").read_text()
 assert "/*FILES*/{}" in sw

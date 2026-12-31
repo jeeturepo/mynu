@@ -4,7 +4,7 @@ A learning game for children aged 1.5 to 10, in English and Hindi, for phones. A
 
 ## Put it on a phone
 
-1. Open https://jeeturepo.github.io/mynu/ in Safari (iPhone) or Chrome (Android).
+1. Open https://mynu.in/ in Safari (iPhone) or Chrome (Android).
 2. iPhone: tap Share, then Add to Home Screen. Android: tap the menu, then Add to Home screen or Install app.
 3. Open it from the new icon **while still online**. A short guide explains the game; then set a 4-digit grown-up PIN and add each child. Moving from another phone? Use "Started on another phone?" on the guide's last card. Wait for "Works offline" in the grown-ups area. On iPhone, Safari and the Home Screen app keep separate copies, so step 3 matters.
 

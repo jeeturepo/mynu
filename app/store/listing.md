@@ -5,7 +5,7 @@ Character counts are checked by `node store/check.mjs`. Screenshots: `store/shot
 
 Developer: **Jeetu Mirchandani**. Public support email: **mynu@jeetu.in** (both stores show it). Both are on the privacy page and the
 help page. Both pages go live with the next website deploy, and need to open before you submit:
-https://jeeturepo.github.io/mynu/privacy.html and https://jeeturepo.github.io/mynu/support.html.
+https://mynu.in/privacy.html and https://mynu.in/support.html.
 
 ---
 
@@ -65,8 +65,8 @@ The first version of Mynu's Garden: fifteen learning games in English and Hindi,
 
 | Field | Address |
 | --- | --- |
-| Privacy policy | https://jeeturepo.github.io/mynu/privacy.html |
-| Support (App Store, required) | https://jeeturepo.github.io/mynu/support.html |
+| Privacy policy | https://mynu.in/privacy.html |
+| Support (App Store, required) | https://mynu.in/support.html |
 | Marketing (App Store, optional) | Leave empty |
 
 ---
@@ -140,7 +140,7 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 ### App content (Policy > App content)
 | Form | Answer |
 | --- | --- |
-| Privacy policy | https://jeeturepo.github.io/mynu/privacy.html |
+| Privacy policy | https://mynu.in/privacy.html |
 | App access | All functionality is available without special access. Add this note: "No login. On first open, choose any 4-digit PIN (for example 1234) when asked; the grown-ups area opens by holding the lock icon for 2 seconds and typing the PIN." |
 | Ads | No, my app does not contain ads |
 | Content rating | Category **Game** (or "All other app types" if it's not offered). Answer **No** to every question: violence, fear, sexuality, language, controlled substances, crude humour, gambling, user interaction, sharing location, digital purchases, unrestricted internet. Expected: IARC 3+, PEGI 3, ESRB Everyone. |
@@ -162,7 +162,7 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 - Phone screenshots (1080 × 2160): `android-1-home.png` … `android-8-dress.png`.
 - 10-inch tablet screenshots (1600 × 2560): `androidtab-1-home.png` … `androidtab-8-dress.png`. (Use the same set for 7-inch.)
 - Category: **Educational** (Games), tags such as Educational, Kids, Puzzle.
-- Contact email: mynu@jeetu.in. Website: leave empty, or https://jeeturepo.github.io/mynu/privacy.html.
+- Contact email: mynu@jeetu.in. Website: leave empty, or https://mynu.in/privacy.html.
 
 ### Testing before release
 Personal developer accounts created after 13 November 2023 must run a **closed test with at least 12 testers, opted in for 14 days in a row**, before Google allows a production release. Family and friends with Android phones can be testers; add their Google account emails (or a Google Group) to the closed testing track.

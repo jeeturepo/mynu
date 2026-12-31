@@ -367,6 +367,7 @@ function home() {
   // children see the best level they have reached, never a drop; under 6 they see no levels
   const tile = g => `<button class="tile" data-g="${g.id}"><span class="em">${g.icon}</span><b>${esc(T().games[g.id])}</b>${k.set.scores && k.age >= 6 && k.games[g.id] ? `<small>${esc(fill(T().level, {n: k.games[g.id].best || k.games[g.id].lvl}) + topicOf(g, k.games[g.id].best || k.games[g.id].lvl))}</small>` : ''}</button>`;
   const hello = k.name ? fill(T().hello, {name: k.name}) : T().helloNoName, soon = endSoon(k);
+  if (soon && bedNear(k) && !k.sit.last) { k.sit.last = true; save(); } // "one last game" before bedtime is said once, and kept
   const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${esc(k.av)}<small>⇄</small></button>` : `<span class="me">${esc(k.av)}</span>`;
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
@@ -550,7 +551,7 @@ function roundDone(g, got, total, before, extra = {}) {
     if (score <= 2 && st.lvl > 1 && (!g.check || st.weak >= 2)) { st.lvl--; st.weak = 0; } }
   st.best = Math.max(st.best || 0, st.lvl);
   }
-  k.flowers++; k.sit.done++; k.sit.at = Date.now(); save();
+  k.flowers++; k.sit.done = k.sit.last ? k.set.rounds : k.sit.done + 1; k.sit.at = Date.now(); save();
   const scores = ks().scores;
   const stickerDue = scores && Math.floor(k.stars / STARS_PER_STICKER) > k.stickers.length + (k.packGiven || 0);
   const gifts = scores ? Shop.gifts(k) : []; if (gifts.length) save(); // golden gifts at stars earned ever
@@ -805,7 +806,7 @@ function rhymes() {
     ...lastHelpers(), meal: () => !!ks().meal,
     round: () => { const k = kid(); freeCount(k); if (ks().meal) { afterRound(k); return false; } return true; }});
 }
-const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); };
+const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done = k.sit.last ? k.set.rounds : k.sit.done + 1; k.sit.at = Date.now(); } save(); };
 // Story time (stories.js): one story is one round, like a rhyme; its end goes where any round goes (afterRound), mealtime too
 const stories = () => StoryTime.open({show, bar, homeBtn, leaves, mynu, esc, W, later, home, lang: () => kid()?.lang, voice: () => lang().voice,
   say: (text, then) => Voice.say(spoken(text), lang().voice, then, true), title: () => T().stories, ...lastHelpers(),
@@ -899,13 +900,13 @@ function dayDone(bed = false) {
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '', bye = bed ? T().bedSoon : T().dayDone;
   if (bed && k.set.meal) { k.set.meal = false; save(); applySettings(); }
   // left on this screen overnight, or opened again later: once bedtime is over (and the day's minutes allow), Mynu wakes quietly
-  const wake = () => { if (!$('.calm.end')) { clearInterval(check); document.removeEventListener('visibilitychange', wake); return; } if (!bedNow(k) && !dayOver(k)) { clearInterval(check); document.removeEventListener('visibilitychange', wake); sittingDone(k) ? rest() : awake(); } };
-  const check = setInterval(wake, 60000); document.addEventListener('visibilitychange', wake);
   show(`<section class="screen calm end">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(bye + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
   if (bed) Voice.lullaby();
   later(() => speak(bye, () => tell && speak(tell)), bed ? 900 : 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
   const back = () => dayDone(bed); wireLock(back); holdButton($('#unlock'), () => unlock(back));
+  const end = $('.calm.end'), wake = () => { if (!end.isConnected) { clearInterval(check); document.removeEventListener('visibilitychange', wake); return; } if (!bedNow(k) && !dayOver(k) && new Date().getHours() >= 6) { clearInterval(check); document.removeEventListener('visibilitychange', wake); sittingDone(k) ? rest() : awake(); } };
+  const check = setInterval(wake, 60000); document.addEventListener('visibilitychange', wake);
 }
 
 /* ---------- grown-ups ---------- */

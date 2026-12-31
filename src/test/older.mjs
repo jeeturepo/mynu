@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js', 'data.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, REGIONS, localize} = win;
 let bad = 0, made = 0; const fail = m => { if (bad++ < 30) console.log('✗', m); };
 const strip = h => h.replace(/<b>(\d+)<\/b><b>(\d+)<\/b>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/(\d),(\d)/g, '$1$2').trim();
@@ -108,6 +108,23 @@ const judge = (q) => {
   if (/angles of a regular/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180 / k; }
   if (/short sides of/.test(t)) return (v, h) => gv(h) === Math.hypot(n[0], n[1]);
   if (/longest side of/.test(t)) return (v, h) => gv(h) === Math.sqrt(n[0] ** 2 - n[1] ** 2);
+  if (/The chart shows which fruit/.test(t)) { const top = Math.max(...[...sh.matchAll(/text-anchor="end"[^>]*>(\d+)</g)].map(m => +m[1])), bars = Object.fromEntries([...sh.matchAll(/height="([\d.]+)" fill="#[0-9a-f]+" stroke="#21313a" stroke-width="1.5"\/><text[^>]*>([^<]+)<\/text>/g)].map(m => [m[2], Math.round(m[1] / 120 * top * 100) / 100]));
+    const vs = Object.values(bars), names = Object.keys(bars);
+    if (/most popular/.test(t)) return (v, h) => bars[strip(h)] === Math.max(...vs);
+    if (/least popular/.test(t)) return (v, h) => bars[strip(h)] === Math.min(...vs);
+    if (/How many more children chose/.test(t)) { const [, a, b] = t.match(/chose (\S+) than (\S+)\?/); return v => close(v, bars[a] - bars[b]); }
+    if (/How many children chose/.test(t)) { const a = t.match(/chose (\S+)\?/)[1]; return v => close(v, bars[a]); }
+    if (/How many children are in the class/.test(t)) return v => close(v, vs.reduce((x, y) => x + y, 0));
+    return null; }
+  if (/^What is the (mean|median|mode|range)/.test(t)) { const xs = strip(sh).split(', ').map(Number), s = [...xs].sort((a, b) => a - b), k = t.match(/the (mean|median|mode|range)/)[1];
+    const cnt = x => xs.filter(y => y === x).length, f = {mean: xs.reduce((a, b) => a + b, 0) / xs.length, median: s[s.length >> 1], range: s[s.length - 1] - s[0], mode: xs.find(x => cnt(x) === Math.max(...xs.map(cnt)))}[k]; return v => close(v, f); }
+  if (/The mean of \d+ test marks/.test(t)) { const [cnt, m, ...xs] = n; return v => v === cnt * m - xs.reduce((a, b) => a + b, 0); }
+  if (/How likely is it to be red/.test(t)) { const [r, b] = n, k = r === 0 ? 'impossible' : r === r + b ? 'certain' : 2 * r < r + b ? 'unlikely' : 2 * r === r + b ? 'even' : 'likely'; return (v, h) => strip(h).replace('an ', '').startsWith(k === 'even' ? 'even' : k); }
+  if (/probability that it is (red|blue)/.test(t)) { const [r, b, y] = [n[0], n[1], /yellow/.test(t) ? n[2] : 0], want = /it is red/.test(t) ? r : b; return v => close(v, want / (r + b + y)); }
+  if (/roll a dice numbered 1 to 6. What is the probability/.test(t)) { const p = /even/.test(t) ? 3 : /prime/.test(t) ? 3 : /of a 6/.test(t) ? 1 : 6 - n[2]; return v => close(v, p / 6); }
+  if (/toss a coin and roll a dice/.test(t)) return v => v === 12;
+  if (/toss two coins/.test(t)) return v => close(v, 0.25);
+  if (/pie chart shows/.test(t)) { const parts = sh.match(/data-parts="([\d,]+)"/)[1].split(',').map(Number), names = [...sh.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map(m => m[1]), who = t.match(/chose (\S+)\?/)[1], i = names.indexOf(who); return v => v === n[0] * parts[i] / parts.reduce((a, b) => a + b, 0); }
   if (sh && Number.isFinite(e)) return v => close(v, e);
   return null;
 };

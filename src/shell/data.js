@@ -116,7 +116,7 @@ function pieQ(c, u) {
   const dt = u.dt, tot = pick([20, 24, 32, 40, 60, 80, 100]), parts = pick([[2, 1, 1], [4, 2, 1, 1], [2, 1, 1], [3, 1], [5, 3], [1, 1, 2]]), d = parts.reduce((a, b) => a + b, 0);
   if (tot % d) return pieQ(c, u);
   const reg = c.lang.region, names = shuffle((reg === 'US' && dt.sportsUS) || (reg === 'GB' && dt.sportsGB) || dt.sports).slice(0, parts.length), i = rnd(parts.length), right = tot * parts[i] / d;
-  return {text: fill(reg === 'US' ? dt.pieQUS : dt.pieQ, {t: tot, s: names[i]}), show: pieFig(parts, names), cols: 2, right: fill(dt.pieRight, {x: right, f: frac(parts[i], d), t: tot, s: names[i]}), aid: tip(reg === 'IN' ? dt.pieTipIN : dt.pieTip), choices: choices(right, four(right, [tot / parts.length, tot - right, right * 2, tot / d].filter(v => v >= tot / d), tot / d, tot) /* never as many as the whole class */)};
+  return {text: fill(reg === 'US' ? dt.pieQUS : dt.pieQ, {t: tot, s: names[i]}), show: pieFig(parts, names), cols: 2, right: fill(dt.pieRight, {x: right, f: frac(parts[i], d), t: tot, s: names[i]}), aid: tip(reg === 'IN' ? dt.pieTipIN : dt.pieTip), choices: choices(right, four(right, [tot / parts.length, tot - right, right * 2, tot / d, Math.round(tot / 3)].filter(v => v >= tot / d), Number.isInteger(tot / (2 * d)) ? tot / (2 * d) : tot / d, tot) /* never as many as the whole class */)};
 }
 
 const KINDS = {bar: barQ, barHard: (c, u) => barQ(c, u, true), avg: avgQ, avgHard: (c, u) => avgQ(c, u, true), chance: chanceQ, chanceHard: (c, u) => chanceQ(c, u, true), pie: pieQ};

@@ -9,7 +9,7 @@ const voices = [
 ];
 window.__ttsVoices = voices;
 export const TextToSpeech = {
-  getSupportedVoices: async () => ({voices}),
+  getSupportedVoices: async () => ({voices: voices.slice()}),
   speak: o => { log('TTS.speak', o); return new Promise(r => setTimeout(r, 30)); },
   stop: async () => log('TTS.stop'),
 };

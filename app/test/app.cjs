@@ -62,6 +62,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   calls = await pg.evaluate(() => window.__calls.filter(c => c[0] === 'TTS.speak').map(c => c[1].text));
   ok(calls.join() === 'a,b', 'android: a new word replaces the one being said: ' + calls.join());
 
+  // the voice list changes while the app is open: the place passed is still the right voice's
+  await pg.evaluate(() => { window.__ttsVoices.unshift({name: 'as-in-x-a-local', lang: 'as-IN', localService: true, default: false, voiceURI: 'as-in-x-a-local'}); window.__calls = []; Voice.say('Hello again', ['en-IN']); });
+  await sleep(200);
+  const moved = (await pg.evaluate(() => window.__calls)).find(c => c[0] === 'TTS.speak'), tv2 = await pg.evaluate(() => window.__ttsVoices);
+  ok(moved && tv2[moved[1].voice]?.voiceURI === 'en-in-x-b-local', 'android: still the right voice after the phone adds one');
+  await pg.evaluate(() => window.__ttsVoices.shift());
   await pg.evaluate(() => { window.__calls = []; Voice.say('வணக்கம்', ['ta-IN']); });
   await sleep(150);
   ok(!(await pg.evaluate(() => window.__calls)).some(c => c[0] === 'TTS.speak'), 'android: a language with only an online voice is not spoken');

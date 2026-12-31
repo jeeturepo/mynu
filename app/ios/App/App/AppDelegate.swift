@@ -5,7 +5,6 @@ import Capacitor
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Mynu speaks every question, so the game is heard even when the phone's silent switch is on (like a video or audiobook app).
-        // A grown-up's music keeps playing alongside it.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         return true
     }

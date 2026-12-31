@@ -29,6 +29,7 @@ if (android) {
   const ask = () => TextToSpeech.getSupportedVoices().then(r => { all = r.voices || []; voices = all.filter(v => v.localService); if (voices.length) changed.forEach(f => { try { f(); } catch {} }); }, () => {});
   let loaded = ask();
   (async () => { for (let i = 0; i < 8 && !voices.length; i++) { await new Promise(r => setTimeout(r, 1500)); loaded = ask(); await loaded; } })();
+  App.addListener('resume', () => { loaded = ask(); }); // a voice may have been added in the phone's settings
   const norm = l => String(l || '').replace('_', '-').toLowerCase();
   const voiceFor = lang => { const c = norm(lang), short = c.split('-')[0]; return voices.find(v => norm(v.lang) === c) || voices.find(v => norm(v.lang).split('-')[0] === short) || null; };
   const finish = (u, kind) => {
@@ -52,9 +53,16 @@ if (android) {
         const v = (u.voice && voices.includes(u.voice)) ? u.voice : voiceFor(u.lang);
         if (!v) return finish(u, 'onerror');
         try { u.onstart?.({utterance: u}); } catch {}
-        // the engine counts voices in its whole list (online ones too), so pass the place in that list
-        TextToSpeech.speak({text: String(u.text), lang: v.lang, voice: all.indexOf(v), rate: u.rate || 1, pitch: u.pitch || 1, volume: u.volume ?? 1, queueStrategy: 0})
-          .then(() => finish(u, 'onend'), () => finish(u, 'onerror'));
+        // The engine counts voices in its whole list (online ones too), and the list can change while the app is open
+        // (a grown-up adds a voice), so read it again and find this voice's place by its id. If it's gone, say nothing.
+        TextToSpeech.getSupportedVoices().then(r => {
+          if (current !== u) return;
+          all = r.voices || [];
+          const i = all.findIndex(x => x.voiceURI === v.voiceURI && x.localService);
+          if (i < 0) return finish(u, 'onerror');
+          TextToSpeech.speak({text: String(u.text), lang: v.lang, voice: i, rate: u.rate || 1, pitch: u.pitch || 1, volume: u.volume ?? 1, queueStrategy: 0})
+            .then(() => finish(u, 'onend'), () => finish(u, 'onerror'));
+        }, () => finish(u, 'onerror'));
       });
     },
     cancel() { const u = current; current = null; speaking = false; TextToSpeech.stop().catch(() => {}); if (u) finish(u, 'onend'); },

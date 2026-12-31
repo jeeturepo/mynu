@@ -3,9 +3,8 @@
 {
 let voices = [], unlocked = false, ac, opts = {voice: true, sound: true, rate: 1, pick: {}}, changed = () => {};
 // the voice each language started with, kept until the game opens again, so Mynu never changes voice in the middle of play;
-// and picked voices that failed offline, skipped until the phone is online again
+// and picked voices that failed offline, skipped for the rest of the visit unless a grown-up picks one again
 const kept = {}, failed = new Set();
-addEventListener('online', () => failed.clear());
 const load = () => { try { voices = speechSynthesis.getVoices() || []; } catch { voices = []; } };
 try { load(); speechSynthesis.addEventListener?.('voiceschanged', () => { load(); changed(); }); } catch {}
 const norm = s => (s || '').replace('_', '-').toLowerCase();
@@ -39,8 +38,10 @@ function voiceFor(codes, auto) {
   const best = list.find(x => x.at < codes.length && x.q > 0) || list.find(x => x.at < codes.length);
   if (!best) return null;
   // the same voice for the whole visit, unless it is gone; a newly downloaded voice is used from the next visit
-  const k = f + codes.join(), held = kept[k] && list.find(x => x.v === kept[k]);
-  return held ? held.v : (kept[k] = best.v);
+  // phones rebuild their voice list when a voice is added, so a voice is known by its address, not by the object
+  const k = f + codes.join(), held = kept[k] && list.find(x => x.v.voiceURI === kept[k]);
+  if (held) return held.v;
+  kept[k] = best.v.voiceURI; return best.v;
 }
 // iPhones only allow sound after a touch. The first touch anywhere plays a silent sound and a silent word.
 function unlock() {
@@ -64,22 +65,34 @@ function say(text, codes, onend, tried) {
     if (busy) speechSynthesis.cancel();
     const go = () => {
       if (my !== gen) return;
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(text), online = v && v.localService === false, long = 130 * text.length / opts.rate;
       // a little higher for a bird; the more natural voices need less, or they sound squeaky
       if (v) u.voice = v; u.lang = v ? v.lang : codes[0]; u.rate = .92 * opts.rate; u.pitch = v && quality(v) >= 3 ? 1.05 : 1.15; u.volume = 1;
-      let over = false; const end = () => { if (over) return; over = true; clearTimeout(dog); if (my === gen) { talking(false); onend?.(); } };
+      let over = false, started = false, dog, wait;
+      const stop = () => { over = true; clearTimeout(dog); clearTimeout(wait); };
+      const end = () => { if (over) return; stop(); if (my === gen) { talking(false); onend?.(); } };
+      // a picked voice that needs the internet and has none: say it again once with the best voice that works offline,
+      // and keep to that voice for the rest of the visit, so there are no more gaps
+      const fallback = mark => {
+        if (tried || !v || my !== gen) return false;
+        const w = voiceFor(codes, true); if (!w || w.voiceURI === v.voiceURI) return false;
+        if (mark) failed.add(v.voiceURI); stop(); gen--; say(text, codes, onend, w); return true;
+      };
       // a voice that never says it has finished must not leave a game waiting: carry on after a generous time
-      const dog = setTimeout(end, 4000 + 130 * text.length / opts.rate);
-      u.onstart = () => talking(true); u.onend = end;
+      dog = setTimeout(end, 4000 + long);
+      // an online voice that has not started after 4 seconds is taken as having no internet
+      if (online) wait = setTimeout(() => { if (!started && !over) { try { speechSynthesis.cancel(); } catch {} fallback(true) || end(); } }, 4000);
+      u.onstart = () => { if (over || my !== gen) return; started = true; clearTimeout(wait); clearTimeout(dog); dog = setTimeout(end, 2000 + long); talking(true); };
+      u.onend = end;
       u.onerror = e => {
         if (over) return;
-        // a picked voice that needs the internet, or was removed, fails: say it again once with the best voice that works offline,
-        // and keep to that voice until the phone is online again, so there are no more gaps
-        if (!tried && v && my === gen && !/interrupted|canceled/.test(e?.error || '')) { const w = voiceFor(codes, true); if (w && w !== v) { if (!v.localService) failed.add(v.voiceURI); over = true; clearTimeout(dog); gen--; return say(text, codes, onend, w); } }
+        const err = e?.error || '';
+        if (/interrupted|canceled|not-allowed|audio-busy/.test(err)) return end(); // not the voice's fault
+        // no internet, or the voice was removed from the phone
+        if (/network|synthesis|unavailable/.test(err) || navigator.onLine === false) { if (fallback(online)) return; }
         end();
       };
-      speechSynthesis.speak(u);
-      speechSynthesis.resume?.(); // Chrome on Android can start paused
+      try { speechSynthesis.speak(u); speechSynthesis.resume?.(); } catch { end(); } // Chrome on Android can start paused
     };
     busy ? setTimeout(go, 120) : go();
   } catch { onend?.(); return false; }
@@ -103,7 +116,10 @@ function tone(notes, type = 'sine', vol = .12) {
 // Sargam on a gentle marimba-like tone: Sa Re Ga Ma Pa Dha Ni Sa
 const SARGAM = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];
 window.Voice = {
-  say, hush, voiceFor, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f in o.pick) failed.delete(o.pick[f]); Object.assign(opts, o); }, onTalk: f => talking = f,
+  say, hush, voiceFor, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f of new Set([...Object.keys(o.pick), ...Object.keys(opts.pick)])) if (o.pick[f] !== opts.pick[f]) failed.delete(o.pick[f]); Object.assign(opts, o); },
+  onTalk: f => talking = f,
+  // the grown-ups area is a break in play: a newly downloaded voice can start now
+  renew: () => { for (const k in kept) delete kept[k]; },
   // for the grown-ups area: every voice for a language, best first, and a word when the voices on the phone change
   list: codes => ranked(codes).map(x => ({uri: x.v.voiceURI, name: x.v.name, lang: x.v.lang, local: x.local, q: x.q, fits: x.at < codes.length})),
   best: codes => { const r = ranked(codes), x = r.find(x => x.at < codes.length && x.q > 0) || r[0], v = x?.v; return v && {uri: v.voiceURI, name: v.name, lang: v.lang, q: quality(v), local: v.localService !== false}; },

@@ -5,7 +5,7 @@ const code = fs.readFileSync(new URL('../shell/speech.js', import.meta.url), 'ut
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 function phone(list) {
   const said = [], g = {voices: list.map(v => ({localService: true, ...v, voiceURI: v.voiceURI || v.name}))};
-  g.speechSynthesis = {getVoices: () => g.voices, speaking: false, pending: false, cancel() {}, resume() {}, addEventListener() {},
+  g.speechSynthesis = {getVoices: () => g.voices, speaking: false, pending: false, cancel() {}, resume() {}, addEventListener(t, f) { g.changed = f; },
     speak(u) { said.push(u); setTimeout(() => (u.voice && !u.voice.localService && g.offline ? u.onerror?.({error: 'network'}) : u.onend?.()), 0); }};
   g.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   g.window = g; g.addEventListener = () => {};
@@ -38,7 +38,7 @@ let ended = 0; await new Promise(r => and.V.say('Hello', EN, () => { ended++; r(
 ok(and.said.length === 2 && and.said[1].voice.voiceURI === 'en-in-x-ena-local' && ended === 1, 'offline: a picked online voice says it again with the offline voice, once');
 // the same voice for the whole visit: a voice downloaded meanwhile is used next time
 const k = phone([{name: 'Rishi', lang: 'en-IN'}]); ok(k.V.voiceFor(EN).name === 'Rishi', 'kept: first voice');
-k.g.voices.push({name: 'Isha (Enhanced)', lang: 'en-IN', voiceURI: 'enh', localService: true});
+k.g.voices = [...k.g.voices.map(v => ({...v})), {name: 'Isha (Enhanced)', lang: 'en-IN', voiceURI: 'enh', localService: true}]; k.g.changed();
 ok(k.V.voiceFor(EN).name === 'Rishi', 'kept: no change in the middle of play'); ok(k.V.best(EN).name === 'Isha (Enhanced)', 'grown-ups see the new best voice');
 // for India, a natural British voice counts as the same accent and beats a plain Indian one; an American one does not
 const gb = phone([{name: 'Rishi', lang: 'en-IN'}, {name: 'Serena (Premium)', lang: 'en-GB', voiceURI: 'com.apple.voice.premium.en-GB.Serena'}, {name: 'Ava (Premium)', lang: 'en-US', voiceURI: 'com.apple.voice.premium.en-US.Ava'}]);
@@ -54,6 +54,31 @@ ok(and.said.length === 3 && and.said[2].voice.voiceURI === 'en-in-x-ena-local', 
 // a voice that never says it finished still lets the game carry on
 const mute = phone([{name: 'Rishi', lang: 'en-IN'}]); mute.g.speechSynthesis.speak = u => mute.said.push(u);
 const t0 = Date.now(); await new Promise(r => mute.V.say('Hi', EN, r)); ok(Date.now() - t0 < 5000, 'watchdog: carries on');
+// phones rebuild voice objects when the list changes: the kept voice is still kept
+const fresh = phone([{name: 'Rishi', lang: 'en-IN', voiceURI: 'r'}]); fresh.V.voiceFor(EN);
+fresh.g.voices = [{name: 'Rishi', lang: 'en-IN', voiceURI: 'r', localService: true}, {name: 'Isha (Enhanced)', lang: 'en-IN', voiceURI: 'enh', localService: true}]; fresh.g.changed();
+ok(fresh.V.voiceFor(EN).voiceURI === 'r', 'kept by address when the list is rebuilt');
+fresh.V.renew(); ok(fresh.V.voiceFor(EN).voiceURI === 'enh', 'the grown-ups area lets a new voice start');
+// a phone whose speak() throws: the game hears "done" once
+const thr = phone([{name: 'Rishi', lang: 'en-IN'}]); thr.g.speechSynthesis.speak = () => { throw new Error('x'); };
+let n = 0; thr.V.say('Hi', EN, () => n++); await new Promise(r => setTimeout(r, 4300)); ok(n === 1, 'done once when speak throws, got ' + n);
+// a late start after the watchdog never leaves Mynu talking
+const late = phone([{name: 'Rishi', lang: 'en-IN'}]); let talk = null; late.V.onTalk(t => talk = t); late.g.speechSynthesis.speak = u => late.said.push(u);
+await new Promise(r => late.V.say('Hi', EN, r)); late.said[0].onstart(); ok(talk !== true, 'no talking after the watchdog');
+// applying settings again keeps a failed online voice skipped; picking it again tries it again
+and.V.set({pick: {en: 'en-in-x-ene-network'}}); await new Promise(r => and.V.say('Three', EN, r));
+ok(and.said.at(-1).voice.voiceURI === 'en-in-x-ena-local', 'same pick applied again: still skipped');
+and.V.set({pick: {}}); and.V.set({pick: {en: 'en-in-x-ene-network'}}); ok(and.V.voiceFor(EN).voiceURI === 'en-in-x-ene-network', 'picked again: tried again');
+// an error that is not the voice's fault does not drop a grown-up's pick
+const na = phone([{name: 'Net', lang: 'en-IN', voiceURI: 'net', localService: false}, {name: 'Loc', lang: 'en-IN', voiceURI: 'loc'}]); na.V.set({pick: {en: 'net'}});
+na.g.speechSynthesis.speak = u => { na.said.push(u); setTimeout(() => u.onerror({error: 'not-allowed'}), 0); };
+await new Promise(r => na.V.say('Hi', EN, r)); ok(na.V.voiceFor(EN).voiceURI === 'net' && na.said.length === 1, 'not-allowed keeps the pick');
+// an online voice that stays silent: after 4 seconds the offline voice says it, and is used from then on
+const sil = phone([{name: 'Net', lang: 'en-IN', voiceURI: 'net', localService: false}, {name: 'Loc', lang: 'en-IN', voiceURI: 'loc'}]); sil.V.set({pick: {en: 'net'}});
+sil.g.speechSynthesis.speak = u => { sil.said.push(u); if (u.voice.voiceURI === 'loc') setTimeout(() => u.onend(), 0); };
+const t1 = Date.now(); await new Promise(r => sil.V.say('Hi', EN, r));
+ok(sil.said.length === 2 && sil.said[1].voice.voiceURI === 'loc' && Date.now() - t1 < 4800, 'silent online voice: offline voice after 4 s');
+ok(sil.V.voiceFor(EN).voiceURI === 'loc', 'silent online voice skipped afterwards');
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

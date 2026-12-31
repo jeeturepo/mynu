@@ -13,8 +13,9 @@ from kokoro_onnx import Kokoro
 root = Path(__file__).resolve().parent.parent
 out = root / "shell" / "voice"   # what phones get: one file of recordings per language, and the list
 rec = root / "voice" / "rec"       # one mp3 per sentence, kept here so only new lines are recorded
-# one voice per language: British English (says "zed" like Indian schools) and Hindi, both female like Mynu
-VOICES = {"en": ("bf_emma", "en-gb"), "hi": ("hf_alpha", "hi")}
+# One voice for both languages, so Mynu sounds the same in English and Hindi (the family's choice, 31 Dec 2026):
+# the Hindi voice, reading English with British English sounds (it says "zed", like Indian schools)
+VOICES = {"en": ("hf_alpha", "en-gb"), "hi": ("hf_alpha", "hi")}
 SPEED = 0.9  # a little slower than an adult's, for small children
 # Words the model reads wrongly, given as sounds (IPA). Check by ear after a change: python3 voice/make.py MODEL_DIR --sample
 SOUNDS = {

@@ -1,6 +1,6 @@
 # Mynu's Garden
 
-A learning game for children aged 1.5 to 13, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 17 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, an English reading ladder taught at the right level, and for 9 to 13 number puzzles and decimals and percent) plus rangoli, music, a garden, a sticker book and Mynu's shop, where children spend the stars they earn on things for Mynu, the garden, places and rangoli colours. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
+A learning game for children aged 1.5 to 13, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 17 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, an English reading ladder taught at the right level, and for 9 to 13 number puzzles and decimals and percent) plus rangoli, music, Rhyme time (traditional and new rhymes in both languages), a garden, a sticker book and Mynu's shop, where children spend the stars they earn on things for Mynu, the garden, places and rangoli colours. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
 
 ## Put it on a phone
 
@@ -18,7 +18,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `older.js` and `wordpower.js` (games for 9 to 13; their words in `lang/en-up.js` and `lang/hi-up.js`), `move.js` (moving to another phone), `about.js` (the About screen's words, for grown-ups), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `rhymes.js` (Rhyme time: 8 short rhymes, 4 English and 4 Hindi, said by Mynu line by line in her recorded voice with a soft sargam tune and a clap button; free play for ages 2 to 6, counted like Rangoli), `older.js` and `wordpower.js` (games for 9 to 13; their words in `lang/en-up.js` and `lang/hi-up.js`), `move.js` (moving to another phone), `about.js` (the About screen's words, for grown-ups), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../app/` | The iPhone and Android apps, built from this same `shell/` (see app/README.md) |
 | `voice/` | Mynu's recorded lines: `lines.mjs` (which sentences), `make.py` (records them with Kokoro), `rec/` (one mp3 per sentence). The game gets `shell/voice/en.bin`, `hi.bin` and `clips.js` |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
@@ -30,6 +30,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 - Check Mynu's recordings are complete: `node test/clips.mjs`
 - Re-record Mynu's lines after changing her words: `python3 voice/make.py MODEL_DIR`, then rebuild (see the top of `voice/make.py`)
 - Check how a voice is chosen and how recordings play (made-up voice lists and sound): `node test/voice.mjs`
+- Check Rhyme time's rhymes (language, where each comes from, 4 to 8 lines, tunes the synth can play): `node test/rhymes.mjs`
 - Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
 - Check every answer in the games for older children, and how varied each level is: `node test/older.mjs`
 - Check the garden between visits (seeds growing a stage a day, visitors, the vase, moving phones): `node test/garden.mjs`

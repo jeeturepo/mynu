@@ -7,7 +7,7 @@
 // The GitHub workflow runs the iPhone and iPad shots on a Mac with WebKit, so they look as they do on an iPhone.
 const {createRequire} = require('module'), req = createRequire(process.cwd() + '/');
 const http = require('http'), fs = require('fs'), path = require('path');
-const www = path.join(__dirname, '../www'), out = path.resolve(process.argv[2] || 'shots');
+const www = path.resolve(process.env.WWW || path.join(__dirname, '../www')), out = path.resolve(process.argv[2] || 'shots');
 const pick = (process.argv[3] || 'iphone,ipad,android,androidtab,feature').split(','), LANG = process.argv[4] || 'en';
 const ENGINE = process.env.ENGINE || 'puppeteer';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

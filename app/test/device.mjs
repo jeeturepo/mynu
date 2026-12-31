@@ -2,7 +2,10 @@
 // It talks to the app's web view over Chrome's debugging port and reports each result as a GitHub notice or error.
 //   adb forward tcp:9222 localabstract:webview_devtools_remote_PID && node test/device.mjs
 const build = process.argv[2] || 'debug';
-const say = (ok, what) => console.log(`::${ok ? 'notice' : 'error'} title=Android ${build}::${ok ? 'ok' : 'FAIL'} ${what}`);
+// GitHub shows only 10 notices per step, so passes are gathered into one notice; each failure is its own error.
+const passed = [];
+const say = (ok, what) => ok ? passed.push(what) : console.log(`::error title=Android ${build}::FAIL ${what}`);
+process.on('exit', () => console.log(`::notice title=Android ${build}::${passed.length} checks passed%0A` + passed.map(p => 'ok ' + p).join('%0A')));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pages = [];
 for (let i = 0; i < 30 && !pages.length; i++) { try { pages = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(p => p.type === 'page'); } catch {} if (!pages.length) await sleep(1000); }
@@ -21,7 +24,9 @@ for (let i = 0; i < 20 && (await run('typeof window.__mynu')) !== 'object'; i++)
 await check('game started (app.js ran after native.js)', `typeof window.__mynu === 'object' && !!document.querySelector('#app .screen')`);
 await check('NATIVE_APP is android', `window.NATIVE_APP === 'android'`);
 await check('speech goes to the phone engine', `!!window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function' && SpeechSynthesisUtterance.toString().includes('voice')`);
-await sleep(3000);
+await check('the phone speech engine lists voices', `Capacitor.Plugins.TextToSpeech.getSupportedVoices().then(r => r.voices.length > 0 || 'none', e => 'error: ' + (e.message || e))`);
+await check('the phone speech engine speaks', `Capacitor.Plugins.TextToSpeech.speak({text: 'Hello', lang: 'en-US'}).then(() => true, e => 'error: ' + (e.message || e))`);
+for (let i = 0; i < 20 && !(await run(`speechSynthesis.getVoices().length > 0`)); i++) await sleep(500);
 const voices = await run(`speechSynthesis.getVoices().map(v => v.lang).join(' ')`);
 say(true, 'voices on this emulator: ' + String(voices).slice(0, 300));
 await check('the phone has an English voice', `speechSynthesis.getVoices().some(v => /^en/i.test(v.lang))`);

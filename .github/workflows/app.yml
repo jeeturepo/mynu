@@ -15,10 +15,10 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: {node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: 21}
       - name: Prepare the game for the app
         working-directory: app
@@ -46,7 +46,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: sh app/test/device.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: mynu-android
@@ -58,8 +58,8 @@ jobs:
   ios:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: {node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json}
       - name: Prepare the game for the app
         working-directory: app
@@ -73,7 +73,7 @@ jobs:
           npm i --no-save playwright
           npx playwright install webkit
           ENGINE=webkit node store/shots.cjs test/out/app-store-screenshots iphone,ipad
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: mynu-app-store-screenshots
           path: app/test/out/app-store-screenshots/

@@ -232,7 +232,7 @@ function forgotPin(then, back) {
 }
 // An adult-level task before a new PIN, as the app stores ask of a parental gate: a sum written in words, answered in numbers
 function adultCheck(then, back, wrong = false) {
-  const r = (lo, n) => lo + Math.floor(Math.random() * n), a = r(12, 8), b = r(3, 7), c = r(11, 29), L = lang(), w = n => (L.numberWords || LANGS.en.numberWords)(n);
+  const r = (lo, n) => lo + Math.floor(Math.random() * n), a = r(12, 8), b = r(3, 7), c = r(11, 29), L = lang(), w = n => (L.numberWords ? L : LANGS.en).numberWords(n);
   show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
     <div class="panel"><label for="ac">${esc(fill(P().adultCheck, {a: w(a), b: w(b), c: w(c)}))}</label><input id="ac" inputmode="numeric" autocomplete="off" autocorrect="off">
     <p class="oops" role="alert">${wrong ? esc(P().adultWrong) : ''}</p><button class="big">${esc(P().resetPin)}</button></div></form>`, 'blue');

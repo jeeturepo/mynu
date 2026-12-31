@@ -22,11 +22,11 @@ try { Object.defineProperty(navigator, 'standalone', {value: true, configurable:
 // 3. Speech. Android's web view has no speech of its own, so the phone's text-to-speech engine speaks instead,
 //    through the same speechSynthesis calls speech.js already makes. iPhone's web view speaks by itself.
 if (android) {
-  let voices = [], speaking = false, current = null;
+  let all = [], voices = [], speaking = false, current = null;
   const changed = new Set();
   // Only voices that work on the phone itself, so nothing said (such as a child's name) goes to an online voice service
   // The phone's speech engine can take a moment to start and list nothing at first, so ask again a few times.
-  const ask = () => TextToSpeech.getSupportedVoices().then(r => { voices = (r.voices || []).filter(v => v.localService); if (voices.length) changed.forEach(f => { try { f(); } catch {} }); }, () => {});
+  const ask = () => TextToSpeech.getSupportedVoices().then(r => { all = r.voices || []; voices = all.filter(v => v.localService); if (voices.length) changed.forEach(f => { try { f(); } catch {} }); }, () => {});
   let loaded = ask();
   (async () => { for (let i = 0; i < 8 && !voices.length; i++) { await new Promise(r => setTimeout(r, 1500)); loaded = ask(); await loaded; } })();
   const norm = l => String(l || '').replace('_', '-').toLowerCase();
@@ -52,7 +52,8 @@ if (android) {
         const v = (u.voice && voices.includes(u.voice)) ? u.voice : voiceFor(u.lang);
         if (!v) return finish(u, 'onerror');
         try { u.onstart?.({utterance: u}); } catch {}
-        TextToSpeech.speak({text: String(u.text), lang: v.lang, voice: voices.indexOf(v), rate: u.rate || 1, pitch: u.pitch || 1, volume: u.volume ?? 1, queueStrategy: 0})
+        // the engine counts voices in its whole list (online ones too), so pass the place in that list
+        TextToSpeech.speak({text: String(u.text), lang: v.lang, voice: all.indexOf(v), rate: u.rate || 1, pitch: u.pitch || 1, volume: u.volume ?? 1, queueStrategy: 0})
           .then(() => finish(u, 'onend'), () => finish(u, 'onerror'));
       });
     },
@@ -123,6 +124,9 @@ const restore = async () => {
 
 // The game's own files load next. app.js is held back (prepare.mjs takes its tag out) and starts here,
 // after the saved garden is back in place and the words are changed.
+// iPhone: let the game's sounds and speech play with the silent switch on, as the app itself also asks (AppDelegate.swift).
+try { if (!android && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+
 const pageReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, {once: true}) : r());
 // The grown-ups area shows the app's version (as in the store), not the website's build code.
 const version = App.getInfo().then(i => { if (window.CONFIG && i?.version) window.CONFIG.version = `${i.version} (${i.build})`; }, () => {});

@@ -166,6 +166,7 @@ svg.clock{width:min(56vw,220px)}
 .night{--sky:#1d2346!important;--grass:#203b33!important;color:#f4f1ff}
 .night .bubble{background:#2c3466;color:#f4f1ff}
 .night .quiet{color:#f4f1ff}
+.night .pill{color:#21313a}
 .moon{font-size:56px}
 .grow{flex:1}
 .meal-pause .eat{display:flex;align-items:center;gap:8px}

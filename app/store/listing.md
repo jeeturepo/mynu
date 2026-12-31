@@ -26,7 +26,7 @@ https://jeeturepo.github.io/mynu/privacy.html and https://jeeturepo.github.io/my
 ### Description (both stores; up to 4,000 characters)
 
 ```
-Mynu the mynah bird hosts fifteen short learning games for children from 1½ to 10, in English or Hindi. Mynu says every question out loud, so children who can't read yet can play on their own.
+Mynu the mynah bird hosts fifteen short learning games for children from 1½ to 10, in English or Hindi. Mynu says every question out loud with the phone's own voice, so children who can't read yet can play on their own.
 
 GAMES THAT GROW WITH YOUR CHILD
 Each game starts at your child's age, gets harder when they do well and easier when it's hard. New questions keep coming, so they rarely see the same one twice.
@@ -41,7 +41,7 @@ REWARDS THAT DON'T PUSH
 Stars earned in the games buy things in Mynu's shop: hats for Mynu, seeds that grow a day at a time, and places to visit. Stars can never be bought, and nothing in the app costs money. Mynu's golden gifts come with time, not speed.
 
 SHORT, CALM SITTINGS
-Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. Play limits are already set for each age, and the defaults stay within the Indian Academy of Pediatrics' 2022 screen-time guidance. A grown-up can change them for each child. Under 2, please play together with your child. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals. (Mynu's Garden is not affiliated with or endorsed by the Indian Academy of Pediatrics.)
+Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. Play limits are already set for each age. For ages 2 to 10, the defaults stay within the Indian Academy of Pediatrics' 2022 screen-time guidance. That guidance advises no screens under 2, so for younger children the game sets a short limit and asks a grown-up to play along. A grown-up can change the limits for each child. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals. (Mynu's Garden is not affiliated with or endorsed by the Indian Academy of Pediatrics.)
 
 MADE FOR FAMILIES
 • Grown-up settings sit behind a 4-digit PIN that you choose
@@ -113,9 +113,9 @@ The app's Info.plist already says it uses no non-exempt encryption (`ITSAppUsesN
 - **Notes for the reviewer** (paste):
 
 ```
-Mynu's Garden is a learning game for children aged 1½ to 10. No account or sign-in. It collects no data and makes no network requests; all games, voices and pictures are bundled in the app and work offline.
+Mynu's Garden is a learning game for children aged 1½ to 10. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
 
-Parental gate: on first launch a short guide is followed by the grown-up choosing a 4-digit PIN. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the privacy policy, play-time limits and all settings) is inside that area. There are no links out of the app, no ads and no purchases.
+Parental gate: on first launch a short guide is followed by the grown-up choosing a 4-digit PIN. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the privacy policy, play-time limits and all settings) is inside that area. The only link that leaves the app is a mailto link to the developer on the privacy page, inside the grown-ups area. There are no ads and no purchases. A forgotten PIN can only be replaced after holding a button for 10 seconds, typing RESET, waiting until 6 am the next day and answering a sum written in words.
 
 "Mynu's shop" sells pretend items for stars the child earns by answering questions. Stars can't be bought. The "rupee shop" game teaches coin counting with pictures of money; nothing is sold.
 

@@ -17,8 +17,8 @@ function balanced(right, pool, must) {
   for (const v of ws) if (out.length < 3 && !out.includes(v)) out.push(v);
   return shuffle([right, ...out]);
 }
-const four = (right, slips, step = 1) => { const ok = slips.filter(v => Number.isInteger(v) && v > 0 && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
-  for (let t = 1; t < 12; t++) for (const v of [right + t * step, right - t * step]) if (v > 0 && !ws.includes(v)) ws.push(v); return balanced(right, ws, keep ? ok[0] : undefined); };
+const four = (right, slips, step = 1, max = Infinity) => { const ok = slips.filter(v => Number.isInteger(v) && v > 0 && v < max && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
+  for (let t = 1; t < 12; t++) for (const v of [right + t * step, right - t * step]) if (v > 0 && v < max && !ws.includes(v)) ws.push(v); return balanced(right, ws, keep ? ok[0] : undefined); };
 const choices = (right, values, unit = '') => values.map(v => ({html: num(v) + unit, ok: v === right, label: num(v) + unit, cls: 'txt'}));
 const strChoices = (right, list) => shuffle([right, ...shuffle([...new Set(list)].filter(x => x !== right)).slice(0, 3)]).map(x => ({html: x, ok: x === right, label: x, cls: 'txt'}));
 const listShow = xs => `<div class="eqn">${xs.map(num).join(', ')}</div>`;
@@ -39,7 +39,7 @@ function pieFig(parts, names) { // parts in quarters, eighths or tenths of the w
     const [x0, y0] = P(a0), [x1, y1] = P(a1), m = (a0 + a1) / 2, [tx, ty] = [cx + 40 * Math.cos(m * Math.PI / 180), cy + 40 * Math.sin(m * Math.PI / 180)];
     out += `<path d="M${cx} ${cy} L${x0} ${y0} A${r} ${r} 0 ${l} 1 ${x1} ${y1} Z" fill="${FILL[i]}" stroke="#21313a" stroke-width="1.5"/>`; a0 = a1; });
   for (let k = 0; k < total; k++) { const a = -90 + k * 360 / total; out += `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(a * Math.PI / 180)}" y2="${cy + r * Math.sin(a * Math.PI / 180)}" stroke="#21313a" stroke-opacity=".25"/>`; } // faint lines at each equal part, so the slices can be counted
-  a0 = -90; parts.forEach((p, i) => { const a1 = a0 + p / total * 360, m = (a0 + a1) / 2; out += T(cx + 40 * Math.cos(m * Math.PI / 180), cy + 40 * Math.sin(m * Math.PI / 180) + 5, names[i], 13); a0 = a1; });
+  a0 = -90; parts.forEach((p, i) => { const a1 = a0 + p / total * 360, m = (a0 + a1) / 2; const small = p / total <= 1 / 8; out += T(cx + (small ? 47 : 40) * Math.cos(m * Math.PI / 180), cy + (small ? 47 : 40) * Math.sin(m * Math.PI / 180) + 4, names[i], small ? 10 : 13); a0 = a1; }); // a thin slice: smaller, further out
   return svg(160, 160, out).replace('<svg ', `<svg data-parts="${parts.join(',')}" `);
 }
 const bagFig = cols => svg(250, 12 + Math.ceil(cols.length / 10) * 24, cols.map((c, i) => `<circle cx="${17 + (i % 10) * 24}" cy="${17 + Math.floor(i / 10) * 24}" r="10" fill="${c === 'r' ? '#e8505b' : c === 'b' ? '#3a7be8' : '#f2c230'}" stroke="#21313a" stroke-width="1.2"/>`).join(''));
@@ -85,23 +85,24 @@ function avgQ(c, u, hard) {
 }
 
 /* ---------- 3, 4 and 6. Chance ---------- */
+const cnt = (dt, n, col) => `${n} ${dt.cnt[col][n === 1 ? 0 : 1]}`; // 1 blue counter, 2 blue counters
 const bag = (r, b, y) => shuffle([...Array(r).fill('r'), ...Array(b).fill('b'), ...Array(y).fill('y')]);
 function chanceQ(c, u, hard) {
   const dt = u.dt, us = c.lang.region === 'US', k = hard ? 1 + rnd(3) : rnd(2);
   if (k === 0) { // the words: impossible, unlikely, even chance, likely, certain
     const kind = pick(['impossible', 'unlikely', 'even', 'likely', 'certain']), tot = pick([6, 8, 10, 12]);
     const red = {impossible: 0, unlikely: between(1, tot / 2 - 1), even: tot / 2, likely: between(tot / 2 + 1, tot - 1), certain: tot}[kind];
-    const text = fill(!red ? dt.wordQNone : red === tot ? dt.wordQAll : dt.wordQ, {r: red, b: tot - red});
+    const text = fill(!red ? dt.wordQNone : red === tot ? dt.wordQAll : dt.wordQ, {r: cnt(dt, red, 'red'), b: cnt(dt, tot - red, 'blue')});
     return {text, show: bagFig(bag(red, tot - red, 0)), cols: 1, right: dt.wordRights[kind], aid: tip(dt.wordTip), choices: strChoices(dt.words[kind], Object.values(dt.words))};
   }
   if (k === 1) { // a fraction: one colour out of all the counters
     const r = between(1, 7), b = between(1, 8), y = hard ? between(0, 5) : 0, tot = r + b + y, col = pick(['r', 'b']), want = col === 'r' ? r : b;
     const R = frac(want, tot), wrong = [frac(want, tot - want), frac(tot - want, tot), String(want), frac(1, tot)].filter(x => x !== R); // the other colour on the bottom, the other colour on top, the count alone, one out of all
-    return {text: fill(y ? dt.fracQ3 : dt.fracQ, {r, b, y, c: col === 'r' ? dt.red : dt.blue}), show: bagFig(bag(r, b, y)), cols: 2, right: R === `${want}/${tot}` ? fill(dt.isRight, {x: R}) : fill(dt.fracRight, {f: R, n: want, t: tot}), aid: tip(us ? dt.fracTipUS : dt.fracTip), choices: strChoices(R, wrong)};
+    return {text: fill(y ? dt.fracQ3 : dt.fracQ, {r: cnt(dt, r, 'red'), b: cnt(dt, b, 'blue'), y: cnt(dt, y, 'yellow'), c: col === 'r' ? dt.red : dt.blue}), show: bagFig(bag(r, b, y)), cols: 2, right: R === `${want}/${tot}` ? fill(dt.isRight, {x: R}) : fill(dt.fracRight, {f: R, n: want, t: tot}), aid: tip(us ? dt.fracTipUS : dt.fracTip), choices: strChoices(R, wrong)};
   }
   if (k === 2) { // a die
     const pk = pick(['even', 'over', 'six', 'prime']), over = rnd(3) + 2, n = {even: 3, over: 6 - over, six: 1, prime: 3}[pk], R = frac(n, 6);
-    return {text: fill(dt.dice[pk], {k: over}), cols: 2, right: R === `${n}/6` ? fill(dt.isRight, {x: R}) : fill(dt.fracRight, {f: R, n, t: 6}), aid: tip(dt.diceTip), choices: strChoices(R, [frac(n, 6 - n || 1), frac(6 - n, 6), `${n}/${6 + 1}`, frac(1, 6), frac(n + 1, 6), String(n)].filter(x => x !== R))};
+    return {text: fill(dt.dice[pk], {k: over}), cols: 2, right: R === `${n}/6` ? fill(dt.isRight, {x: R}) : fill(dt.fracRight, {f: R, n, t: 6}), aid: tip(dt.diceTip), choices: strChoices(R, [frac(n, 6 - n || 1), frac(6 - n, 6), frac(1, 6), frac(n + 1, 6), String(n)].filter(x => x !== R))};
   }
   // two things at once: a coin and a die, or two coins
   const [text, right, wrongs, t, n] = pick([
@@ -115,7 +116,7 @@ function pieQ(c, u) {
   const dt = u.dt, tot = pick([20, 24, 32, 40, 60, 80, 100]), parts = pick([[2, 1, 1], [4, 2, 1, 1], [2, 1, 1], [3, 1], [5, 3], [1, 1, 2]]), d = parts.reduce((a, b) => a + b, 0);
   if (tot % d) return pieQ(c, u);
   const reg = c.lang.region, names = shuffle((reg === 'US' && dt.sportsUS) || (reg === 'GB' && dt.sportsGB) || dt.sports).slice(0, parts.length), i = rnd(parts.length), right = tot * parts[i] / d;
-  return {text: fill(reg === 'US' ? dt.pieQUS : dt.pieQ, {t: tot, s: names[i]}), show: pieFig(parts, names), cols: 2, right: fill(dt.pieRight, {x: right, f: frac(parts[i], d), t: tot, s: names[i]}), aid: tip(reg === 'IN' ? dt.pieTipIN : dt.pieTip), choices: choices(right, four(right, [tot / parts.length, tot - right, right * 2, tot / d].filter(v => v >= tot / d), tot / d))};
+  return {text: fill(reg === 'US' ? dt.pieQUS : dt.pieQ, {t: tot, s: names[i]}), show: pieFig(parts, names), cols: 2, right: fill(dt.pieRight, {x: right, f: frac(parts[i], d), t: tot, s: names[i]}), aid: tip(reg === 'IN' ? dt.pieTipIN : dt.pieTip), choices: choices(right, four(right, [tot / parts.length, tot - right, right * 2, tot / d].filter(v => v >= tot / d), tot / d, tot) /* never as many as the whole class */)};
 }
 
 const KINDS = {bar: barQ, barHard: (c, u) => barQ(c, u, true), avg: avgQ, avgHard: (c, u) => avgQ(c, u, true), chance: chanceQ, chanceHard: (c, u) => chanceQ(c, u, true), pie: pieQ};

@@ -119,7 +119,7 @@ const judge = (q) => {
     const cnt = x => xs.filter(y => y === x).length, f = {mean: xs.reduce((a, b) => a + b, 0) / xs.length, median: s[s.length >> 1], range: s[s.length - 1] - s[0], mode: xs.find(x => cnt(x) === Math.max(...xs.map(cnt)))}[k]; return v => close(v, f); }
   if (/The mean of \d+ test (marks|scores)/.test(t)) { const [cnt, m, ...xs] = n; return v => v === cnt * m - xs.reduce((a, b) => a + b, 0); }
   if (/How likely is it to be red/.test(t)) { const r = +(t.match(/(\d+) red/)?.[1] || 0), b = +(t.match(/(\d+) blue/)?.[1] || 0), k = r === 0 ? 'impossible' : r === r + b ? 'certain' : 2 * r < r + b ? 'unlikely' : 2 * r === r + b ? 'even' : 'likely'; return (v, h) => strip(h).replace('an ', '').startsWith(k === 'even' ? 'even' : k); }
-  if (/probability that it is (red|blue)/.test(t)) { const [r, b, y] = [n[0], n[1], /yellow/.test(t) ? n[2] : 0], want = /it is red/.test(t) ? r : b; return v => close(v, want / (r + b + y)); }
+  if (/probability that it is (red|blue)/.test(t)) { const r = +(t.match(/(\d+) red/)?.[1] || 0), b = +(t.match(/(\d+) blue/)?.[1] || 0), y = +(t.match(/(\d+) yellow/)?.[1] || 0), want = /it is red/.test(t) ? r : b; return v => close(v, want / (r + b + y)); }
   if (/toss a coin and roll a die/.test(t)) { if (/How many different/.test(t)) return v => v === 12; return v => close(v, /head and a 6/.test(t) ? 1 / 12 : 3 / 12); }
   if (/toss two coins/.test(t)) return v => close(v, /both land heads/.test(t) ? 1 / 4 : /at least one head/.test(t) ? 3 / 4 : 1 / 2);
   if (/roll a die numbered 1 to 6. What is the probability/.test(t)) { const p = /even/.test(t) ? 3 : /prime/.test(t) ? 3 : /of a 6/.test(t) ? 1 : 6 - n[2]; return v => close(v, p / 6); }

@@ -33,6 +33,8 @@ SOUNDS = {
     "आज तुमने कौन-सा जानवर देखा?": "ˈaːɟ tˈʊmneː kˈɔːnsaː ɟˈaːnʋəɾ dˈeːkʰaː?",
     "मकर संक्रांति, पोंगल और लोहड़ी की बधाई!": "mˈʌkəɾ səŋkɾˈaːnti, pˈõːɡəl ɔːɾ lˈoːhɽiː ki bədʰˈaːiː!",
     "खिड़की से दूर देखो, हाथ ऊपर करके अंगड़ाई लो, और उँगलियाँ हिलाओ।": "kʰˈɪɽkiː seː dˈuːɾ dˈeːkʰoː, hˈaːtʰ ˈuːpəɾ kˈʌɾkeː ʌŋɡɽˈaːiː lˈoː, ɔːɾ ˈʊŋɡlɪjãː hɪlˈaːoː.",
+    "मैनू जाग गई!": "mˈɛːnuː ɟˈaːɡ ɡəˈiː!",
+    "तुम्हारी स्टिकर बुक भर गई!": "tʊmhˌaːɾi sʈˈɪkəɾ bˈʊk bʰˈʌɾ ɡəˈiː!",
 }
 # nasal vowels must be a letter and a combining tilde (ẽ as e + ◌̃), as the model knows them
 SOUNDS = {k: unicodedata.normalize("NFD", v) for k, v in SOUNDS.items()}
@@ -40,9 +42,11 @@ def sounds(k, text, lang):
     if text in SOUNDS: return SOUNDS[text]
     p = k.tokenizer.phonemize(text.replace("।", "."), lang)
     # Hindi ड़ and ढ़ come out as "r." (a full stop inside the word, heard as a pause): use the right sound
-    # (espeak writes र as ɾ, so "r." only ever comes from ड़ or ढ़, also at the end of a word)
-    return re.sub(r"r\.", "ɽ", re.sub(r"r\.h", "ɽʰ", p)) if lang == "hi" else p
-RECIPE = "kokoro-v1.0 " + " ".join(f"{k}={v[0]}" for k, v in sorted(VOICES.items())) + f" speed={SPEED} mp3-24k sounds-3"
+    # (also at the end of a word); and espeak doubles k and p before य (क्या, प्यारा), which Hindi doesn't
+    if lang != "hi": return p
+    p = re.sub(r"r\.", "ɽ", re.sub(r"r\.h", "ɽʰ", p))
+    return re.sub(r"([kp])ː(?=j)", r"\1", p)
+RECIPE = "kokoro-v1.0 " + " ".join(f"{k}={v[0]}" for k, v in sorted(VOICES.items())) + f" speed={SPEED} mp3-24k sounds-4"
 
 model_dir = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 lines = json.loads(subprocess.run(["node", str(root / "voice" / "lines.mjs")], capture_output=True, text=True, check=True).stdout)

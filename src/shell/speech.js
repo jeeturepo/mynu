@@ -1,4 +1,4 @@
-// Speaking and sounds. Mynu's fixed lines (hello, well done, the garden, mealtime ...) are recordings saved with the game
+// Speaking and sounds. Mynu's fixed lines between games (hello, the garden, the shop, mealtime, rest ...) are recordings saved with the game
 // (voice/, made by voice/make.py); everything else uses the phone's own voices. Both work offline on iPhone and Android.
 // Sounds are made on the fly with Web Audio, so there are no sound files for them.
 {
@@ -28,7 +28,7 @@ function ranked(codes) {
   // Indian and British English say "zed" and a clear "t" like Indian schools, so for India they count as one accent and the more natural voice wins
   const want = codes.map(norm), f = fam(codes), one = want[0] === 'en-in' && want[1] === 'en-gb', at = v => { const l = norm(v.lang), i = want.findIndex(c => l === c || (c.length === 2 && l.startsWith(c + '-'))); return i < 0 ? want.length : one && i === 1 ? 0 : i; },
     first = v => norm(v.lang) === want[0];
-  return voices.filter(v => norm(v.lang).slice(0, 2) === f).map(v => ({v, at: at(v), q: quality(v), local: v.localService !== false, nice: /female|lekha|veena|kanya|neel|rishi|isha|sangeeta|google/i.test(v.name)}))
+  return voices.filter(v => norm(v.lang).slice(0, 2) === f).map(v => ({v, at: at(v), q: quality(v), local: v.localService !== false, nice: /female|lekha|veena|kanya|isha|sangeeta|google/i.test(v.name)}))
     .sort((a, b) => a.at - b.at || b.local - a.local || b.q - a.q || first(b.v) - first(a.v) || b.nice - a.nice);
 }
 // The voice to use: the one a grown-up picked on this phone, if it is still here, or else the best one
@@ -100,11 +100,13 @@ function say(text, codes, onend, plain) {
   return tts(text, codes, onend);
 }
 function tts(text, codes, onend, tried) {
-  stopClips();
-  if (!opts.voice || !text || !('speechSynthesis' in window)) { onend?.(); return false; }
+  // whatever was being said is replaced, also when nothing new can be said, so an old line never sounds or calls back late
+  stopClips(); gen++;
+  const quiet = () => { try { speechSynthesis.cancel(); } catch {} talking(false); onend?.(); return false; };
+  if (!opts.voice || !text || !('speechSynthesis' in window)) return quiet();
   // Some Android phones list no voices at all and still speak: then let the phone choose by language
   const v = tried?.voiceURI ? tried : voiceFor(codes);
-  if (!v && voices.length) { onend?.(); return false; }
+  if (!v && voices.length) return quiet();
   const my = ++gen;
   try {
     // Safari drops a new word said straight after cancel(), so wait a moment when something was playing

@@ -125,6 +125,13 @@ const pl = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Well done!')]}); 
 const st = phone([{name: 'Rishi', lang: 'en-IN'}], {hi: [name('हाँ!')]}); const calls = [];
 st.V.say('हाँ!', HI, () => calls.push('old')); st.V.say('Hello', EN, () => calls.push('new')); await new Promise(r => setTimeout(r, 3000));
 ok(calls.join() === 'new', 'no late callback: ' + calls.join());
+// a phone with English only: a Hindi line replaces an English line, recorded or spoken, and the old one never sounds or calls back
+const eo = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Bye bye!')]}); const got = [];
+eo.V.say('Bye bye!', EN, () => got.push('old')); eo.V.say('नमस्ते', HI, () => got.push('new')); await new Promise(r => setTimeout(r, 100));
+ok(got.join() === 'new' && eo.played.length === 0, 'recorded line replaced on an English-only phone: ' + got.join());
+const eo2 = phone([{name: 'Rishi', lang: 'en-IN'}]); const got2 = []; eo2.g.speechSynthesis.speak = u => eo2.said.push(u); let cancelled = 0; eo2.g.speechSynthesis.cancel = () => cancelled++;
+eo2.V.say('Hello there', EN, () => got2.push('old')); eo2.V.say('नमस्ते', HI, () => got2.push('new')); eo2.said[0].onend?.();
+ok(got2.join() === 'new' && cancelled >= 1, 'spoken line replaced on an English-only phone: ' + got2.join());
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

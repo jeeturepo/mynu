@@ -368,7 +368,7 @@ function playRound(g) {
       if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T().hint, () => speakEn(q.right)) : speakIn(T().hint + ' ' + q.right); else speakIn(pick(T().again));
       return misses;
     };
-    if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speak(String($$('.ct.done').length)); });
+    if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speakIn(String($$('.ct.done').length)); });
     if (q.kind === 'explore') return explore(q);
     if (q.kind === 'build') return build(q, right, wrong);
     if (q.kind === 'pay') return pay(q, right, wrong);
@@ -391,7 +391,7 @@ function playRound(g) {
       const it = q.items[b.dataset.i]; b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle', 'ok'); Voice.pop();
       if (!seen.has(it.id)) { seen.add(it.id); got++; if (ks().scores && seen.size <= (k.age <= g.age[1] ? 3 : 1)) { k.stars++; save(); popStar(); } } // at most 3 stars a round, 1 for older children
       const all = seen.size === q.items.length;
-      if (!speak(it.say, () => all && finish()) && all) finish();
+      speakIn(it.say, () => all && finish()); // the callback comes even when nothing can be said
     });
   };
   // Make a word: tap the tiles in order; after two wrong taps the next tile glows
@@ -400,7 +400,7 @@ function playRound(g) {
     $('#ans').innerHTML = `<div class="slots">${q.target.map(() => '<i></i>').join('')}</div><div class="tilesrow">${q.tiles.map((t, i) => `<button class="lt" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
     $$('.lt').forEach(b => b.onclick = () => {
       const t = q.tiles[b.dataset.i];
-      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speak(t);
+      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speakIn(t);
         $$('.lt').forEach(x => x.classList.remove('glow'));
         if (at === q.target.length) { $$('.lt').forEach(x => x.disabled = true); right(); } }
       else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); wrong(); slips++;
@@ -420,8 +420,8 @@ function playRound(g) {
       const v = +c.dataset.v, b = c.cloneNode(true); $('#tray').append(b); sum += v; Voice.tick(); tot();
       b.onclick = () => { if (sum === q.price) return; b.remove(); sum -= v; tot(); };
       if (sum === q.price) { $$('.wallet [data-v]').forEach(x => x.disabled = true); right(); }
-      else if (sum > q.price) { Voice.soft(); if (!missed) { missed = true; wrong(); } speak(T().tooMuch); }
-      else speak(sum === 1 ? T().rupees1 : fill(T().rupees, {n: sum}));
+      else if (sum > q.price) { Voice.soft(); if (!missed) { missed = true; wrong(); } speakIn(T().tooMuch); }
+      else speakIn(sum === 1 ? T().rupees1 : fill(T().rupees, {n: sum}));
     });
   };
   next();
@@ -795,7 +795,7 @@ function dayDone() {
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '';
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
-  later(() => speak(T().dayDone + tell), 600); wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
+  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
 }
 
 /* ---------- grown-ups ---------- */

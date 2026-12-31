@@ -30,7 +30,7 @@ window.Move = (() => {
           seen: (Array.isArray(s.seen) ? s.seen : []).filter(x => typeof x === 'string' && x.length < 12).slice(-60)}; }
       const set = isObj(k.set) ? k.set : {}, sets = {};
       for (const key of Object.keys(OFFER)) if (OFFER[key].includes(set[key])) sets[key] = set[key];
-      for (const key of ['scores', 'slow', 'breaks', 'meal', 'autoNext', 'auto']) if (typeof set[key] === 'boolean') sets[key] = set[key];
+      for (const key of ['scores', 'slow', 'breaks', 'meal', 'autoNext', 'auto', 'fest']) if (typeof set[key] === 'boolean') sets[key] = set[key];
       ids.add(k.id);
       kids.push({id: k.id, name: str(k.name, 30), age, lang: langs.includes(k.lang) ? k.lang : langs[0], av: str(k.av, 8) || '🐯',
         stars: int(k.stars, 0, 1e7) ?? 0, flowers: int(k.flowers, 0, 1e7) ?? 0,
@@ -40,8 +40,8 @@ window.Move = (() => {
         spent: int(k.spent, 0, 1e7) ?? 0, owned: (Array.isArray(k.owned) ? k.owned : []).filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 300),
         paid: Object.fromEntries(Object.entries(isObj(k.paid) ? k.paid : {}).filter(([id, n]) => /^[a-z]{1,16}$/.test(id) && int(n, 1, 1000)).slice(0, 300)), ...(k.shop === 1 && {shop: 1}),
         // the garden between visits (garden.js): pots, days grown, the vase, visitors met, one waiting, and a wish
-        pots: (Array.isArray(k.pots) ? k.pots : []).slice(0, 6).map(p => isObj(p) && /^[a-z0-9]{1,16}$/.test(p.s) && int(p.d, 0, 1e6) !== null ? {s: p.s, d: p.d} : null),
-        gday: int(k.gday, 0, 1e6) ?? 0, vase: int(k.vase, 0, 1e6) ?? 0, sown: int(k.sown, 0, 1e7) ?? 0, packets: int(k.packets, 0, 1e4) ?? 0, ...(Number.isInteger(k.packGiven) && {packGiven: int(k.packGiven, 0, 1e6) ?? 0}), // no count in an older file: garden.js works it out
+        pots: (Array.isArray(k.pots) ? k.pots : []).slice(0, 12).map(p => isObj(p) && /^[a-z0-9]{1,16}$/.test(p.s) && int(p.d, 0, 1e6) !== null ? {s: p.s, d: p.d} : null),
+        gday: int(k.gday, 0, 1e6) ?? 0, vase: int(k.vase, 0, 1e6) ?? 0, sown: int(k.sown, 0, 1e7) ?? 0, packets: int(k.packets, 0, 1e4) ?? 0, basket: int(k.basket, 0, 1e6) ?? 0, house: int(k.house, 0, 5) ?? 0, ...(Number.isInteger(k.packGiven) && {packGiven: int(k.packGiven, 0, 1e6) ?? 0}), // no count in an older file: garden.js works it out
         vaseF: (Array.isArray(k.vaseF) ? k.vaseF : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(-8),
         met: (Array.isArray(k.met) ? k.met : []).filter(x => typeof x === 'string' && /^[a-z]{1,16}$/.test(x)).slice(0, 100),
         ...(typeof k.visitor === 'string' && /^[a-z]{1,16}$/.test(k.visitor) && {visitor: k.visitor}),
@@ -67,7 +67,9 @@ window.Move = (() => {
       m.owned = [...new Set([...(m.owned || []), ...(t.owned || [])])]; m.paid = {...t.paid, ...m.paid};
       m.sown = Math.max(m.sown || 0, t.sown || 0);
       m.spent = Math.min(m.stars, m.sown + Object.entries(m.paid).reduce((a, [id, n]) => a + (m.owned.includes(id) ? n : 0), 0)); // everything owned on either phone, paid for once
-      m.gday = Math.max(m.gday || 0, t.gday); m.vase = Math.max(m.vase || 0, t.vase); m.packets = Math.max(m.packets || 0, t.packets); if (Number.isInteger(t.packGiven)) m.packGiven = Math.max(m.packGiven ?? 0, t.packGiven); if (!(m.vaseF || []).length) m.vaseF = t.vaseF; m.met = [...new Set([...(m.met || []), ...t.met])];
+      m.gday = Math.max(m.gday || 0, t.gday); m.vase = Math.max(m.vase || 0, t.vase); m.packets = Math.max(m.packets || 0, t.packets); m.basket = Math.max(m.basket || 0, t.basket); m.house = Math.max(m.house || 0, t.house);
+      if ((t.pots || []).length > (m.pots || []).length) m.pots = [...(m.pots || []), ...Array(t.pots.length - (m.pots || []).length).fill(null)]; // pots bought on either phone
+      if (Number.isInteger(t.packGiven)) m.packGiven = Math.max(m.packGiven ?? 0, t.packGiven); if (!(m.vaseF || []).length) m.vaseF = t.vaseF; m.met = [...new Set([...(m.met || []), ...t.met])];
       if (!(m.pots || []).some(Boolean)) m.pots = t.pots; m.visitor ||= t.visitor; m.wish ||= t.wish;
       for (const [id, s] of Object.entries(t.games)) { const a = m.games[id];
         if (!a || s.best > (a.best || 0) || (s.best === (a.best || 0) && s.plays > a.plays)) m.games[id] = {...s, seen: [...new Set([...(a?.seen || []), ...s.seen])].slice(-60)}; }

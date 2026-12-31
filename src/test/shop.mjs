@@ -51,4 +51,4 @@ assert.equal(evil.kids[0].spent, 0); assert.deepEqual(evil.kids[0].owned, ['cap'
 { const g = Shop.upgrade({stars: 320}); assert.deepEqual(Shop.gifts(g).map(i => i.id), ['feather', 'goldflower']); assert.deepEqual(Shop.gifts(g), []); assert.ok(!Shop.buy(g, 'goldwings') && !Shop.giveBack(g, 'feather')); assert.equal(Shop.wallet(g), 320); }
 // every price can be earned: one sitting buys something at ages 3 to 5 (4 rounds, about 3 stars each)
 assert.ok(Math.min(...Shop.ITEMS.map(i => i.price)) <= 12);
-console.log(`shop: all checks pass (${Shop.ITEMS.length} things, ${Shop.ITEMS.reduce((a, i) => a + i.price, 0)} stars for everything)`);
+console.log(`shop: all checks pass (${Shop.ITEMS.length} things, ${Shop.ITEMS.reduce((a, i) => a + i.price * (i.steps || (i.pot ? 6 : 1)), 0)} stars for everything, counting the house's steps and 6 pots)`);

@@ -89,6 +89,11 @@ function check() {
         await pg.evaluate(() => window.__mynu.stickers()); await snap(`${lang} stickers and friends`);
         await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.stickers = Object.values(window.STICKERS).flat(); window.__mynu.stickerPick(() => {}); }); await snap(`${lang} seed packet`);
         await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.packets = 1; window.__mynu.seedChoose(); }); await snap(`${lang} choose a free seed`);
+        // Mynu's house at every step, 12 pots with mango trees, the basket, a festival decoration, the house and pot in the shop
+        for (let h = 1; h <= 5; h++) { await pg.evaluate(h => { const k = window.__mynu.db().kids[0]; k.house = h; k.gday = 20; k.pots = Array.from({length: 12}, (_, i) => i < 5 ? {s: 'mango', d: 20 - i * 2} : i < 9 ? {s: 'rose', d: 18} : null); k.basket = 33; k.owned.push('xmastree'); k.festQ = [{id: 'christmas', item: 'xmastree', gift: true}, {id: 'holi', item: 'holi', gift: true}]; k.owned.push('holi'); window.__mynu.garden(); }, h); await snap(`${lang} garden house ${h}`); }
+        for (const h of [0, 2, 4, 5]) { await pg.evaluate(h => { const k = window.__mynu.db().kids[0]; k.house = h; k.spent = 0; window.__mynu.shopItem('house'); }, h); await snap(`${lang} shop house ${h}`); }
+        await pg.evaluate(() => { window.__mynu.db().kids[0].pots = [null]; window.__mynu.shopItem('pot'); }); await snap(`${lang} shop pot`);
+        await pg.evaluate(() => window.__mynu.shopItem('mango')); await snap(`${lang} shop mango`);
         await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.vaseF = ['rose', 'hibiscus', 'marigold', 'sunseed', 'rose', 'rose', 'marigold', 'hibiscus']; k.vase = 120; window.__mynu.garden(); }); await snap(`${lang} garden full vase`);
         await pg.evaluate(() => window.__mynu.dayDone()); await snap(`${lang} day done with garden`);
         await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; k.owned = k.owned.filter(x => !['feather', 'goldflower', 'goldwings'].includes(x)); k.stars = 650; window.__mynu.dress(); }); await snap(`${lang} dress before gifts`);

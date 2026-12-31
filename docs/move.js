@@ -13,7 +13,7 @@ window.Move = (() => {
   // Anybody could have made the file, so only what the game knows how to use is kept, and every value is checked
   const AGES = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10];
   // only the limits that the grown-ups area offers
-  const OFFER = {rounds: [2, 4, 6, 8], sitMax: [10, 15, 20, 30], daily: [15, 30, 60, 90, 120, 0], mealStep: [1, 2, 3]};
+  const OFFER = {rounds: [2, 4, 6, 8, 10, 12], sitMax: [10, 15, 20, 30, 40, 60], daily: [15, 30, 60, 90, 120, 150, 180, 0], mealStep: [1, 2, 3]};
   function read(text, games, langs, day = '') {
     let d; try { d = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { return {bad: 'other'}; }
     if (!isObj(d) || d.kind !== KIND || !Array.isArray(d.kids)) return {bad: 'other'};

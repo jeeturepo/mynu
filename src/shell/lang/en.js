@@ -230,7 +230,7 @@
       under2: 'Doctors advise no screens under 2. If you use Mynu, hold the phone together, name the pictures and make the sounds with your child.',
       iphone: "On iPhone, add Mynu to the Home Screen (Share, then Add to Home Screen) so your child's garden and stickers are kept.",
       ageDefaults: 'Set for age {n}: {r} rounds, {d} minutes a day.',
-      updateShort: 'Update', version: 'Version {v}, updated {d}', limitReached: "Today's play time is used up. Start another sitting only if you really mean to.",
+      updateShort: 'Update', version: 'Version {v}, updated {d}', movedHere: 'Everything moved here from the old address on {d}.', limitReached: "Today's play time is used up. Start another sitting only if you really mean to.",
       pin: 'Grown-up PIN', newPin: 'Choose a 4-digit grown-up PIN for this phone', pinHelp: 'Four numbers. Keep it from the children; it opens the settings and the play limits.',       guide: [
         ['🐦', "Welcome to Mynu's Garden", 'A learning game for children from 1½ to 10, in English or Hindi. Mynu the mynah bird says every question out loud, so children who can\'t read yet can play too.'],
         ['🌱', 'Short, calm sittings', 'Each sitting is a few rounds of 5 questions. Then Mynu falls asleep and the game rests. Limits are already set for each age, following the Indian Academy of Pediatrics: about 1 hour a day for ages 2 to 5 and 1½ hours for 6 to 10. You can change them for each child. Under 2, please play together with your child.'],

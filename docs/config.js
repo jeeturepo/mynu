@@ -1,2 +1,2 @@
 // Made by build.py.
-window.CONFIG = {"version": "31f413d9", "date": "2026-12-31"};
+window.CONFIG = {"version": "f0658662", "date": "2026-12-31", "home": "https://mynu.in/", "old": "jeeturepo.github.io"};

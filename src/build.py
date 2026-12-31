@@ -14,13 +14,16 @@ if "--preview" in args:  # older name for --out
 
 site = root.parent / "docs" / "config.js"
 PREV = site.read_text() if site.exists() else ""  # read before docs/ is rebuilt
+# The game's own address, and the old one that hands phones over to it (tests use their own)
+HOME = args[args.index("--home") + 1] if "--home" in args else "https://mynu.in/"
+OLD = args[args.index("--old") + 1] if "--old" in args else "jeeturepo.github.io"
 shutil.rmtree(out, ignore_errors=True)
 shutil.copytree(root / "shell", out)
 version = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((root / "shell").rglob("*")) if p.is_file())).hexdigest()[:8]
 # The date a version first went out: kept while the files stay the same, so rebuilding changes nothing
 m = re.search(r'"version": "(\w+)", "date": "([\d-]+)"', PREV)
 date = m.group(2) if m and m.group(1) == version else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-(out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version, "date": date}) + ";\n")
+(out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version, "date": date, "home": HOME, "old": OLD}) + ";\n")
 (out / ".nojekyll").write_text("")
 files = {}
 for p in sorted(out.rglob("*")):

@@ -830,7 +830,7 @@ function parent(first) {
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
 
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: new Date(db.movedFrom + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'})}))}</p>` : ''}${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
@@ -910,7 +910,7 @@ const showOff = o => { offline = {...offline, ...o}; const e = $('#off'); if (e)
 // Updates go live by themselves only on a quiet screen: the home screen, the child picker, a break or the end of the day.
 // Never during a question, a shop visit, the grown-ups area or a meal pause.
 let quiet = '';
-const settle = kind => { quiet = kind; autoUpdate(); };
+const settle = kind => { quiet = kind; if (moveReady) return handOver(); autoUpdate(); };
 function autoUpdate() { if (quiet && offline.s === 'update' && offline.reg?.waiting) setTimeout(() => { if (quiet) applyUpdate(); }, 300); }
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }
 function offClick() { if (offline.s === 'update') applyUpdate(); if (offline.s === 'failed') { showOff({s: 'saving', part: 0}); offline.retry?.(); } }
@@ -945,6 +945,38 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 let lastTouch = 0;
 document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input')) e.preventDefault(); lastTouch = now; }, {passive: false});
+
+/* ---------- a new address (mynu.in): the old one hands everything over by itself ----------
+   On the old address, once the new one answers, the next quiet screen opens the new address with
+   every child, the PIN hash and the region in the part of the link after #, which never leaves the phone.
+   The new address adds it like a moved file, removes it from the link, and plays on from there. */
+const pack = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 8192) x += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unpack = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+let moveReady = false;
+function handOver() {
+  if (!moveReady || !quiet) return;
+  flushSave();
+  location.replace(CONFIG.home + (db.kids.length ? '#from=' + pack(JSON.stringify({file: Move.save(db), region: db.set.regionPicked ? db.set.region : null})) : ''));
+}
+if (CONFIG.home && CONFIG.old && location.hostname === CONFIG.old) {
+  // the new address is ready when it serves the game; until then nothing changes here
+  const ask = () => fetch(CONFIG.home + 'config.js', {cache: 'no-store', mode: 'cors'}).then(r => r.ok ? r.text() : '').then(t => { if (t.includes('window.CONFIG')) { moveReady = true; handOver(); } }).catch(() => {});
+  ask(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !moveReady) ask(); });
+}
+if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.startsWith('#from=')) {
+  const raw = location.hash.slice(6); history.replaceState(null, '', location.pathname + location.search);
+  let from = ''; try { from = new URL(document.referrer).hostname; } catch {}
+  // only from the old address, or onto a phone with nobody on it yet
+  if (from === CONFIG.old || !db.kids.length) try {
+    const d = JSON.parse(unpack(raw)), got = Move.read(d.file, GAMES, LANG_ORDER, today());
+    if (!got.bad) {
+      got.kids.forEach(Shop.upgrade); Move.merge(db, got, kidDefaults); db.kids.forEach(Garden.upgrade);
+      if (!db.set.regionPicked && REGIONS[d.region]) { db.set.region = d.region; db.set.regionPicked = true; }
+      if (got.set && !db.movedFrom) Object.assign(db.set, got.set);
+      db.guideSeen = true; db.movedFrom = new Date().toISOString().slice(0, 10); flushSave(); applySettings();
+    }
+  } catch {}
+}
 
 route();
 window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests

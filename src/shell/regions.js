@@ -70,6 +70,7 @@ window.localize = (() => {
       ? s => s.replace(/\bRupee\b/g, cap).replace(/\brupees\b/g, many).replace(/\brupee\b/g, one).replace(/₹/g, R.sym)
           .replace(/\brotis\b/g, food ? food[1] : 'rotis').replace(/\broti\b/g, food ? food[0] : 'roti')
       : s => s.replace(/रुपयों/g, cap).replace(/रुपये/g, many).replace(/रुपया/g, one).replace(/₹/g, R.sym)
+          .replace(/कितनी रोटियाँ/g, food ? 'कितने ' + food[0] : 'कितनी रोटियाँ') // पिज़्ज़ा is masculine: कितने पिज़्ज़ा
           .replace(/रोटियाँ/g, food ? food[1] : 'रोटियाँ').replace(/रोटी/g, food ? food[0] : 'रोटी');
     // Hindi keeps lakhs everywhere; English uses millions outside India
     const nums = R.numbers === 'intl' && lc === 'en' ? {...intl, uk: code === 'GB'} : {};

@@ -45,6 +45,8 @@ const W = id => lang().words[id] || LANGS.en.words[id] || id;
 const ctx = () => { window.NUM_LOCALE = lang().numLocale; window.FOOD = lang().food; return {lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid(), region: REGIONS[region()]}; };
 const speak = (text, then) => Voice.say(text, lang().voice, then);
 const speakEn = (text, then) => Voice.say(text, LL('en').voice, then);
+// inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
+const speakIn = (text, then) => Voice.say(text, lang().voice, then, true);
 // an instruction in the child's language, then the English to read or hear
 const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) : speak(text, then); // say() calls back even when it can't speak
 
@@ -356,14 +358,14 @@ function playRound(g) {
     $('#readme')?.addEventListener('click', () => { helped = true; speakEn(q.story); });
     let misses = 0;
     const right = () => { lastOk = !misses; if (!misses && !helped) strong++; if (!misses) { got++; if (ks().scores && (k.age <= g.age[1] || got === 1) && (!placing || got <= 5)) { k.stars++; save(); popStar(); } } Voice.yay(); // a game for younger children gives one star a round; a reading check at most 5
-      if (q.rightEn) speakEn(q.right, () => speak(pick(T().praise))); else speak([q.right, pick(T().praise)].filter(Boolean).join('. '));
+      if (q.rightEn) speakEn(q.right, () => speakIn(pick(T().praise))); else speakIn([q.right, pick(T().praise)].filter(Boolean).join('. '));
       later(next, ks().meal ? 2600 : 1900); };
     // a mistake costs nothing: a soft sound, "look again", then help
     const wrong = btn => {
       misses++; Voice.soft(); if (btn) { btn.classList.add('no'); btn.disabled = true; }
       if (misses === 1 && q.aid) $('#aid').innerHTML = q.aid;
       if (misses === 1 && $('#readme')) $('#readme').hidden = false;
-      if (misses >= 2 && q.right && q.choices) q.rightEn ? speak(T().hint, () => speakEn(q.right)) : speak(T().hint + ' ' + q.right); else speak(pick(T().again));
+      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T().hint, () => speakEn(q.right)) : speakIn(T().hint + ' ' + q.right); else speakIn(pick(T().again));
       return misses;
     };
     if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speak(String($$('.ct.done').length)); });
@@ -780,7 +782,8 @@ function rest() {
     const w = whenText(k); $('.when').textContent = '⏳ ' + w.child; const g = $('.grownwhen'); if (g) g.textContent = w.grown; }, 60000);
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().sessionDone)}</p>
     ${k.set.breaks ? `<p class="bubble soft">${esc(T().stretch)}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
-  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission + ' ' + whenText(k).child), 900);
+  // Mynu's sleepy words first, in her own voice every time; then when play can start again, which has numbers
+  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission, () => speak(whenText(k).child)), 900);
   wireLock(rest); applyUpdate(); holdButton($('#unlock'), () => unlock(rest));
 }
 function awake() {

@@ -5,7 +5,7 @@ kokoro-v1.0.onnx and voices-v1.0.bin from https://github.com/thewh1teagle/kokoro
 Run:  python3 voice/make.py MODEL_DIR     then  python3 build.py
 Only new or changed lines are recorded; lines no longer in the game are removed. voice/lines.mjs says which lines.
 """
-import json, re, subprocess, sys, tempfile, wave
+import json, re, subprocess, sys, tempfile, unicodedata, wave
 from pathlib import Path
 import numpy as np
 from kokoro_onnx import Kokoro
@@ -19,25 +19,38 @@ SPEED = 0.9  # a little slower than an adult's, for small children
 # Words the model reads wrongly, given as sounds (IPA). Check by ear after a change: python3 voice/make.py MODEL_DIR --sample
 SOUNDS = {
     "Touch the keys to sing: sa re ga ma pa dha ni sa!": "tˈʌtʃ ðə kˈiːz tə sˈɪŋ: sˈɑː, ɹˈeː, ɡˈɑː, mˈɑː, pˈɑː, dʰˈɑː, nˈiː, sˈɑː!",
-    "The bear says grrr!": "ðə bˈeə sˈɛz ɡɹɹɹ!",
     "Eid Mubarak!": "ˈiːd mʊbˈɑːɹək!",
     "Happy Gurpurab!": "hˈapi ɡʊɾpˈʊɾəb!",
     "Happy Vaisakhi!": "hˈapi vɛːsˈɑːkʰiː!",
     "Happy Onam!": "hˈapi ˈəʊnəm!",
     "Paint with them in rangoli.": "pˈeɪnt wɪð ðˌɛm ɪn ɹəŋɡˈəʊliː.",
     "Pick a colour, then touch the rangoli.": "pˈɪk ɐ kˈʌlə, ðˈɛn tˈʌtʃ ðə ɹəŋɡˈəʊliː.",
+    "Happy Buddha Purnima!": "hˈapi bˈʊdə pˈʊɾnɪmɑː!",
+    "Happy Sankranti, Pongal and Lohri!": "hˈapi sʌŋkɹˈɑːnti, pˈɒŋɡʌl and lˈəʊɹiː!",
+    # Hindi: espeak adds a vowel after ढ़ and ह (chadhate, kahane, lohari) and shortens ऊ
+    "चलो, चढ़ते रहें।": "cˈʌloː, cˈʌɽʰteː ɾˈʌhẽː.",
+    "नमस्ते कहने के लिए छुओ।": "nəmˈʌsteː kˈʌhneː keː lˈɪeː cʰˈʊoː.",
+    "आज तुमने कौन-सा जानवर देखा?": "ˈaːɟ tˈʊmneː kˈɔːnsaː ɟˈaːnʋəɾ dˈeːkʰaː?",
+    "मकर संक्रांति, पोंगल और लोहड़ी की बधाई!": "mˈʌkəɾ səŋkɾˈaːnti, pˈõːɡəl ɔːɾ lˈoːhɽiː ki bədʰˈaːiː!",
+    "खिड़की से दूर देखो, हाथ ऊपर करके अंगड़ाई लो, और उँगलियाँ हिलाओ।": "kʰˈɪɽkiː seː dˈuːɾ dˈeːkʰoː, hˈaːtʰ ˈuːpəɾ kˈʌɾkeː ʌŋɡɽˈaːiː lˈoː, ɔːɾ ˈʊŋɡlɪjãː hɪlˈaːoː.",
 }
+# nasal vowels must be a letter and a combining tilde (ẽ as e + ◌̃), as the model knows them
+SOUNDS = {k: unicodedata.normalize("NFD", v) for k, v in SOUNDS.items()}
 def sounds(k, text, lang):
     if text in SOUNDS: return SOUNDS[text]
     p = k.tokenizer.phonemize(text.replace("।", "."), lang)
     # Hindi ड़ and ढ़ come out as "r." (a full stop inside the word, heard as a pause): use the right sound
-    return re.sub(r"r\.(?=[^\s.,!?])", "ɽ", re.sub(r"r\.h", "ɽʰ", p)) if lang == "hi" else p
-RECIPE = "kokoro-v1.0 " + " ".join(f"{k}={v[0]}" for k, v in sorted(VOICES.items())) + f" speed={SPEED} mp3-24k sounds-2"
+    # (espeak writes र as ɾ, so "r." only ever comes from ड़ or ढ़, also at the end of a word)
+    return re.sub(r"r\.", "ɽ", re.sub(r"r\.h", "ɽʰ", p)) if lang == "hi" else p
+RECIPE = "kokoro-v1.0 " + " ".join(f"{k}={v[0]}" for k, v in sorted(VOICES.items())) + f" speed={SPEED} mp3-24k sounds-3"
 
 model_dir = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 lines = json.loads(subprocess.run(["node", str(root / "voice" / "lines.mjs")], capture_output=True, text=True, check=True).stdout)
 recipe = root / "voice" / "recipe.json"  # how the files were made; kept beside this script, not sent to phones
 old = json.loads(recipe.read_text()) if recipe.exists() else {}
+every = {text for items in lines.values() for _, text in items}
+for text in SOUNDS:
+    if text not in every: sys.exit(f"SOUNDS has a line the game no longer says: {text}")
 k = None
 for lang, items in lines.items():
     folder = rec / lang; folder.mkdir(parents=True, exist_ok=True)
@@ -47,7 +60,10 @@ for lang, items in lines.items():
     for name, text in items:
         mp3 = folder / f"{name}.mp3"
         if mp3.exists(): continue
-        k = k or Kokoro(str(model_dir / "kokoro-v1.0.onnx"), str(model_dir / "voices-v1.0.bin"))
+        if not k:
+            k = Kokoro(str(model_dir / "kokoro-v1.0.onnx"), str(model_dir / "voices-v1.0.bin"))
+            for t, p in SOUNDS.items():  # a sound the model doesn't know would be dropped without a word
+                if any(c not in k.tokenizer.vocab for c in p): sys.exit(f"SOUNDS for {t} has a sign the model doesn't know")
         voice, code = VOICES[lang]
         # the Hindi full stop (।) is read as a full stop, so the voice falls at the end of the sentence
         samples, rate = k.create(sounds(k, text, code), voice=voice, speed=SPEED, lang=code, is_phonemes=True)

@@ -49,6 +49,7 @@ function unlock() {
   if (unlocked) return; unlocked = true;
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch {}
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
+  for (const lc in CLIPS) pack(lc).catch(() => {}); // the recordings are ready before Mynu's first line
 }
 addEventListener('pointerdown', unlock, {capture: true});
 addEventListener('touchend', unlock, {capture: true});
@@ -63,13 +64,14 @@ const packs = new Map();
 const pack = lc => { if (!packs.has(lc)) packs.set(lc, fetch(`voice/${lc}.bin`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { packs.delete(lc); throw e; })); return packs.get(lc); };
 const fetchClip = (lc, n) => pack(lc).then(b => { const [at, len] = CLIPS[lc][n]; return b.slice(at, at + len); });
 const decode = buf => new Promise((ok, no) => { try { const p = ac.decodeAudioData(buf, ok, no); p?.catch?.(no); } catch (e) { no(e); } });
-let src = null;
+const playing = new Set(); // every recording that is sounding now, so a new line or a hush stops them all
+const stopClips = () => { for (const s of playing) { try { s.onended = null; s.stop(); } catch {} } playing.clear(); };
 // Play the recordings of every sentence, one after another. If one can't be played, the phone's voice says the rest.
 function playClips(list, lc, codes, onend) {
   const my = ++gen; let i = 0, over = false, wait;
-  try { speechSynthesis.cancel(); } catch {}
+  stopClips(); try { speechSynthesis.cancel(); } catch {}
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume?.(); } catch {}
-  const rest = () => { if (over || my !== gen) return; over = true; clearTimeout(wait); gen--; tts(list.slice(i).join(' '), codes, onend); };
+  const rest = () => { if (over || my !== gen) return; over = true; clearTimeout(wait); tts(list.slice(i).join(' '), codes, onend); };
   const next = () => {
     if (over || my !== gen) return;
     if (i >= list.length) { over = true; talking(false); onend?.(); return; }
@@ -78,10 +80,11 @@ function playClips(list, lc, codes, onend) {
       if (over || my !== gen) return;
       if (!ac || ac.state !== 'running') throw new Error('no sound yet');
       clearTimeout(wait);
-      const s = ac.createBufferSource(), r = opts.rate < 1 ? .9 : 1; s.buffer = buf; s.playbackRate.value = r; s.connect(ac.destination);
-      let done = false; const fin = () => { if (done) return; done = true; clearTimeout(dog); if (src === s) src = null; i++; if (my === gen) setTimeout(next, i < list.length ? 160 : 0); };
-      const dog = setTimeout(fin, buf.duration / r * 1000 + 1500);
-      s.onended = fin; src = s; talking(true); s.start();
+      // played as recorded, also in slow mode: slowing a recording would make Mynu's voice deeper. Slow mode leaves longer gaps instead.
+      const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination);
+      let done = false; const fin = () => { if (done) return; done = true; clearTimeout(dog); playing.delete(s); i++; if (my === gen) setTimeout(next, i < list.length ? (opts.rate < 1 ? 400 : 160) : 0); };
+      const dog = setTimeout(fin, buf.duration * 1000 + 1500);
+      s.onended = fin; playing.add(s); talking(true); s.start();
     }).catch(rest);
   };
   next();
@@ -89,13 +92,15 @@ function playClips(list, lc, codes, onend) {
 }
 // Say something. Anything still being said stops first, so taps never pile up.
 // A recording is used only when every sentence has one, so one line is never said in two voices.
-function say(text, codes, onend) {
+// plain: always the phone's voice, for what Mynu says inside a game, so a round is heard in one voice
+function say(text, codes, onend, plain) {
   if (!opts.voice || !text) { onend?.(); return false; }
   const lc = fam(codes), list = sentences(text);
-  if (opts.clips !== false && have[lc] && list.length && list.every(x => have[lc].has(clipName(x)))) return playClips(list, lc, codes, onend);
+  if (!plain && opts.clips !== false && have[lc] && list.length && list.every(x => have[lc].has(clipName(x)))) return playClips(list, lc, codes, onend);
   return tts(text, codes, onend);
 }
 function tts(text, codes, onend, tried) {
+  stopClips();
   if (!opts.voice || !text || !('speechSynthesis' in window)) { onend?.(); return false; }
   // Some Android phones list no voices at all and still speak: then let the phone choose by language
   const v = tried?.voiceURI ? tried : voiceFor(codes);
@@ -118,7 +123,7 @@ function tts(text, codes, onend, tried) {
       const fallback = mark => {
         if (tried || !v || my !== gen) return false;
         const w = voiceFor(codes, true); if (!w || w.voiceURI === v.voiceURI) return false;
-        if (mark) failed.add(v.voiceURI); stop(); gen--; tts(text, codes, onend, w); return true;
+        if (mark) failed.add(v.voiceURI); stop(); tts(text, codes, onend, w); return true;
       };
       // a voice that never says it has finished must not leave a game waiting: carry on after a generous time
       dog = setTimeout(end, 4000 + long);
@@ -141,7 +146,7 @@ function tts(text, codes, onend, tried) {
   } catch { onend?.(); return false; }
   return true;
 }
-const hush = () => { gen++; try { speechSynthesis.cancel(); } catch {} try { src?.stop(); } catch {} src = null; talking(false); };
+const hush = () => { gen++; try { speechSynthesis.cancel(); } catch {} stopClips(); talking(false); };
 function tone(notes, type = 'sine', vol = .12) {
   if (!opts.sound) return;
   try {

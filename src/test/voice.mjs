@@ -13,8 +13,9 @@ function phone(list, clips) {
     // each language's file holds sentence i as ten bytes of the value i
     g.CLIPS = Object.fromEntries(Object.entries(clips).map(([lc, names]) => [lc, Object.fromEntries(names.map((n, i) => [n, [i * 10, 10]]))])); g.missing = new Set();
     g.fetch = async url => g.missing.has(url) ? {ok: false, status: 404} : {ok: true, arrayBuffer: async () => { const b = new Uint8Array(500); for (let i = 0; i < 500; i++) b[i] = Math.floor(i / 10); return b.buffer; }};
-    g.AudioContext = class { constructor() { this.state = g.asleep ? 'suspended' : 'running'; this.destination = {}; } resume() {} decodeAudioData(b, ok) { ok({duration: .01, id: new Uint8Array(b)[0]}); }
-      createBufferSource() { const s = {playbackRate: {value: 1}, connect() {}, start() { played.push(clips.en[s.buffer.id]); setTimeout(() => s.onended?.(), 10); }, stop() {}}; return s; } };
+    g.sounding = new Set(); g.dur = 10;
+    g.AudioContext = class { constructor() { this.state = g.asleep ? 'suspended' : 'running'; this.destination = {}; } resume() {} decodeAudioData(b, ok) { ok({duration: g.dur / 1000, id: new Uint8Array(b)[0]}); }
+      createBufferSource() { const s = {playbackRate: {value: 1}, connect() {}, start() { played.push(clips.en[s.buffer.id]); g.sounding.add(s); s.t = setTimeout(() => { g.sounding.delete(s); s.onended?.(); }, g.dur); }, stop() { clearTimeout(s.t); g.sounding.delete(s); }}; return s; } };
   }
   new Function(...Object.keys(g), code + '\nreturn window.Voice;').call(g, ...Object.values(g));
   return {V: g.window.Voice, said, played, g};
@@ -112,6 +113,18 @@ await new Promise(r => zz.V.say('Well done!', EN, r)); ok(zz.played.length === 0
 // hush stops a recording and no "done" comes after
 const hu = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Yes!'), name('Well done!')]}); let d = 0;
 hu.V.say('Yes! Well done!', EN, () => d++); await new Promise(r => setTimeout(r, 5)); hu.V.hush(); await new Promise(r => setTimeout(r, 300)); ok(d === 0 && hu.played.length <= 1, 'hush stops recordings');
+// quick taps: a new line stops the recording that is still sounding, so sounds never pile up; hush stops everything
+const tap = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Yes!'), name('Well done!'), name('Bye bye!')]}); tap.g.dur = 300;
+tap.V.say('Yes!', EN); await new Promise(r => setTimeout(r, 30)); tap.V.say('Well done!', EN); await new Promise(r => setTimeout(r, 30)); tap.V.say('Bye bye!', EN);
+await new Promise(r => setTimeout(r, 30)); ok(tap.g.sounding.size === 1, 'one recording at a time, got ' + tap.g.sounding.size);
+tap.V.tts('Something else', EN); ok(tap.g.sounding.size === 0, "the phone's voice stops a recording");
+tap.V.say('Yes! Well done!', EN); await new Promise(r => setTimeout(r, 30)); tap.V.hush(); ok(tap.g.sounding.size === 0, 'hush stops every recording');
+// inside a game the phone's voice is used even for a recorded sentence
+const pl = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Well done!')]}); await new Promise(r => pl.V.say('Well done!', EN, r, true)); ok(pl.played.length === 0 && pl.said.at(-1).text === 'Well done!', 'plain: phone voice');
+// a line replaced while its file loads, on a phone with no voice for the language, never calls back late
+const st = phone([{name: 'Rishi', lang: 'en-IN'}], {hi: [name('हाँ!')]}); const calls = [];
+st.V.say('हाँ!', HI, () => calls.push('old')); st.V.say('Hello', EN, () => calls.push('new')); await new Promise(r => setTimeout(r, 3000));
+ok(calls.join() === 'new', 'no late callback: ' + calls.join());
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

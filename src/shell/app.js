@@ -353,7 +353,7 @@ function playRound(g) {
   const ask = q => {
     const say = q.say || q.text;
     show(`<section class="screen play ${g.id}">${bar(homeBtn + dotsHtml(), `${starCount()}<button class="round" id="again" aria-label="Say it again">🔊</button>`)}
-      <div class="ask">${mynu('small')}<p class="bubble">${esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" ${q.readNow ? '' : 'hidden'}>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
+      <div class="ask">${mynu('small')}<p class="bubble">${q.html || esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" ${q.readNow ? '' : 'hidden'}>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
     inRound = true; window.__mynuQ = q; // lets the tests see the question
     const intro = placing && n === 1 ? (rechecking ? T().eng.recheckStart : T().eng.checkStart) + ' ' : g.up && n === 1 && !state.plays ? T().up.paper + ' ' : '';
     $('#again').onclick = () => speakBoth(say, q.sayEn); $('.ask .mynu').onclick = () => speakBoth(say, q.sayEn);

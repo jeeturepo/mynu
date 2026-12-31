@@ -20,9 +20,9 @@ function balanced(right, pool, must) {
   return shuffle([right, ...out]);
 }
 // the likely mistakes (the first one most of the time), then numbers near the right one on both sides
-const four = (right, slips, spread = 1) => {
-  const ok = slips.filter(v => Number.isInteger(v) && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
-  for (let t = 1; t < 12; t++) for (const v of [right + t * spread, right - t * spread]) if (!ws.includes(v)) ws.push(v);
+const four = (right, slips, spread = 1, avoid) => { // avoid: a number never to offer, like the one already on the right of =
+  const ok = slips.filter(v => Number.isInteger(v) && v !== right && v !== avoid), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
+  for (let t = 1; t < 12; t++) for (const v of [right + t * spread, right - t * spread]) if (!ws.includes(v) && v !== avoid) ws.push(v);
   return balanced(right, ws, keep ? ok[0] : undefined);
 };
 const numChoices = (right, values, unit = '') => values.map(v => ({html: zf(v) + unit, ok: v === right, label: zf(v) + unit, cls: 'txt'}));
@@ -32,7 +32,7 @@ const sayMath = (s, u, us) => { const neg = us ? u.mx.negUS : u.mx.neg;
   return String(s).replace(/\(−(\d+)\)²/g, (_, n) => ` ${fill(u.mx.allSquared, {n: neg + ' ' + n})} `).replace(/\(−(\d+)\)³/g, (_, n) => ` ${fill(u.mx.allCubed, {n: neg + ' ' + n})} `)
   .replace(/\(−(\d+)\)/g, ` ${neg} $1 `)
   // a minus sign straight after a number, a letter standing for a number or a bracket is "take away"; anywhere else it belongs to the number: "minus 5" (or "negative 5")
-  .replace(/(\S*)(\s*)−(?=\d)/g, (m, p, sp) => /[\d)²³°]$/.test(p) || /^[a-z]$/.test(p) ? m : `${p}${sp} ${neg} `)
+  .replace(/(\S*)(\s*)−(?=\d|[a-z]\b)/g, (m, p, sp) => /[\d)²³°]$/.test(p) || /^\d*[a-z]$/.test(p) ? m : `${p}${sp} ${neg} `)
   .replace(/([a-z\d])²/g, `$1 ${u.mx.squared}`).replace(/([a-z\d])³/g, `$1 ${u.mx.cubed}`).replace(/(\d)([a-z])/g, '$1 $2').replace(/\(/g, ` ${us ? u.mx.openUS : u.mx.open} `).replace(/\)/g, ` ${us ? u.mx.closeUS : u.mx.close} `)
   .replace(/=/g, ` ${u.mx.equals} `).replace(/[×÷+−]/g, m => ` ${u.sayOps[m]} `).replace(/\s+/g, ' ').trim(); };
 
@@ -72,7 +72,7 @@ function addQ(c, u, hard) {
   else if (f === 2) { const x = -Math.abs(a); s = `${zf(x)} − ${Math.abs(b)}`; right = x - Math.abs(b); slips = [x + Math.abs(b), -right, Math.abs(b) - Math.abs(x)]; }
   else { const x = -Math.abs(a); s = `${zf(x)} + ${Math.abs(b)}`; right = x + Math.abs(b); slips = [x - Math.abs(b), -right, -(Math.abs(x) + Math.abs(b))]; }
   if (b > 0 && f < 2 && (a > 0 || rnd(3))) return addQ(c, u, hard); // always a negative number in it, mostly one to add or take away
-  const aid = s.includes('(') ? u.mx.addTip : fill(f === 2 ? u.mx.moveLeft : u.mx.moveRight, {a: zf(-Math.abs(a)), b: Math.abs(b)});
+  const aid = s.includes('(') ? u.mx.addTip : fill(/ − \d/.test(s) ? u.mx.moveLeft : u.mx.moveRight, {a: zf(-Math.abs(a)), b: Math.abs(b)});
   return {text: u.mx.work, say: u.mx.work + ' ' + sayMath(s, u, us), show: eqn(s + ' = ?'), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(aid), choices: numChoices(right, four(right, slips))};
 }
 function mulQ(c, u, hard) {
@@ -97,9 +97,9 @@ function subQ(c, u, hard) {
   else if (f === 3) { ex = `${L}² + ${d}`; right = v * v + d; slips = [2 * v + d, -(v * v) + d, v + d]; }
   else { const w = nz(-5, 5), M = pick(LET.filter(x => x !== L)); ex = `${k}${L} − ${M}`; right = k * v - w; slips = [k * v + w, k * (v - w), k + v - w];
     const text = fill(u.mx.sub2, {a: L, x: zf(v), b: M, y: zf(w)});
-    return {text, say: sayMath(text, u, us) + '. ' + sayMath(ex, u, us), show: eqn(`<span class="ex">${it(ex)}</span>`), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(u.mx.subTip), choices: numChoices(right, four(right, slips, 2))}; }
+    return {text, say: sayMath(text, u, us) + ' ' + sayMath(ex, u, us), show: eqn(`<span class="ex">${it(ex)}</span>`), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(u.mx.subTip), choices: numChoices(right, four(right, slips, 2))}; }
   const text = fill(u.mx.sub, {a: L, x: zf(v)});
-  return {text, say: sayMath(text, u, us) + '. ' + sayMath(ex, u, us), show: eqn(`<span class="ex">${it(ex)}</span>`), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(u.mx.subTip), choices: numChoices(right, four(right, slips, 2))};
+  return {text, say: sayMath(text, u, us) + ' ' + sayMath(ex, u, us), show: eqn(`<span class="ex">${it(ex)}</span>`), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(u.mx.subTip), choices: numChoices(right, four(right, slips, 2))};
 }
 // words to an expression: the right one and the likely mix-ups (more than and less than, a times and a plus)
 function writeQ(c, u, hard) {
@@ -114,7 +114,7 @@ function writeQ(c, u, hard) {
     [P.moreThenTimes, `${j}(${L} + ${k})`, [`${j}${L} + ${k}`, `${L} + ${j}${k}`, `${L} + ${k} + ${j}`]],
     [P.lessThanTimes, `${j}${L} − ${k}`, [`${k} − ${j}${L}`, `${j}(${L} − ${k})`, `${j} − ${k}${L}`]]][f];
   const text = fill(u.mx.write, {p: fill(phrase, {k, j, L})});
-  return {text, cols: 2, right: fill(u.mx.exprRight, {e: right}), say: text, aid: tip(u.mx.writeTip), choices: exprChoices(right, wrongs)};
+  return {text, cols: 2, right: fill(u.mx.exprRight, {e: right}), say: text, aid: tip(c.lang.region === 'GB' ? u.mx.writeTipGB : u.mx.writeTip), choices: exprChoices(right, wrongs)};
 }
 
 /* ---------- 5. Simplifying: like terms, then brackets ---------- */
@@ -148,7 +148,7 @@ const sign = n => n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`;
 function eqQ(c, u, kind, hard) {
   const us = c.lang.region === 'US', L = pick(LET), x = hard ? nz(-9, 12) : between(2, 12), a = between(2, 9), text = fill(u.mx.find, {L});
   const out = (s, right, slips, check, aid, spread = 1) => ({text, say: text + ' ' + sayMath(s, u, us), show: eqn(`<span class="ex">${it(s)}</span>`), cols: 2, right: check, aid: tip(aid),
-    choices: numChoices(right, four(right, slips.filter(v => !strip(s).split(' = ')[1] || v !== Number(strip(s).split(' = ')[1].replace('−', '-'))), spread))});
+    choices: numChoices(right, four(right, slips, spread, Number(strip(s).split(' = ')[1].replace('−', '-'))))});
   if (kind === 1) { const f = rnd(4), b = between(1, 15);
     if (f === 0) return out(`${L} + ${b} = ${zf(x + b)}`, x, [x + 2 * b, b - x, -x], solved(u, L, x, `${zf(x)} + ${b} = ${zf(x + b)}`), fill(u.mx.tipAdd, {L, b}));
     if (f === 1) return out(`${L} − ${b} = ${zf(x - b)}`, x, [x - 2 * b, -x, b - x], solved(u, L, x, `${zf(x)} − ${b} = ${zf(x - b)}`), fill(u.mx.tipTake, {L, b}));
@@ -164,10 +164,10 @@ function eqQ(c, u, kind, hard) {
     return out(`${L} ÷ ${a} + ${t} = ${y + t}`, r, [a * (y + t), y, r + t], solved(u, L, r, `${r} ÷ ${a} + ${t} = ${y + t}`), fill(u.mx.tip2Div, {b: t, a}), a);
   }
   if (rnd(3)) { const p = between(a + 1, a + 6), q = nz(-12, 12), r = (p - a) * x + q, n = p * x + q; // pL + q = aL + r: letters on both sides
-    return out(`${p}${L} ${sign(q)} = ${a}${L} ${sign(r)}`, x, [(r + q) / (p - a), (r - q) / (p + a), (r - q) / p], fill(u.mx.solvedBoth, {L, v: zf(x), n: zf(n)}), fill(u.mx.bothTip, {t: `${a}${L}`, L}));
+    return out(`${p}${L} ${sign(q)} = ${linear(a, r, L)}`, x, [(r + q) / (p - a), (r - q) / (p + a), (r - q) / p], fill(u.mx.solvedBoth, {L, v: zf(x), n: zf(n)}), fill(u.mx.bothTip, {t: `${a}${L}`, L}));
   }
   const d = nz(-6, 6), k = between(2, 6), r = k * (x + d);
-  return out(`${k}(${linear(1, d, L)}) = ${zf(r)}`, x, [r - d, r / k, x + d, k * x + d].map(v => v === x + d ? x + 2 * d : v), solved(u, L, x, `${k} × (${zf(x)} ${sign(d)}) = ${k} × ${par(x + d)} = ${zf(r)}`), fill(u.mx.bracketTip, {k}));
+  return out(`${k}(${linear(1, d, L)}) = ${zf(r)}`, x, [r - d, r / k, x + d, k * x + d].map(v => v === x + d ? x + 2 * d : v), solved(u, L, x, `${k} × (${zf(x)} ${sign(d)}) = ${k} × ${par(x + d)} = ${zf(r)}`), fill(us ? u.mx.bracketTipUS : u.mx.bracketTip, {k}));
 }
 // I think of a number: the likely mistake is undoing the steps in the wrong order
 function thinkQ(c, u, hard) {
@@ -187,11 +187,14 @@ const KINDS = {temp: tempQ, tempHard: (c, u) => tempQ(c, u, true), add: addQ, ad
   sub: subQ, subHard: (c, u) => subQ(c, u, true), write: writeQ, writeHard: (c, u) => writeQ(c, u, true), like: likeQ, likeHard: (c, u) => likeQ(c, u, true),
   expand: expandQ, expandHard: (c, u) => expandQ(c, u, true), eq1: (c, u) => eqQ(c, u, 1), eq1Hard: (c, u) => eqQ(c, u, 1, true), eq2: (c, u) => eqQ(c, u, 2), eq2Hard: (c, u) => eqQ(c, u, 2, true),
   both: (c, u) => eqQ(c, u, 3), bothHard: (c, u) => eqQ(c, u, 3, true), think: thinkQ, thinkHard: (c, u) => thinkQ(c, u, true), seq: seqQ, seqHard: (c, u) => seqQ(c, u, true)};
-const MX = [[['temp', 1]], [['add', 3], ['temp', 1]], [['mul', 3], ['addHard', 1]], [['sub', 2], ['write', 2], ['mul', 1]], [['like', 2], ['expand', 2], ['subHard', 1], ['writeHard', 1]],
-  [['eq1', 3], ['eq1Hard', 1], ['likeHard', 1]], [['eq2', 3], ['think', 2], ['eq2Hard', 1], ['expandHard', 1]], [['both', 2], ['bothHard', 1], ['seq', 2], ['seqHard', 1], ['thinkHard', 1], ['tempHard', 1], ['mulHard', 1]]];
-let lastText = '';
+const MX = [[['temp', 1]], [['add', 3], ['temp', 1]], [['mul', 3], ['addHard', 1], ['tempHard', 1]], [['sub', 2], ['write', 2], ['mul', 1]], [['like', 2], ['expand', 2], ['subHard', 1], ['writeHard', 1]],
+  [['eq1', 3], ['eq1Hard', 1], ['likeHard', 1], ['think', 1]], [['eq2', 3], ['think', 2], ['eq2Hard', 1], ['expandHard', 1]], [['both', 2], ['bothHard', 1], ['seq', 2], ['seqHard', 1], ['thinkHard', 1], ['tempHard', 1], ['mulHard', 1]]];
+let lastText = '', lastKinds = [];
+// the letters in the question bubble in italics too (only the letters that stand for numbers)
+const itText = t => t.replace(/[&<>]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[ch]).replace(/\b([xynpm])(?=\b|th\b|वाँ)/g, '<i>$1</i>');
 GAMES.push({id: 'mystery', icon: '🔎', age: [10, 13], levels: 8, start: a => 1 + [10.5, 11, 11.5, 12, 13].filter(x => a >= x).length, up: true,
-  make(l, c, tries = 0) { const q = sayRight(KINDS[weighted(MX[l - 1])](c, c.t.up), c.t.up, c.lang.region === 'US');
+  make(l, c, tries = 0) { let k = weighted(MX[l - 1]); for (let t = 0; t < 6 && MX[l - 1].length > 1 && lastKinds.length >= 2 && lastKinds.every(x => x === k); t++) k = weighted(MX[l - 1]); // not the same kind three times running
+    const q = sayRight(KINDS[k](c, c.t.up), c.t.up, c.lang.region === 'US');
     if (q.choices.length !== 4 || new Set(q.choices.map(x => x.label)).size !== 4 || (tries < 4 && !q.show && q.text === lastText)) return this.make(l, c, tries + 1); // not the same question twice in a row
-    lastText = q.text; return q; }});
+    lastText = q.text; lastKinds = [k, ...lastKinds].slice(0, 2); q.html = itText(q.text); return q; }});
 }

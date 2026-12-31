@@ -31,7 +31,7 @@ const kid = () => db.kids.find(k => k.id === db.now);
 const newKid = () => Garden.upgrade(Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
   games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}}));
 const ks = () => kid()?.set || kidDefaults(4);
-const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1});
+const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}});
 applySettings();
 
 /* ---------- words ---------- */
@@ -791,12 +791,44 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
 const unlockLog = (c, pp) => { const list = (c.unlocks || []).filter(u => new Date(u.at).toDateString() === new Date().toDateString());
   return list.length ? `<p class="fine">🔓 ${esc(fill(pp.unlockLog, {list: list.map(u => `${u.what === 'end' ? pp.endBreak : fill(pp.minPlus, {n: u.what.slice(1)})} (${clockTime(u.at)})`).join(', ')}))}</p>` : ''; };
+// Voices: the best one on this phone is picked by itself; a grown-up can choose another and hear it first.
+// A tip says how to get a more natural voice, because the voice a phone starts with often sounds robotic.
+const isAndroid = /Android/i.test(navigator.userAgent);
+// older iPhones have no names for places, so the few that matter here are written out
+const PLACES = {en: {IN: 'India', GB: 'United Kingdom', US: 'United States'}, hi: {IN: 'भारत', GB: 'यूनाइटेड किंगडम', US: 'अमेरिका'}};
+const placeName = (l, lc = kid()?.lang || 'en') => { const r = (norm2(l).split('-')[1] || '').toUpperCase(); if (!r) return ''; try { return new Intl.DisplayNames([lc], {type: 'region'}).of(r); } catch { return PLACES[lc]?.[r] || r; } };
+const norm2 = l => (l || '').replace('_', '-');
+// the accent shows on every voice, so a grown-up can tell an Indian voice from an American one
+const voiceName = (v, pp) => { const where = placeName(v.lang); return `${v.q >= 3 ? '✨ ' : ''}${v.name}${where && !v.name.includes(where) ? ' · ' + where : ''}${v.local ? '' : ' · ' + pp.voiceOnline}`; };
+function voicePanel(pp) {
+  Voice.renew();
+  const rows = LANG_ORDER.map(code => {
+    const L = LL(code), list = Voice.list(L.voice), best = Voice.best(L.voice), cur = (db.set.voices || {})[code], here = list.some(v => v.uri === cur);
+    if (!list.length && !best) return `<div class="vrow"><p><b>${esc(L.name)}</b></p><p class="fine">${esc(fill(pp.noVoice, {lang: L.name}))}</p></div>`;
+    // the joke voices and old robotic ones are left out, and so are voices that need the internet when one works offline
+    const offline = list.some(v => v.fits && v.local), shown = list.filter(v => v.uri === cur || (v.fits && v.q > 0 && (v.local || !offline)));
+    const opts = [`<option value="">${esc(fill(pp.voiceAuto, {name: best ? voiceName(best, pp) : '…'}))}</option>`, ...shown.map(v => `<option value="${esc(v.uri)}"${v.uri === cur ? ' selected' : ''}>${esc(voiceName(v, pp))}</option>`)].join('');
+    return `<div class="vrow"><label for="v-${code}"><b>${esc(L.name)}</b></label><div class="row"><select id="v-${code}" data-voice="${code}">${opts}</select><button type="button" class="pill" data-test="${code}" aria-label="${esc(pp.test + ': ' + L.name)}">▶</button></div>${cur && !here ? `<p class="fine">${esc(pp.voiceGone)}</p>` : ''}${cur && here && Voice.failed(cur) ? `<p class="fine">${esc(fill(pp.voiceFailed, {name: best ? best.name : '…'}))}</p>` : ''}${code === 'en' && region() !== 'US' ? `<p class="fine">${esc(pp.accentTip)}</p>` : ''}</div>`;
+  });
+  // a better voice can be downloaded when the best one here is a plain one, or there is none.
+  // Android names its voices plainly, so there an offline voice for each language is good enough.
+  const accent = code => LL(code).voice[0].toLowerCase(), plain = LANG_ORDER.some(code => { const b = Voice.best(LL(code).voice); return !b || (b.q < 3 && !(isAndroid && b.local && norm2(b.lang).toLowerCase().startsWith(accent(code)))); });
+  // the phone's own settings screens are usually in English, so the place is named in English there
+  const place = PLACES.en[LL('en').voice[0].split('-')[1]] || 'India', tip = fill(isIOS ? pp.betterIOS : isAndroid ? pp.betterAndroid : pp.betterOther, {place});
+  const sparkle = LANG_ORDER.some(code => Voice.list(LL(code).voice).some(v => v.q >= 3));
+  return rows.join('') + `<p class="fine">${esc(db.set.voice ? pp.voiceTry + (sparkle ? ' ' + pp.voiceSparkle : '') : pp.voiceOff)}</p><p class="fine">${esc(pp.voiceSame)}</p>${plain ? `<p class="bubble soft">💡 ${esc(pp.betterVoice)} ${esc(tip)}</p>` : `<details><summary>${esc(pp.betterVoice)}</summary><p class="fine">${esc(tip)}</p></details>`}`;
+}
+function wireVoices(pp) {
+  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
+  $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
+}
 function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
-  const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
+
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
     <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
@@ -819,7 +851,7 @@ function parent(first) {
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
-      ${LANG_ORDER.map(voiceRow).join('')}<p class="fine">${esc(pp.heard)}</p></div>
+      <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
@@ -836,8 +868,8 @@ function parent(first) {
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });
   $$('[data-kidflag]').forEach(c => c.onchange = () => { s[c.dataset.kidflag] = c.checked; s.auto = false; save(); applySettings(); });
-  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); });
-  $$('[data-test]').forEach(b => b.onclick = () => Voice.say(LANGS[b.dataset.test].t.helloNoName, LANGS[b.dataset.test].voice));
+  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); if (c.dataset.allflag === 'voice') { $('#voices').innerHTML = voicePanel(pp); wireVoices(pp); } });
+  wireVoices(pp); Voice.onVoices(() => { const box = $('#voices'); if (box && !box.contains(document.activeElement)) { box.innerHTML = voicePanel(pp); wireVoices(pp); } });
   $('#reset')?.addEventListener('click', () => { k.today = {d: today(), ms: 0}; k.sit = {done: 0, at: 0, start: 0}; save(); again(); });
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });
   $('#end')?.addEventListener('click', () => { kid().sit.done = ks().rounds; kid().sit.at = Date.now(); save(); rest(); });

@@ -36,6 +36,24 @@ ok(and.V.voiceFor(HI).voiceURI === 'hi-in-x-hia-local', 'Android: hi_IN written 
 and.V.set({pick: {en: 'en-in-x-ene-network'}}); and.g.offline = true;
 let ended = 0; await new Promise(r => and.V.say('Hello', EN, () => { ended++; r(); }));
 ok(and.said.length === 2 && and.said[1].voice.voiceURI === 'en-in-x-ena-local' && ended === 1, 'offline: a picked online voice says it again with the offline voice, once');
+// the same voice for the whole visit: a voice downloaded meanwhile is used next time
+const k = phone([{name: 'Rishi', lang: 'en-IN'}]); ok(k.V.voiceFor(EN).name === 'Rishi', 'kept: first voice');
+k.g.voices.push({name: 'Isha (Enhanced)', lang: 'en-IN', voiceURI: 'enh', localService: true});
+ok(k.V.voiceFor(EN).name === 'Rishi', 'kept: no change in the middle of play'); ok(k.V.best(EN).name === 'Isha (Enhanced)', 'grown-ups see the new best voice');
+// for India, a natural British voice counts as the same accent and beats a plain Indian one; an American one does not
+const gb = phone([{name: 'Rishi', lang: 'en-IN'}, {name: 'Serena (Premium)', lang: 'en-GB', voiceURI: 'com.apple.voice.premium.en-GB.Serena'}, {name: 'Ava (Premium)', lang: 'en-US', voiceURI: 'com.apple.voice.premium.en-US.Ava'}]);
+ok(gb.V.voiceFor(EN).name === 'Serena (Premium)', 'India: British Premium before plain Indian');
+const us = phone([{name: 'Rishi', lang: 'en-IN'}, {name: 'Ava (Premium)', lang: 'en-US', voiceURI: 'com.apple.voice.premium.en-US.Ava'}]);
+ok(us.V.voiceFor(EN).name === 'Rishi', 'India: plain Indian before American Premium');
+// a joke voice is never chosen by itself
+const joke = phone([{name: 'Bubbles', lang: 'en-US'}, {name: 'Fred', lang: 'en-US'}, {name: 'Samantha', lang: 'en-US'}]);
+ok(joke.V.voiceFor(['en-US', 'en']).name === 'Samantha', 'joke voices skipped');
+// a picked online voice that failed offline is skipped until the phone is online again
+await new Promise(r => and.V.say('Again', EN, r));
+ok(and.said.length === 3 && and.said[2].voice.voiceURI === 'en-in-x-ena-local', 'offline: no second try of the failed voice');
+// a voice that never says it finished still lets the game carry on
+const mute = phone([{name: 'Rishi', lang: 'en-IN'}]); mute.g.speechSynthesis.speak = u => mute.said.push(u);
+const t0 = Date.now(); await new Promise(r => mute.V.say('Hi', EN, r)); ok(Date.now() - t0 < 5000, 'watchdog: carries on');
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

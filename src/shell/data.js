@@ -17,8 +17,8 @@ function balanced(right, pool, must) {
   for (const v of ws) if (out.length < 3 && !out.includes(v)) out.push(v);
   return shuffle([right, ...out]);
 }
-const four = (right, slips, step = 1) => { const ok = slips.filter(v => Number.isInteger(v) && v >= 0 && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
-  for (let t = 1; t < 12; t++) for (const v of [right + t * step, right - t * step]) if (v >= 0 && !ws.includes(v)) ws.push(v); return balanced(right, ws, keep ? ok[0] : undefined); };
+const four = (right, slips, step = 1) => { const ok = slips.filter(v => Number.isInteger(v) && v > 0 && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
+  for (let t = 1; t < 12; t++) for (const v of [right + t * step, right - t * step]) if (v > 0 && !ws.includes(v)) ws.push(v); return balanced(right, ws, keep ? ok[0] : undefined); };
 const choices = (right, values, unit = '') => values.map(v => ({html: num(v) + unit, ok: v === right, label: num(v) + unit, cls: 'txt'}));
 const strChoices = (right, list) => shuffle([right, ...shuffle([...new Set(list)].filter(x => x !== right)).slice(0, 3)]).map(x => ({html: x, ok: x === right, label: x, cls: 'txt'}));
 const listShow = xs => `<div class="eqn">${xs.map(num).join(', ')}</div>`;

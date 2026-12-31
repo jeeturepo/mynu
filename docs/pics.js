@@ -45,7 +45,7 @@ window.STICKERS = {
 window.SCENES = [
   {id: 'garden', sky: '#bfe8ff', ground: '#3aa66a'}, {id: 'beach', sky: '#aee6f5', ground: '#f2d49b'},
   {id: 'hills', sky: '#cfe3ff', ground: '#5b9e5a'}, {id: 'desert', sky: '#ffe2b3', ground: '#e3b46b'},
-  {id: 'mustard', sky: '#d8efff', ground: '#e6c229'}, {id: 'monsoon', sky: '#a9b6c2', ground: '#2f7d4a'},
+  {id: 'mustard', sky: '#d8efff', ground: '#e6c229'}, {id: 'monsoon', sky: '#a9b6c2', ground: '#2f7d4a'}, {id: 'jungle', sky: '#cdebc9', ground: '#1f6b35'},
   {id: 'snow', sky: '#dcecff', ground: '#f4f8ff'}, {id: 'night', sky: '#27305e', ground: '#2d5244'},
 ];
 

@@ -8,15 +8,18 @@ window.Shop = (() => {
     // Mynu: one thing to wear at a time (drawn in app.js)
     {id: 'party', shelf: 'mynu', price: 8, em: '🥳'}, {id: 'cap', shelf: 'mynu', price: 10, em: '🧢'}, {id: 'bow', shelf: 'mynu', price: 10, em: '🎀'},
     {id: 'scarf', shelf: 'mynu', price: 12, em: '🧣'}, {id: 'glasses', shelf: 'mynu', price: 15, em: '👓'}, {id: 'chhata', shelf: 'mynu', price: 18, em: '☂️'},
-    {id: 'bat', shelf: 'mynu', price: 20, em: '🏏'}, {id: 'garland', shelf: 'mynu', price: 22, em: '🌼'}, {id: 'crown', shelf: 'mynu', price: 30, em: '👑'},
+    {id: 'bat', shelf: 'mynu', price: 20, em: '🏏'}, {id: 'garland', shelf: 'mynu', price: 22, em: '🌼'}, {id: 'headphones', shelf: 'mynu', price: 25, em: '🎧'}, {id: 'crown', shelf: 'mynu', price: 30, em: '👑'},
+    // Golden gifts: given by Mynu at stars earned ever, never sold, so earning keeps meaning something
+    {id: 'feather', shelf: 'mynu', price: 0, gift: 100}, {id: 'goldflower', shelf: 'mynu', price: 0, gift: 300}, {id: 'goldwings', shelf: 'mynu', price: 0, gift: 600},
     // Places: sky and ground for every screen
     {id: 'beach', shelf: 'places', price: 15}, {id: 'hills', shelf: 'places', price: 20}, {id: 'desert', shelf: 'places', price: 20},
-    {id: 'mustard', shelf: 'places', price: 20}, {id: 'monsoon', shelf: 'places', price: 25}, {id: 'snow', shelf: 'places', price: 30}, {id: 'night', shelf: 'places', price: 30},
+    {id: 'mustard', shelf: 'places', price: 20}, {id: 'monsoon', shelf: 'places', price: 25}, {id: 'jungle', shelf: 'places', price: 25}, {id: 'snow', shelf: 'places', price: 30}, {id: 'night', shelf: 'places', price: 30},
     // Garden: things that stand in the garden (older emoji only, so older phones can draw them)
     {id: 'sunflower', shelf: 'garden', price: 6, em: '🌻'}, {id: 'mushroom', shelf: 'garden', price: 6, em: '🍄'}, {id: 'palm', shelf: 'garden', price: 10, em: '🌴'},
     {id: 'tree', shelf: 'garden', price: 12, em: '🌳'}, {id: 'lantern', shelf: 'garden', price: 12, em: '🏮'}, {id: 'tent', shelf: 'garden', price: 15, em: '⛺'},
     {id: 'fountain', shelf: 'garden', price: 20, em: '⛲'}, {id: 'carousel', shelf: 'garden', price: 25, em: '🎠'}, {id: 'rainbow', shelf: 'garden', price: 30, em: '🌈'},
-    {id: 'wheel', shelf: 'garden', price: 40, em: '🎡'},
+    {id: 'wheel', shelf: 'garden', price: 40, em: '🎡'}, {id: 'paddy', shelf: 'garden', price: 8, em: '🌾'}, {id: 'diya', shelf: 'garden', price: 12, em: '🪔'},
+    {id: 'kite', shelf: 'garden', price: 14, em: '🪁'}, {id: 'mela', shelf: 'garden', price: 35, em: '🎪'},
     // Colours: three more rangoli colours in each pack; Mynu says each new colour's name
     {id: 'soft', shelf: 'colours', price: 10, cols: {sky: '#7fd3ff', mint: '#9be7c4', peach: '#ffc8a2'}},
     {id: 'festival', shelf: 'colours', price: 12, cols: {rani: '#e0218a', turquoise: '#1fb5ad', lime: '#a4d82b'}},
@@ -47,9 +50,15 @@ window.Shop = (() => {
     return k;
   }
   // true when bought: the stars are spent and the thing is theirs
+  // Golden gifts reached by stars earned ever: given now, returned so Mynu can say so
+  function gifts(k) {
+    const got = ITEMS.filter(i => i.gift && (k.stars || 0) >= i.gift && !k.owned.includes(i.id));
+    for (const i of got) k.owned.push(i.id);
+    return got;
+  }
   function buy(k, id) {
     const it = item(id);
-    if (!it || owns(k, id) || wallet(k) < it.price) return false;
+    if (!it || it.gift || owns(k, id) || wallet(k) < it.price) return false;
     if (it.seed) { k.spent += it.price; k.sown = (k.sown || 0) + it.price; return true; } // a seed is planted, not kept: the garden plants it
     k.spent += it.price; k.owned.push(id); k.paid[id] = it.price;
     return true;
@@ -65,5 +74,5 @@ window.Shop = (() => {
   }
   // Rangoli colours from the packs a child owns, as [name, colour]
   const colours = k => ITEMS.filter(i => i.cols && owns(k, i.id)).flatMap(i => Object.entries(i.cols));
-  return {ITEMS, SHELVES, item, wallet, owns, upgrade, buy, giveBack, colours};
+  return {ITEMS, SHELVES, item, wallet, owns, upgrade, buy, giveBack, colours, gifts};
 })();

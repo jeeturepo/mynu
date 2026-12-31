@@ -25,7 +25,10 @@ if (android) {
   let voices = [], speaking = false, current = null;
   const changed = new Set();
   // Only voices that work on the phone itself, so nothing said (such as a child's name) goes to an online voice service
-  const loaded = TextToSpeech.getSupportedVoices().then(r => { voices = (r.voices || []).filter(v => v.localService); changed.forEach(f => { try { f(); } catch {} }); }, () => {});
+  // The phone's speech engine can take a moment to start and list nothing at first, so ask again a few times.
+  const ask = () => TextToSpeech.getSupportedVoices().then(r => { voices = (r.voices || []).filter(v => v.localService); if (voices.length) changed.forEach(f => { try { f(); } catch {} }); }, () => {});
+  let loaded = ask();
+  (async () => { for (let i = 0; i < 8 && !voices.length; i++) { await new Promise(r => setTimeout(r, 1500)); loaded = ask(); await loaded; } })();
   const norm = l => String(l || '').replace('_', '-').toLowerCase();
   const voiceFor = lang => { const c = norm(lang), short = c.split('-')[0]; return voices.find(v => norm(v.lang) === c) || voices.find(v => norm(v.lang).split('-')[0] === short) || null; };
   const finish = (u, kind) => {
@@ -43,7 +46,7 @@ if (android) {
       if (current) finish(current, 'onend');
       if (!String(u.text).trim() || u.volume === 0) { setTimeout(() => finish(u, 'onend')); return; }
       current = u; speaking = true;
-      loaded.then(() => {
+      (voices.length ? Promise.resolve() : loaded.then(() => voices.length || ask())).then(() => {
         if (current !== u) return;
         // a phone voice for the language, or nothing at all (the grown-ups area shows how to add one)
         const v = (u.voice && voices.includes(u.voice)) ? u.voice : voiceFor(u.lang);

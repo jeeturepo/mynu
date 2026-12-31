@@ -54,6 +54,8 @@ function check() {
     await pg.setViewport({width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
     pg.on('console', m => m.text().startsWith('NO LOCK') && console.log(view, m.text()));
     pg.on('pageerror', e => note('page error', view, [{kind: 'script error', where: e.message.slice(0, 80), text: '', extra: ''}]));
+    // anything the page's security policy (index.html) blocks shows as a problem too
+    pg.on('console', m => /Content Security Policy/i.test(m.text()) && note('blocked by the security policy', view, [{kind: 'security policy', where: m.text().slice(0, 120), text: '', extra: ''}]));
     let seed = null;
     await pg.evaluateOnNewDocument(() => { const s = window.name; if (s.startsWith('seed:')) { localStorage.clear(); localStorage.setItem('mynu.v1', s.slice(5)); } });
     const load = async (lang, age, extra = {}) => {

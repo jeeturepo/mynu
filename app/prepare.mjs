@@ -30,6 +30,10 @@ const swap = (from, to) => { if (!html.includes(from)) throw new Error('index.ht
 swap('<script src="config.js"></script>', '<script src="config.js"></script>\n<script src="native.js"></script>');
 swap('<script src="app.js"></script>', '<!-- app.js starts from native.js once the saved garden is back -->');
 swap('<link rel="manifest" href="manifest.webmanifest">\n', '');
+// The website's security policy is for a page on the web. In the app, Capacitor adds its own bridge script to the page,
+// which that policy would block, and the app loads only the files inside it, so the policy is taken out here.
+const csp = /<meta http-equiv="Content-Security-Policy"[^>]*>\n/;
+if (!csp.test(html)) throw new Error('index.html has no security policy to take out'); html = html.replace(csp, '');
 writeFileSync(index, html);
 for (const f of ['privacy.html', 'support.html']) if (!existsSync(path.join(www, f))) throw new Error(f + ' is missing from src/shell');
 console.log(`Prepared ${www}${test ? ' with test stand-ins' : ''}`);

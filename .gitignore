@@ -1,3 +1,11 @@
 __pycache__/
 .DS_Store
 node_modules/
+# Signing keys and secrets never go in this public repository
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pem
+.env

@@ -32,7 +32,7 @@ window.Move = (() => {
       for (const key of Object.keys(OFFER)) if (OFFER[key].includes(set[key])) sets[key] = set[key];
       for (const key of ['scores', 'slow', 'breaks', 'meal', 'autoNext', 'auto', 'fest']) if (typeof set[key] === 'boolean') sets[key] = set[key];
       ids.add(k.id);
-      kids.push({id: k.id, name: str(k.name, 30), age, lang: langs.includes(k.lang) ? k.lang : langs[0], av: str(k.av, 8) || '🐯',
+      kids.push({id: k.id, name: str(k.name, 30), ...(str(k.say, 24).trim() && {say: str(k.say, 24).trim()}), age, lang: langs.includes(k.lang) ? k.lang : langs[0], av: str(k.av, 8) || '🐯',
         stars: int(k.stars, 0, 1e7) ?? 0, flowers: int(k.flowers, 0, 1e7) ?? 0,
         stickers: (Array.isArray(k.stickers) ? k.stickers : []).filter(x => typeof x === 'string' && x.length <= 16).slice(0, 500),
         outfit: str(k.outfit, 24) || 'none', scene: str(k.scene, 24) || 'garden', games: g, set: sets,

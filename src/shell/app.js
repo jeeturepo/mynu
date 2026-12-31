@@ -47,10 +47,18 @@ const ctx = () => { window.NUM_LOCALE = lang().numLocale; window.FOOD = lang().f
 const up10 = () => kid()?.age >= 10, praiseFor = () => (up10() && T().praiseUp) || T().praise, againFor = () => (up10() && T().againUp) || T().again;
 // a line for children from 10 where there is one (up10 in lang/xx-up.js), otherwise the usual line
 const T10 = key => (up10() && T().up10?.[key]) || T()[key];
-const speak = (text, then) => Voice.say(text, lang().voice, then);
-const speakEn = (text, then) => Voice.say(text, LL('en').voice, then);
+const DEVA = /[\u0900-\u097F]/;
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function sayNames(text, codes) {
+  const hindi = /^hi/.test(codes?.[0] || '');
+  for (const k of db.kids) { const say = (k.say || '').trim(); if (!k.name || !say || say === k.name || (DEVA.test(say) && !hindi)) continue;
+    text = text.replace(new RegExp(`(^|[^\\p{L}\\p{M}])${reEsc(k.name)}(?=$|[^\\p{L}\\p{M}])`, 'gu'), (m, a) => a + say); }
+  return text;
+}
+const speak = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then);
+const speakEn = (text, then) => Voice.say(sayNames(text, LL('en').voice), LL('en').voice, then);
 // inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
-const speakIn = (text, then) => Voice.say(text, lang().voice, then, true);
+const speakIn = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then, true);
 // an instruction in the child's language, then the English to read or hear
 const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) : speak(text, then); // say() calls back even when it can't speak
 
@@ -939,6 +947,8 @@ function editKid(k, isNew) {
   const pp = P(), ages = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   show(`<form class="screen grown">${bar(`<button type="button" class="round" id="out">←</button>`)}<h1>${esc(isNew ? pp.addKid : k.name || pp.kids)}</h1><div class="panel">
     <label for="nm">${esc(pp.name)}</label><input id="nm" maxlength="16" autocomplete="off" value="${esc(k.name)}">
+    <label for="say">${esc(pp.sayAs)}</label><div class="row"><input id="say" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(pp.sayAsEg)}" value="${esc(k.say || '')}"><button type="button" class="pill" id="saytry">${esc(pp.sayTry)}</button></div>
+    <p class="fine sayhelp" id="sayhelp">${esc(pp.sayAsHelp)}</p>
     <p>${esc(pp.age)}</p><div class="row wrap" id="age">${ages.map(a => `<button type="button" class="pill${a === k.age ? ' on' : ''}" data-a="${a}">${a}</button>`).join('')}</div>
     <p class="bubble soft" id="u2" ${k.age < 2 ? '' : 'hidden'}>${esc(pp.under2)}</p>
     <p>${esc(pp.lang)}</p><div class="row wrap" id="lg">${LANG_ORDER.map(c => `<button type="button" class="pill${c === k.lang ? ' on' : ''}" data-l="${c}">${esc(LANGS[c].name)}</button>`).join('')}</div>
@@ -947,9 +957,16 @@ function editKid(k, isNew) {
   const group = (id, attr, set) => $$(`#${id} button`).forEach(b => b.onclick = () => { $$(`#${id} button`).forEach(x => x.classList.remove('on')); b.classList.add('on'); set(b.dataset[attr]); });
   let age = k.age, lg = k.lang, av = k.av;
   group('age', 'a', v => { age = +v; $('#u2').hidden = age >= 2; }); group('lg', 'l', v => lg = v); group('av', 'v', v => av = v);
+  // Hindi letters with an English voice would not be said: say so in place of the help, so it never fails quietly
+  const sayCheck = () => { const bad = DEVA.test($('#say').value) && !/^hi/.test(LL(lg).voice[0]); $('#sayhelp').textContent = bad ? pp.sayAsDeva : pp.sayAsHelp; $('#sayhelp').classList.toggle('warn', bad); };
+  $('#say').oninput = sayCheck; $$('#lg button').forEach(b => b.addEventListener('click', sayCheck)); sayCheck();
+  // hear the greeting with the name as Mynu will say it, in the language picked above
+  $('#saytry').onclick = () => { const nm = $('#nm').value.trim(), say = $('#say').value.trim(), codes = LL(lg).voice;
+    const use = say && !(DEVA.test(say) && !/^hi/.test(codes[0])) ? say : nm;
+    Voice.say(use ? fill(LL(lg).t.hello, {name: use}) : LL(lg).t.helloNoName, codes, null, true); };
   $('#out').onclick = () => parent(!db.kids.length);
   $('form').onsubmit = e => {
-    e.preventDefault(); k.name = $('#nm').value.trim(); k.lang = lg; k.av = av;
+    e.preventDefault(); k.name = $('#nm').value.trim(); k.lang = lg; k.av = av; const say = $('#say').value.trim(); if (say) k.say = say; else delete k.say;
     if (age !== k.age || isNew) { k.age = age; if (k.set.auto) k.set = kidDefaults(age); } // limits follow the age until a grown-up changes them
     if (isNew) { db.kids.push(k); db.now = k.id; }
     flushSave(); applySettings(); parent(false);

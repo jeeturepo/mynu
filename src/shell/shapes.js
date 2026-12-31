@@ -17,11 +17,18 @@ function balanced(right, pool, must) {
   for (const v of ws) if (out.length < 3 && !out.includes(v)) out.push(v);
   return shuffle([right, ...out]);
 }
-const four = (right, slips, spread) => { // the likely slips first (not ones so far off that nobody would pick them), then neighbours as tidy as the answer
-  if (!Number.isInteger(round2(right)) && spread < 1 && !Number.isInteger(round2(right) * 2)) spread = 0.25; else if (!Number.isInteger(round2(right)) && spread < 1) spread = 0.5; else if (Number.isInteger(round2(right))) spread = Math.max(1, Math.round(spread));
-  const ok = slips.map(round2).filter(v => v > 0 && v !== right && v <= right * 12 && v >= right / 12), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
-  for (let t = 1; t < 12; t++) for (const v of [round2(right + t * spread), round2(right - t * spread)]) if (v > 0 && !ws.includes(v)) ws.push(v);
-  return balanced(round2(right), ws, keep ? ok[0] : undefined);
+// neighbours step by a tidy amount for this answer: 1, 2, 5, 10, 20, 25, 50 … for whole numbers, never finer than the answer's own
+// last place (80 → 70, 90; 1,000 → 750, 1,250); 0.5, 0.25 or 0.1 steps for decimals. Slips that would need rounding, or are far off, are dropped.
+const NICE = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000];
+const places = v => { for (let d = 0; d < 3; d++) if (Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-9) return d; return 3; };
+const four = (right, slips, spread) => {
+  right = round2(right); const d = places(right);
+  let step;
+  if (!d) { let tz = 1; while (right % (tz * 10) === 0 && tz < 1000) tz *= 10; const want = Math.max(spread, tz >= 100 ? tz / 4 : tz); step = NICE.find(x => x >= want) || 5000; }
+  else { const unit = Number.isInteger(right * 4) ? (Number.isInteger(right * 2) ? 0.5 : 0.25) : d === 1 ? 0.1 : 0.01, want = Math.min(spread, right / 3); step = unit * ([1, 2, 5, 10, 20, 50, 100].find(k => unit * k >= want) || 100); }
+  const ok = slips.filter(v => v > 0 && Math.abs(v - round2(v)) < 1e-9 && places(v) <= Math.max(d, 2) && (d || Number.isInteger(v)) && v !== right && v <= right * 12 && v >= right / 12), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
+  for (let t = 1; t < 12; t++) for (const v of [round2(right + t * step), round2(right - t * step)]) if (v > 0 && !ws.includes(v)) ws.push(v);
+  return balanced(right, ws, keep ? ok[0] : undefined);
 };
 const choices = (right, values, unit) => values.map(v => ({html: num(v) + unit.replace(' ', '\u00a0'), ok: v === round2(right), label: num(v) + unit, cls: 'txt'})); // the unit stays with its number
 const words = (right, list) => shuffle(list).map(x => ({html: x, ok: x === right, label: x, cls: 'txt'}));
@@ -41,8 +48,8 @@ function pointFig(angles, labels) { // rays from a point, the angles between the
   return svg(220, 160, out);
 }
 function triFig(A, B, labels) { // a triangle with base angles A and B, drawn to scale
-  const w = 200, ta = Math.tan(rad(A)), tb = Math.tan(rad(B)), px = w * tb / (ta + tb), py = Math.min(px * ta, 150), sc = py > 120 ? 120 / py : 1;
-  const ax = 20, ay = 140, bx = 20 + w, cx = 20 + px, cy = 140 - py * sc;
+  const ta = Math.tan(rad(A)), tb = Math.tan(rad(B)), k = Math.min(1, 120 / (200 * ta * tb / (ta + tb))), w = 200 * k, px = w * tb / (ta + tb), py = px * ta; // the same scale across and up, so the angles look right
+  const ax = 20 + (200 - w) / 2, ay = 140, bx = ax + w, cx = ax + px, cy = 140 - py;
   const at = (x, y, ang, half) => { const d = Math.min(70, 16 / Math.sin(rad(half)) + 10); return [x + d * Math.cos(rad(ang)), y - d * Math.sin(rad(ang)) + 5]; }; // a label inside its corner, further in when the corner is narrow
   const [l1x, l1y] = at(ax, ay, A / 2, A / 2), [l2x, l2y] = at(bx, ay, 180 - B / 2, B / 2), C = 180 - A - B, dn = 270 + (A - B) / 2, [l3x, l3y] = at(cx, cy, dn, C / 2);
   return svg(240, 160, `<polygon points="${ax},${ay} ${bx},${ay} ${cx},${cy}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/>` + T(l1x, l1y, labels[0], 14) + T(l2x, l2y, labels[1], 14) + T(l3x, l3y, labels[2], 14));
@@ -88,7 +95,7 @@ function angleQ(c, u, hard) {
   }
   if (k === 3) { // round a point
     const a = between(60, 140), b = between(60, 140), x = 360 - a - b;
-    return {text: fill(c.lang.region === 'US' ? sh.pointQUS : sh.pointQ, {a, b}), show: pointFig([a, b, x], [`${a}°`, `${b}°`, 'x']), cols: 2, right: fill(sh.angleRight, {x, why: fill(sh.pointWhy, {a, b, x})}), aid: tip(sh.pointTip), choices: choices(x, four(x, [180 - a - b, a + b, 360 - a], 5), '°')};
+    return {text: fill(c.lang.region === 'US' ? sh.pointQUS : sh.pointQ, {a, b}), show: pointFig([a, b, x], [`${a}°`, `${b}°`, 'x']), cols: 2, right: fill(sh.angleRight, {x, why: fill(sh.pointWhy, {a, b, x})}), aid: tip(c.lang.region === 'US' ? sh.pointTipUS : sh.pointTip), choices: choices(x, four(x, [180 - a - b, a + b, 360 - a], 5), '°')};
   }
   // an isosceles triangle: the two base angles are equal
   const top = between(20, 140) & ~1, x = (180 - top) / 2; // even, so each base angle is whole
@@ -99,15 +106,15 @@ function angleQ(c, u, hard) {
 const UNITS = ['cm', 'm'];
 function perimQ(c, u, hard) {
   const sh = u.sh, unit = pick(UNITS), l = between(4, hard ? 30 : 15), w = between(2, l - 1), k = rnd(hard ? 3 : 2);
-  if (k === 0) { const p = 2 * (l + w); return {text: fill(sh.perimQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.perimRight, {p, u: unit, l, w}), aid: tip(sh.perimTip), choices: choices(p, four(p, [l + w, l * w, 2 * l + w], 2), ' ' + unit)}; }
-  if (k === 1) { const s = between(3, 25), p = 4 * s; return {text: fill(sh.squareQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqRight, {p, s, u: unit}), aid: tip(sh.perimTip), choices: choices(p, four(p, [s * s, 2 * s, 3 * s], 4), ' ' + unit)}; }
+  if (k === 0) { const p = 2 * (l + w); return {text: fill(sh.perimQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.perimRight, {p, u: unit, l, w}), aid: tip(c.lang.region === 'US' ? sh.perimTipUS : sh.perimTip), choices: choices(p, four(p, [l + w, l * w, 2 * l + w], 2), ' ' + unit)}; }
+  if (k === 1) { const s = between(3, 25), p = 4 * s; return {text: fill(sh.squareQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqRight, {p, s, u: unit}), aid: tip(c.lang.region === 'US' ? sh.perimTipUS : sh.perimTip), choices: choices(p, four(p, [s * s, 2 * s, 3 * s], 4), ' ' + unit)}; }
   const p = 2 * (l + w); // the missing side from the perimeter
   return {text: fill(sh.sideQ, {p, l, u: unit}), show: rectFig(l, w, unit, '?'), cols: 2, right: fill(sh.sideRight, {w, u: unit, p, l}), aid: tip(sh.sideTip), choices: choices(w, four(w, [p - l, p / 2, p - 2 * l], 1), ' ' + unit)};
 }
 function areaQ(c, u, hard) {
   const sh = u.sh, unit = pick(UNITS), k = rnd(hard ? 4 : 2);
-  if (k === 0) { const l = between(4, 20), w = between(2, Math.min(15, l - 1)), a = l * w; return {text: fill(sh.areaQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.areaRight, {a, u: unit, l, w}), aid: tip(sh.areaTip), choices: choices(a, four(a, [2 * (l + w), l + w, l * (w + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
-  if (k === 1) { const s = between(3, 15), a = s * s; return {text: fill(sh.sqAreaQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqAreaRight, {a, s, u: unit}), aid: tip(sh.areaTip), choices: choices(a, four(a, [4 * s, 2 * s, s * (s + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
+  if (k === 0) { const l = between(4, 20), w = between(2, Math.min(15, l - 1)), a = l * w; return {text: fill(sh.areaQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.areaRight, {a, u: unit, l, w}), aid: tip(c.lang.region === 'US' ? sh.areaTipUS : sh.areaTip), choices: choices(a, four(a, [2 * (l + w), l + w, l * (w + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
+  if (k === 1) { const s = between(3, 15), a = s * s; return {text: fill(sh.sqAreaQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqAreaRight, {a, s, u: unit}), aid: tip(c.lang.region === 'US' ? sh.areaTipUS : sh.areaTip), choices: choices(a, four(a, [4 * s, 2 * s, s * (s + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
   if (k === 2) { const b = 2 * between(2, 12), h = between(3, 15), a = b * h / 2; return {text: fill(sh.triAreaQ, {b, h, u: unit}), show: triAreaFig(b, h, unit),
     cols: 2, right: fill(sh.triAreaRight, {a: num(a), u: unit, b, h}), aid: tip(sh.triAreaTip), choices: choices(a, four(a, [b * h, b + h, (b + h) * 2], Math.max(1, Math.round(a / 12))), ` ${unit}²`)}; }
   // an L shape: two rectangles
@@ -139,7 +146,7 @@ function circleQ(c, u, hard) {
     choices: choices(right, four(right, area ? [2 * pi * r, pi * 4 * r * r, 3 * r * r, pi * r * r * 2] : [pi * r, pi * r * r, 4 * pi * r, 6 * r], india ? (area ? 22 : 11) : 10 * pi), area ? ` ${unit}²` : ` ${unit}`)};
 }
 function volQ(c, u, hard) {
-  const sh = u.sh, unit = 'cm', cube = rnd(3) === 0, l = between(2, 12), w = cube ? l : between(2, 10), h = cube ? l : between(2, 10), v = l * w * h;
+  const sh = u.sh, unit = 'cm', cube = rnd(3) === 0, w0 = between(2, 10), l = cube ? w0 : between(w0 + (w0 < 12 ? 1 : 0), 12), w = w0, h = cube ? l : between(2, 10), v = l * w * h; // the length is the longer side
   return {text: cube ? fill(sh.cubeQ, {s: l, u: unit}) : fill(sh.boxQ, {l, w, h, u: unit}), show: boxFig(l, w, h, unit), cols: 2, right: fill(sh.volRight, {v: num(v), u: unit}), aid: tip(sh.volTip),
     choices: choices(v, four(v, [l * w + w * h + h * l, l + w + h, 2 * (l * w + w * h + h * l), l * w * 2], Math.max(2, Math.round(v / 12))), ` ${unit}³`)};
 }

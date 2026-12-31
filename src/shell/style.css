@@ -345,7 +345,7 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
  .play.geometry:has(.fig) .ask .mynu{display:none}
  .play.geometry:has(.fig) .answers .choice{min-height:50px}
 }
-.play:has(.aid .tip) .fig{max-height:24vh}
+@media (orientation:portrait){.play:has(.aid .tip) .fig{max-height:24vh}}
 .play.geometry .ask .mynu{display:none}
 .play.geometry .answers .choice{min-height:64px}
 @media (max-height:700px) and (orientation:portrait){.play.geometry .ask .bubble{font-size:clamp(15px,4.4vw,19px);padding:8px 12px}.play.geometry .fig{max-height:28vh}.play.geometry:has(.aid .tip) .fig{max-height:19vh}.play.geometry .answers{gap:8px}}

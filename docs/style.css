@@ -284,3 +284,7 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .big .pstars{font-size:16px;display:inline-block;vertical-align:middle;text-align:left}
 .pill .mynu.tiny{width:40px;height:40px;display:block}
 .garden.huge.seedgrow{font-size:min(19vw,88px);flex-wrap:nowrap}
+.housewrap{width:min(46vw,170px)}.housewrap.large{width:min(70vw,240px)}.house{width:100%;height:auto;display:block}
+.tile.item .house{width:84px}.wishbar .house{width:56px}
+.pots.one{max-width:90px;grid-template-columns:1fr}.pots.one .pot{width:90px;font-size:40px}
+.pic-svg{width:1.2em;height:1em;vertical-align:middle}

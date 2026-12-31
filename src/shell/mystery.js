@@ -77,12 +77,12 @@ function addQ(c, u, hard) {
 }
 function mulQ(c, u, hard) {
   const us = c.lang.region === 'US', f = rnd(hard ? 4 : 3), a = nz(-12, 12), b = nz(-12, 12);
-  if (a > 0 && b > 0) return mulQ(c, u, hard);
+  if ((a > 0 && b > 0) || Math.abs(a) === 1 || Math.abs(b) === 1) return mulQ(c, u, hard);
   let s, right, slips;
-  if (f === 0) { s = `${par(a)} × ${par(b)}`; right = a * b; slips = [-right, a + b, -(a + b)]; }
-  else if (f === 1) { const p = a * b; s = `${par(p)} ÷ ${par(b)}`; right = a; slips = [-a, p - b, b]; if (Math.abs(b) === 1) return mulQ(c, u, hard); }
+  if (f === 0) { s = `${zf(a)} × ${par(b)}`; right = a * b; slips = [-right, a + b, -(a + b)]; }
+  else if (f === 1) { const p = a * b; s = `${zf(p)} ÷ ${par(b)}`; right = a; slips = [-a, p - b, b]; if (Math.abs(b) === 1) return mulQ(c, u, hard); }
   else if (f === 2) { const e = pick([2, 3]), x = nz(-5, -2); s = `(${zf(x)})${e === 2 ? '²' : '³'}`; right = x ** e; slips = [-right, x * e, -(x * e)]; }
-  else { const d = nz(-9, 9), x = a * b; s = `${par(a)} × ${par(b)} + ${par(d)}`; right = x + d; slips = [-x + d, x - d, a * (b + d)]; }
+  else { const d = nz(-9, 9), x = a * b; s = `${zf(a)} × ${par(b)} + ${par(d)}`; right = x + d; slips = [-x + d, x - d, a * (b + d)]; }
   return {text: u.mx.work, say: u.mx.work + ' ' + sayMath(s, u, us), show: eqn(s + ' = ?'), cols: 2, right: fill(u.mx.isRight, {n: zf(right)}), aid: tip(f === 2 ? u.mx.powTip : u.mx.mulTip), choices: numChoices(right, four(right, slips, Math.abs(a) > 3 ? 2 : 1))};
 }
 
@@ -193,7 +193,7 @@ let lastText = '', lastKinds = [];
 // the letters in the question bubble in italics too (only the letters that stand for numbers)
 const itText = t => t.replace(/[&<>]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[ch]).replace(/\b([xynpm])(?=\b|th\b|वाँ)/g, '<i>$1</i>');
 GAMES.push({id: 'mystery', icon: '🔎', age: [10, 13], levels: 8, start: a => 1 + [10.5, 11, 11.5, 12, 13].filter(x => a >= x).length, up: true,
-  make(l, c, tries = 0) { let k = weighted(MX[l - 1]); for (let t = 0; t < 6 && MX[l - 1].length > 1 && lastKinds.length >= 2 && lastKinds.every(x => x === k); t++) k = weighted(MX[l - 1]); // not the same kind three times running
+  make(l, c, tries = 0) { const mix = MX[l - 1], twice = lastKinds.length === 2 && lastKinds[0] === lastKinds[1] && mix.length > 1 ? lastKinds[0] : null, k = weighted(twice ? mix.filter(([x]) => x !== twice) : mix); // not the same kind three times running
     const q = sayRight(KINDS[k](c, c.t.up), c.t.up, c.lang.region === 'US');
     if (q.choices.length !== 4 || new Set(q.choices.map(x => x.label)).size !== 4 || (tries < 4 && !q.show && q.text === lastText)) return this.make(l, c, tries + 1); // not the same question twice in a row
     lastText = q.text; lastKinds = [k, ...lastKinds].slice(0, 2); q.html = itText(q.text); return q; }});

@@ -112,12 +112,14 @@ Voice.onTalk(on => $$('.mynu').forEach(m => m.classList.toggle('talk', on)));
 let timers = [];
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const show = (html, cls = '') => {
-  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null;
+  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = '';
   counting = !!kid() && !/night|grownups|blue|wait/.test(cls); // time counts on every child screen
   const sc = SCENES.find(s => s.id === kid()?.scene) || SCENES[0];
   document.documentElement.style.setProperty('--sky', sc.sky); document.documentElement.style.setProperty('--grass', sc.ground);
   document.body.className = cls + (ks().meal ? ' meal' : '');
   app.innerHTML = html; scrollTo(0, 0);
+  // quiet screens, where a new version may go live by itself: home, the child picker, a break, the end of the day
+  if (/^<section class="screen home"/.test(html) || html.includes('<div class="kids">')) settle('home'); else if (html.includes('<div class="moon">')) settle('rest');
   $('[data-back]')?.addEventListener('click', home);
 };
 const bar = (left = '', right = '') => `<div class="bar">${left}${right}</div>`;
@@ -242,15 +244,15 @@ function setPin(then, reset = false) {
     if (reset) { db.pinResets = [...(db.pinResets || []), new Date().toLocaleDateString('en-IN')]; delete db.pinAsk; }
     db.pin = await hash('pin:' + v); flushSave(); then(); };
 }
-const lockBtn = () => `${offline.s === 'update' ? `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>` : ''}<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
-const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); $('#upd')?.addEventListener('click', applyUpdate); };
+const lockBtn = () => `<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
+const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); };
 
 /* ---------- choosing who plays ---------- */
 function who(fromHome) {
   if (db.kids.length === 1) { db.now = db.kids[0].id; save(); return home(); }
   show(`<section class="screen">${bar(fromHome ? homeBtn : '<span></span>', lockBtn())}${mynu()}<h1>${esc(LANGS.en.t.who)}<small>${esc(LANGS.hi.t.who)}</small></h1>
     <div class="kids">${db.kids.map(k => `<button class="kid" data-k="${k.id}"><span>${k.av}</span><b>${esc(k.name)}</b></button>`).join('')}</div></section>`, 'blue');
-  wireLock(who); applyUpdate();
+  wireLock(who);
   $$('[data-k]').forEach(b => b.onclick = () => { db.now = b.dataset.k; save(); applySettings(); home(); });
 }
 
@@ -796,7 +798,7 @@ function parent(first) {
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
   const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
@@ -873,6 +875,11 @@ let offline = {s: 'none'};
 const offText = () => { const pp = lang().t.p; return {saved: pp.saved, saving: fill(pp.saving, {n: Math.floor((offline.part || 0) * 100)}), update: pp.update, na: pp.na, none: pp.checking, failed: pp.unsaved}[offline.s]; };
 const showOff = o => { offline = {...offline, ...o}; const e = $('#off'); if (e) { e.textContent = offText(); e.dataset.s = offline.s; } };
 // A new version goes live only on a screen where nothing is being played
+// Updates go live by themselves only on a quiet screen: the home screen, the child picker, a break or the end of the day.
+// Never during a question, a shop visit, the grown-ups area or a meal pause.
+let quiet = '';
+const settle = kind => { quiet = kind; autoUpdate(); };
+function autoUpdate() { if (quiet && offline.s === 'update' && offline.reg?.waiting) setTimeout(() => { if (quiet) applyUpdate(); }, 300); }
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }
 function offClick() { if (offline.s === 'update') applyUpdate(); if (offline.s === 'failed') { showOff({s: 'saving', part: 0}); offline.retry?.(); } }
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -887,13 +894,17 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   offline.retry = () => sw.register('sw.js').then(reg => {
     if (reg.active) reg.active.postMessage('check');
     if (reg === seen) return; seen = reg;
-    const waiting = () => { if (reg.waiting && reg.active) { offline.reg = reg; showOff({s: 'update'});
-      const l = $('#lock'); if (l && !$('#upd')) { l.insertAdjacentHTML('beforebegin', `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>`); $('#upd').onclick = applyUpdate; } } };
+    // a version that finished saving goes live by itself: now if a child is resting, otherwise at the next quiet screen
+    const waiting = () => { if (reg.waiting && reg.active) { offline.reg = reg; showOff({s: 'update'}); if (quiet === 'rest') autoUpdate(); } };
     // a version saved last time goes live as the app opens, before anyone starts playing
     if (reg.waiting && reg.active) { offline.reg = reg; offline.s = 'update'; if (!app.querySelector('.play')) applyUpdate(); }
     reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') waiting(); if (w.state === 'redundant' && !reg.active) showOff({s: 'failed'}); }); });
   }).catch(() => showOff({s: 'na'}));
   try { offline.retry(); } catch { offline.s = 'na'; }
+  // a phone can keep the game open for days: look for a new version when it comes back to the screen, and every hour
+  const look = () => { if (navigator.onLine !== false) seen?.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { look(); if (quiet) autoUpdate(); } });
+  setInterval(look, 60 * 60000);
   navigator.storage?.persist?.().catch(() => {});
 } else offline.s = 'na';
 

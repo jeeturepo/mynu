@@ -212,7 +212,7 @@
       voiceHelp: 'Android: Settings, then Text-to-speech, then install the voice. iPhone and iPad: Settings, Accessibility, Spoken Content, Voices.',
       toSpend: '{n} to spend',
       progress: 'What they practised', level: 'level {n} of {m}', notYet: 'Not played yet',
-      offline: 'Offline', saved: 'Works offline', saving: 'Saving for offline {n}%', update: 'New version ready. Tap to update.',
+      offline: 'Offline', saved: 'Works offline', saving: 'Saving for offline {n}%', update: 'New version ready. It installs by itself on the next home screen or break. Tap to install now.',
       unsaved: 'Not saved for offline yet. Tap to try again.', na: 'Online only here', checking: 'Checking offline copy',
       tips: 'Tips for grown-ups', moreTime: 'Play more', moreHelp: 'Starts one more short sitting.',
       showAll: 'Show games for all ages', firstRun: 'Add the first child to start.',
@@ -223,7 +223,7 @@
       under2: 'Doctors advise no screens under 2. If you use Mynu, hold the phone together, name the pictures and make the sounds with your child.',
       iphone: "On iPhone, add Mynu to the Home Screen (Share, then Add to Home Screen) so your child's garden and stickers are kept.",
       ageDefaults: 'Set for age {n}: {r} rounds, {d} minutes a day.',
-      updateShort: 'Update', version: 'Version {v}', limitReached: "Today's play time is used up. Start another sitting only if you really mean to.",
+      updateShort: 'Update', version: 'Version {v}, updated {d}', limitReached: "Today's play time is used up. Start another sitting only if you really mean to.",
       pin: 'Grown-up PIN', newPin: 'Choose a 4-digit grown-up PIN for this phone', pinHelp: 'Four numbers. Keep it from the children; it opens the settings and the play limits.',       guide: [
         ['🐦', "Welcome to Mynu's Garden", 'A learning game for children from 1½ to 10, in English or Hindi. Mynu the mynah bird says every question out loud, so children who can\'t read yet can play too.'],
         ['🌱', 'Short, calm sittings', 'Each sitting is a few rounds of 5 questions. Then Mynu falls asleep and the game rests. Limits are already set for each age, following the Indian Academy of Pediatrics: about 1 hour a day for ages 2 to 5 and 1½ hours for 6 to 10. You can change them for each child. Under 2, please play together with your child.'],

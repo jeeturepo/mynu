@@ -4,7 +4,7 @@ Run: python3 build.py              rebuild ../docs/ (the site)
      python3 build.py --out DIR    build a test copy somewhere else
 The game is open to anyone with the link. Grown-ups set a 4-digit PIN on each phone for the settings.
 """
-import hashlib, json, shutil, sys
+import datetime, hashlib, json, re, shutil, sys
 from pathlib import Path
 root = Path(__file__).parent
 args = sys.argv[1:]
@@ -12,10 +12,15 @@ out = Path(args[args.index("--out") + 1]) if "--out" in args else root.parent / 
 if "--preview" in args:  # older name for --out
     out = Path(args[args.index("--preview") + 1])
 
+site = root.parent / "docs" / "config.js"
+PREV = site.read_text() if site.exists() else ""  # read before docs/ is rebuilt
 shutil.rmtree(out, ignore_errors=True)
 shutil.copytree(root / "shell", out)
 version = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((root / "shell").rglob("*")) if p.is_file())).hexdigest()[:8]
-(out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version}) + ";\n")
+# The date a version first went out: kept while the files stay the same, so rebuilding changes nothing
+m = re.search(r'"version": "(\w+)", "date": "([\d-]+)"', PREV)
+date = m.group(2) if m and m.group(1) == version else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+(out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version, "date": date}) + ";\n")
 (out / ".nojekyll").write_text("")
 files = {}
 for p in sorted(out.rglob("*")):

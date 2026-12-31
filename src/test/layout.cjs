@@ -66,7 +66,7 @@ function check() {
     };
     const snap = async screen => { await sleep(450); note(screen, view, await pg.evaluate(check)); };
     for (const lang of ['en', 'hi']) {
-      for (const age of quick ? [3, 8] : [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      for (const age of quick ? [3, 8, 12] : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
         await load(lang, age); await snap(`${lang} home age ${age}`);
         const games = await pg.$$eval('[data-g]', b => [...new Set(b.map(x => x.dataset.g))]);
         const free = await pg.$$eval('[data-f]', b => [...new Set(b.map(x => x.dataset.f))]);
@@ -102,6 +102,8 @@ function check() {
           for (let L = 1; L <= levels; L++) for (let i = 0; i < (quick ? 1 : 3); i++) {
             await pg.evaluate((g, L) => { const db = window.__mynu.db(), k = db.kids[0]; k.games[g] = {lvl: L, best: L, placed: true, found: L, plays: 5, streak: 0}; k.sit = {done: 0, at: 0, start: 0}; window.__mynu.route(); }, g, L);
             await sleep(40); await pg.click(`[data-g="${g}"]`).catch(() => {}); await snap(`${lang} ${g} L${L}`);
+            // games for older children: a first mistake shows a tip, so check the screen with the tip too
+            if (await pg.evaluate(g => window.GAMES.find(x => x.id === g).up && !!window.__mynuQ?.aid, g)) { await pg.evaluate(() => { const q = window.__mynuQ, b = [...document.querySelectorAll('#ans .choice')]; b[q.choices.findIndex(c => !c.ok)]?.click(); }); await sleep(60); await snap(`${lang} ${g} L${L} tip`); }
           }
         }
         // a full round to the end screen, on one game

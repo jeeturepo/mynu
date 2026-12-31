@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'regions.js', 'games.js', 'english.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, PIC, REGIONS, REGION_ORDER, localize} = win;
 let bad = 0; const fail = (m) => { if (bad++ < 40) console.log('✗', m); };
 // every word id used anywhere has a picture and an English name; list Hindi gaps
@@ -18,6 +18,7 @@ for (const L of Object.values(LANGS)) {
   if (L.numberWords(99) === undefined || L.numberWords(123456).includes('undefined')) fail(`${L.name} numberWords`);
   for (const key of Object.keys(LANGS.en.t)) if (!(key in L.t)) fail(`${L.name}: missing text ${key}`);
   for (const key of Object.keys(LANGS.en.t.p)) if (!(key in L.t.p)) fail(`${L.name}: missing grown-up text ${key}`);
+  for (const key of Object.keys(LANGS.en.t.up)) if (!(key in L.t.up)) fail(`${L.name}: missing older-games text ${key}`);
   for (const key of Object.keys(LANGS.en.t.games)) if (!(key in L.t.games)) fail(`${L.name}: missing game name ${key}`);
 }
 if (LANGS.hi.numberWords(99) !== 'निन्यानवे' || LANGS.hi.numberWords(45) !== 'पैंतालीस') fail('Hindi number words are out of order');

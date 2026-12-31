@@ -291,3 +291,8 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .vrow{display:flex;flex-direction:column;gap:6px;text-align:left}
 .vrow .row{flex-wrap:nowrap}
 .vrow select{flex:1;min-width:0;max-width:100%;min-height:48px;font:inherit;font-size:16px;padding:8px 12px;border-radius:14px;border:2px solid #0002;background:#fff;color:inherit;text-overflow:ellipsis}
+/* games for older children (older.js) */
+.eqn{font-size:clamp(26px,8vw,44px);font-weight:800;background:var(--card);border-radius:20px;padding:6px 20px;box-shadow:0 5px 0 #0002;max-width:100%;text-align:center;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tip{margin:0;font-size:clamp(15px,4.2vw,18px);line-height:1.35;text-align:left}
+.pv.strip{width:min(86vw,340px);height:auto}.pv.grid{width:min(50vw,46vh,210px);height:auto}
+@media (max-height:420px){.tip{font-size:14px;line-height:1.25}.eqn{font-size:26px;padding:2px 14px}.aid{padding:4px 10px}}

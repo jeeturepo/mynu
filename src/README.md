@@ -1,6 +1,6 @@
 # Mynu's Garden
 
-A learning game for children aged 1.5 to 10, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 15 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, and an English reading ladder taught at the right level) plus rangoli, music, a garden, a sticker book and Mynu's shop, where children spend the stars they earn on things for Mynu, the garden, places and rangoli colours. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
+A learning game for children aged 1.5 to 13, in English and Hindi, for phones. Anyone with the link can play; a grown-up PIN on each phone guards the settings. It fits India, the US, the UK and the UAE: money, prices, names and how numbers are written follow the region chosen in the grown-ups area. Mynu the mynah bird hosts 17 short games (pictures, colours, shapes, counting, letters, patterns, sums, words, a rupee shop, times tables, big numbers, fractions on a roti, telling the time, an English reading ladder taught at the right level, and for 9 to 13 number puzzles and decimals and percent) plus rangoli, music, a garden, a sticker book and Mynu's shop, where children spend the stars they earn on things for Mynu, the garden, places and rangoli colours. No internet is needed after the first visit. Design and reviews: see DESIGN.md and review-log.md in the project.
 
 ## Put it on a phone
 
@@ -18,7 +18,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `older.js` (games for 9 to 13; their words in `lang/en-up.js` and `lang/hi-up.js`), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`
@@ -26,6 +26,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 - Check moving to another phone: `node test/move.mjs`
 - Check how a voice is chosen (made-up iPhone and Android voice lists): `node test/voice.mjs`
 - Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
+- Check every answer in the games for older children, and how varied each level is: `node test/older.mjs`
 - Check the garden between visits (seeds growing a stage a day, visitors, the vase, moving phones): `node test/garden.mjs`
 - See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`
 - Check every screen at phone sizes in a real browser: `node test/layout.cjs ../docs` (see the first line of that file for what it needs)

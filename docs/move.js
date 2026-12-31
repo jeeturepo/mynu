@@ -13,7 +13,7 @@ window.Move = (() => {
   // Anybody could have made the file, so only what the game knows how to use is kept, and every value is checked
   const AGES = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   // only the limits that the grown-ups area offers
-  const OFFER = {rounds: [2, 4, 6, 8, 10, 12], sitMax: [10, 15, 20, 30, 40, 60], daily: [15, 30, 60, 90, 120, 150, 180, 0], mealStep: [1, 2, 3]};
+  const OFFER = {rounds: [2, 4, 6, 8, 10, 12], sitMax: [10, 15, 20, 30, 40, 60], daily: [15, 30, 60, 90, 120, 150, 180, 0], mealStep: [1, 2, 3], bed: [0, 19, 20, 21, 22]};
   function read(text, games, langs, day = '') {
     let d; try { d = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { return {bad: 'other'}; }
     if (!isObj(d) || d.kind !== KIND || !Array.isArray(d.kids)) return {bad: 'other'};
@@ -60,7 +60,7 @@ window.Move = (() => {
     const now = {added: [], updated: []};
     for (const t of got.kids) {
       const m = db.kids.find(k => k.id === t.id);
-      if (!m) { db.kids.push({...t, set: {...defaults(t.age), ...t.set, auto: !Object.keys(t.set).length}, sit: {done: 0, at: 0, start: 0}}); now.added.push(t.name || t.av); continue; }
+      if (!m) { db.kids.push({...t, set: {...defaults(t.age), ...t.set, auto: !Object.keys(t.set).filter(x => x !== 'bed').length}, sit: {done: 0, at: 0, start: 0}}); now.added.push(t.name || t.av); continue; }
       if (t.today.d && t.today.d === m.today?.d) m.today.ms = Math.max(m.today.ms, t.today.ms); else if (t.today.d) m.today = {...t.today}; // the file's day is today (read() checked), so it replaces an older day
       m.stars = Math.max(m.stars, t.stars); m.flowers = Math.max(m.flowers, t.flowers);
       m.stickers = [...new Set([...m.stickers, ...t.stickers])];

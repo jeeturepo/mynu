@@ -20,7 +20,7 @@ const KEY = 'mynu.v1';
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
-db.set = {sound: true, voice: true, ...db.set};
+db.set = {sound: true, voice: true, clips: true, ...db.set};
 for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; if (k.set.auto && (k.set.v || 1) < LIMIT_V) { const f = forAge(k.age); Object.assign(k.set, {rounds: f.rounds, daily: f.daily, sitMax: f.sitMax}); } k.set.v = LIMIT_V; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
@@ -31,7 +31,7 @@ const kid = () => db.kids.find(k => k.id === db.now);
 const newKid = () => Garden.upgrade(Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
   games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}}));
 const ks = () => kid()?.set || kidDefaults(4);
-const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}});
+const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}, clips: db.set.clips !== false});
 applySettings();
 
 /* ---------- words ---------- */
@@ -45,6 +45,8 @@ const W = id => lang().words[id] || LANGS.en.words[id] || id;
 const ctx = () => { window.NUM_LOCALE = lang().numLocale; window.FOOD = lang().food; return {lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid(), region: REGIONS[region()]}; };
 const speak = (text, then) => Voice.say(text, lang().voice, then);
 const speakEn = (text, then) => Voice.say(text, LL('en').voice, then);
+// inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
+const speakIn = (text, then) => Voice.say(text, lang().voice, then, true);
 // an instruction in the child's language, then the English to read or hear
 const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) : speak(text, then); // say() calls back even when it can't speak
 
@@ -356,17 +358,17 @@ function playRound(g) {
     $('#readme')?.addEventListener('click', () => { helped = true; speakEn(q.story); });
     let misses = 0;
     const right = () => { lastOk = !misses; if (!misses && !helped) strong++; if (!misses) { got++; if (ks().scores && (k.age <= g.age[1] || got === 1) && (!placing || got <= 5)) { k.stars++; save(); popStar(); } } Voice.yay(); // a game for younger children gives one star a round; a reading check at most 5
-      if (q.rightEn) speakEn(q.right, () => speak(pick(T().praise))); else speak([q.right, pick(T().praise)].filter(Boolean).join('. '));
+      if (q.rightEn) speakEn(q.right, () => speakIn(pick(T().praise))); else speakIn([q.right, pick(T().praise)].filter(Boolean).join('. '));
       later(next, ks().meal ? 2600 : 1900); };
     // a mistake costs nothing: a soft sound, "look again", then help
     const wrong = btn => {
       misses++; Voice.soft(); if (btn) { btn.classList.add('no'); btn.disabled = true; }
       if (misses === 1 && q.aid) $('#aid').innerHTML = q.aid;
       if (misses === 1 && $('#readme')) $('#readme').hidden = false;
-      if (misses >= 2 && q.right && q.choices) q.rightEn ? speak(T().hint, () => speakEn(q.right)) : speak(T().hint + ' ' + q.right); else speak(pick(T().again));
+      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T().hint, () => speakEn(q.right)) : speakIn(T().hint + ' ' + q.right); else speakIn(pick(T().again));
       return misses;
     };
-    if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speak(String($$('.ct.done').length)); });
+    if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speakIn(String($$('.ct.done').length)); });
     if (q.kind === 'explore') return explore(q);
     if (q.kind === 'build') return build(q, right, wrong);
     if (q.kind === 'pay') return pay(q, right, wrong);
@@ -389,7 +391,7 @@ function playRound(g) {
       const it = q.items[b.dataset.i]; b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle', 'ok'); Voice.pop();
       if (!seen.has(it.id)) { seen.add(it.id); got++; if (ks().scores && seen.size <= (k.age <= g.age[1] ? 3 : 1)) { k.stars++; save(); popStar(); } } // at most 3 stars a round, 1 for older children
       const all = seen.size === q.items.length;
-      if (!speak(it.say, () => all && finish()) && all) finish();
+      speakIn(it.say, () => all && finish()); // the callback comes even when nothing can be said
     });
   };
   // Make a word: tap the tiles in order; after two wrong taps the next tile glows
@@ -398,7 +400,7 @@ function playRound(g) {
     $('#ans').innerHTML = `<div class="slots">${q.target.map(() => '<i></i>').join('')}</div><div class="tilesrow">${q.tiles.map((t, i) => `<button class="lt" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
     $$('.lt').forEach(b => b.onclick = () => {
       const t = q.tiles[b.dataset.i];
-      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speak(t);
+      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speakIn(t);
         $$('.lt').forEach(x => x.classList.remove('glow'));
         if (at === q.target.length) { $$('.lt').forEach(x => x.disabled = true); right(); } }
       else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); wrong(); slips++;
@@ -418,8 +420,8 @@ function playRound(g) {
       const v = +c.dataset.v, b = c.cloneNode(true); $('#tray').append(b); sum += v; Voice.tick(); tot();
       b.onclick = () => { if (sum === q.price) return; b.remove(); sum -= v; tot(); };
       if (sum === q.price) { $$('.wallet [data-v]').forEach(x => x.disabled = true); right(); }
-      else if (sum > q.price) { Voice.soft(); if (!missed) { missed = true; wrong(); } speak(T().tooMuch); }
-      else speak(sum === 1 ? T().rupees1 : fill(T().rupees, {n: sum}));
+      else if (sum > q.price) { Voice.soft(); if (!missed) { missed = true; wrong(); } speakIn(T().tooMuch); }
+      else speakIn(sum === 1 ? T().rupees1 : fill(T().rupees, {n: sum}));
     });
   };
   next();
@@ -780,7 +782,8 @@ function rest() {
     const w = whenText(k); $('.when').textContent = '⏳ ' + w.child; const g = $('.grownwhen'); if (g) g.textContent = w.grown; }, 60000);
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().sessionDone)}</p>
     ${k.set.breaks ? `<p class="bubble soft">${esc(T().stretch)}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
-  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission + ' ' + whenText(k).child), 900);
+  // Mynu's sleepy words first, in her own voice every time; then when play can start again, which has numbers
+  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission, () => speak(whenText(k).child)), 900);
   wireLock(rest); applyUpdate(); holdButton($('#unlock'), () => unlock(rest));
 }
 function awake() {
@@ -792,7 +795,7 @@ function dayDone() {
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '';
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
-  later(() => speak(T().dayDone + tell), 600); wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
+  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
 }
 
 /* ---------- grown-ups ---------- */
@@ -828,7 +831,9 @@ function voicePanel(pp) {
   return rows.join('') + `<p class="fine">${esc(db.set.voice ? pp.voiceTry + (sparkle ? ' ' + pp.voiceSparkle : '') : pp.voiceOff)}</p><p class="fine">${esc(pp.voiceSame)}</p>${plain ? `<p class="bubble soft">💡 ${esc(pp.betterVoice)} ${esc(tip)}</p>` : `<details><summary>${esc(pp.betterVoice)}</summary><p class="fine">${esc(tip)}</p></details>`}`;
 }
 function wireVoices(pp) {
-  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  // ▶ beside a language plays the phone's voice; ▶ beside Mynu's recorded voice plays a recording
+  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.tts(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  $$('[data-rec]').forEach(b => b.onclick = () => { const L = LL(b.dataset.rec); Voice.say(L.t.voicePreview, L.voice); });
   $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
   $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
 }
@@ -860,6 +865,7 @@ function parent(first) {
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
+      ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>

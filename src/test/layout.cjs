@@ -128,6 +128,7 @@ function check() {
       await load(lang, 8); await pg.evaluate(() => window.__mynu.parent(false)); await snap(`${lang} grown-ups`);
       for (let c = 0; c < 6; c++) { await load(lang, 8); await pg.evaluate((lang, c) => { window.__mynu.guide(null, c); if (lang === 'hi' && document.querySelector('#gl')?.textContent.includes('हिन्दी')) document.querySelector('#gl').click(); }, lang, c); await snap(`${lang} guide card ${c + 1}`); }
       await load(lang, 8); await pg.evaluate(() => window.__mynu.moveScreen(() => {})); await snap(`${lang} move to another phone`);
+      await load(lang, 8); await pg.evaluate(lang => window.__mynu.aboutScreen(() => {}, lang), lang); await snap(`${lang} about`);
       await load(lang, 8); await pg.evaluate(() => { const k = window.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 1}); k.sit = {done: 1, at: Date.now(), start: Date.now()}; window.__mynu.route(); }); await snap(`${lang} night or rest`);
     }
     await pg.close();

@@ -4,3 +4,4 @@ A learning game for children aged 1.5 to 10 in India, in English and Hindi, for 
 
 - Play: https://mynu.in/
 - Source and how to change it: [src/README.md](src/README.md)
+- How it was built with AI agents on Claude Duet: [HOW-IT-WAS-BUILT.md](HOW-IT-WAS-BUILT.md)

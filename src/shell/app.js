@@ -190,6 +190,24 @@ function guide(back, at = 0) {
   $('#bring')?.addEventListener('click', () => { db.guideSeen = true; flushSave(); moveScreen(() => guide(back, at), LL(guideLang).t.p); });
 }
 
+/* ---------- About, for grown-ups: what the game is, why it was made, who made it (words in about.js) ---------- */
+// Opened only from the grown-ups area, so its links out of the game stay behind the PIN.
+function aboutScreen(back, code = kid()?.lang) {
+  const a = ABOUT[code] || ABOUT.en, pp = LL(code).t.p, L = ABOUT.links, out = (href, text) => `<a class="pill" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>`;
+  const when = CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(LL(code).voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : '';
+  const mail = `<a href="mailto:${esc(L.mail)}">${esc(L.mail)}</a>`;
+  show(`<section class="screen grown about">${bar(`<button class="round" id="no" aria-label="${esc(pp.back)}">←</button>`, '')}<h1>${esc(a.title)}</h1>
+    <div class="panel">${mynu('small')}<p>${esc(a.what)}</p></div>
+    <div class="panel"><h2>${esc(a.whyHead)}</h2><p>${esc(a.why)}</p></div>
+    <div class="panel"><h2>${esc(a.promisesHead)}</h2><ul class="tips">${a.promises.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>${esc(a.meHead)}</h2><p>${esc(a.me)}</p><div class="row wrap">${out(L.me, a.meLink)}</div></div>
+    <div class="panel"><h2>${esc(a.builtHead)}</h2><p>${esc(a.built)}</p><div class="row wrap">${out(L.story, a.storyLink)}</div></div>
+    <div class="panel"><h2>${esc(a.contactHead)}</h2><p>${esc(a.contact).replace('{mail}', mail)}</p>
+      <div class="row wrap"><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><a class="pill" href="support.html">❓ ${esc(a.help)}</a></div>
+      <p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: when}))}</p></div></section>`, 'grownups');
+  $('#no').onclick = back;
+}
+
 /* ---------- moving to another phone: save a file here, open it there ---------- */
 function moveScreen(back, pp = P()) {
   flushSave();
@@ -868,7 +886,7 @@ function parent(first) {
       ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
@@ -892,6 +910,7 @@ function parent(first) {
   $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
+  $('#about')?.addEventListener('click', () => aboutScreen(again));
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];
 function editKid(k, isNew) {
@@ -995,5 +1014,5 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
 }
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
 }

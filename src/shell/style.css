@@ -334,3 +334,14 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 .tile.pick .em{flex:none}
 .ex{white-space:nowrap}.ex i{font-family:Georgia,'Times New Roman',serif;font-weight:700}
 @media (orientation:landscape) and (max-height:500px){.play.mystery .answers{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.play.mystery .answers .choice{min-height:60px;font-size:clamp(16px,5vmin,24px);padding:4px 6px}.play.mystery .ask .bubble{font-size:16px;padding:6px 12px}}
+.fig{width:min(78vw,300px);height:auto;max-height:34vh;background:var(--card);border-radius:16px;padding:4px;box-shadow:0 4px 0 #0001}
+@media (max-height:500px){.fig{max-height:30vh;width:auto}}
+@media (orientation:landscape) and (max-height:500px){.play.geometry .answers{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.play.geometry .answers .choice{min-height:56px;font-size:clamp(15px,4.6vmin,22px);padding:4px 6px}.play.geometry .ask .bubble{font-size:15px;padding:6px 12px}.play.geometry{gap:8px}}
+@media (orientation:landscape) and (max-height:500px){
+ .play.geometry:has(.fig){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:12px;row-gap:8px;align-content:start}
+ .play.geometry:has(.fig)>*{grid-column:2}.play.geometry:has(.fig)>.bar{grid-column:1/-1;grid-row:1}
+ .play.geometry:has(.fig)>.fig{grid-column:1;grid-row:2/span 3;max-height:calc(100dvh - 90px);width:100%;align-self:start}
+ .play.geometry:has(.fig)>.ask{grid-row:2}.play.geometry:has(.fig)>.aid{grid-row:3}.play.geometry:has(.fig)>.answers{grid-row:4;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+ .play.geometry:has(.fig) .ask .mynu{display:none}
+ .play.geometry:has(.fig) .answers .choice{min-height:50px}
+}

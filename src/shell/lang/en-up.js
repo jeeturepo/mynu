@@ -170,3 +170,37 @@ LANGS.en.t.up.mx = {neg: 'minus', negUS: 'negative', squared: 'squared', cubed: 
   thinkTake: 'I think of a number. I multiply it by {a}, then take away {b}. The answer is {n}. What was my number?',
   thinkRight: '{x}, because {x} × {a} {op} {b} = {n}.', thinkTip: 'Work backwards and undo the last step first. Undo adding by taking away, and undo multiplying by dividing.',
   nth: 'What is the rule (the nth term) of this sequence?', nthTip: 'The step between the terms goes in front of n. Then check with n = 1: the rule must give the first term.'};
+
+// Shapes and sizes (shapes.js)
+Object.assign(LANGS.en.t.games, {geometry: 'Shapes and sizes'});
+LANGS.en.t.up.topics.geometry = ['Angles', 'Angles in shapes', 'Perimeter', 'Area', 'Area of triangles and L shapes', 'Units', 'Circles and volume', 'Polygons and Pythagoras'];
+LANGS.en.t.up.sh = {
+  squared: 'squared', unitSay: {mm: 'millimetres', cm: 'centimetres', m: 'metres', km: 'kilometres', g: 'grams', kg: 'kilograms', ml: 'millilitres', l: 'litres'},
+  kindQ: 'What kind of angle is {a}°?', kindRight: '{a}° is {k}.', kinds: {acute: 'an acute angle', right: 'a right angle', obtuse: 'an obtuse angle', reflex: 'a reflex angle'},
+  kindTip: 'Acute is less than 90°. A right angle is exactly 90°. Obtuse is between 90° and 180°. Reflex is more than 180°.',
+  lineQ: 'Angles on a straight line. One angle is {a}°. What is angle x?', angleRight: 'x = {x}°, because {why}.', lineWhy: '{a}° + {x}° = 180°', lineTip: 'Angles on a straight line add up to 180°.',
+  triQ: 'A triangle has angles of {a}° and {b}°. What is angle x?', triWhy: '{a}° + {b}° + {x}° = 180°', triTip: 'The three angles of a triangle add up to 180°.',
+  pointQ: 'Angles round a point: {a}°, {b}° and x. What is angle x?', pointWhy: '{a}° + {b}° + {x}° = 360°', pointTip: 'Angles round a point add up to 360°, a full turn.',
+  isoQ: 'An isosceles triangle has a top angle of {a}°. The other two angles are equal. What is each one?', isoWhy: '{a}° + {x}° + {x}° = 180°', isoTip: 'Take the top angle away from 180°, then share what is left equally between the two angles.',
+  perimQ: 'A rectangle is {l} {u} long and {w} {u} wide. What is its perimeter?', perimRight: '{p} {u}: {l} + {w} + {l} + {w}.', perimTip: 'The perimeter is the distance all the way round: add all four sides.',
+  squareQ: 'A square has sides of {s} {u}. What is its perimeter?', sqRight: '{p} {u}: 4 × {s}.',
+  sideQ: 'A rectangle has a perimeter of {p} {u}. One side is {l} {u} long. How wide is it?', sideRight: '{w} {u}: {l} + {w} + {l} + {w} = {p}.', sideTip: 'Halve the perimeter to get one long side plus one short side, then take away the long side.',
+  areaQ: 'A rectangle is {l} {u} long and {w} {u} wide. What is its area?', areaRight: '{a} {u}²: {l} × {w}.', areaTip: 'Area is the space inside. For a rectangle, multiply the length by the width. Perimeter is a different thing: the distance round.',
+  sqAreaQ: 'A square has sides of {s} {u}. What is its area?', sqAreaRight: '{a} {u}²: {s} × {s}.',
+  triAreaQ: 'A triangle has a base of {b} {u} and a height of {h} {u}. What is its area?', triAreaRight: '{a} {u}²: half of {b} × {h}.', triAreaTip: 'A triangle is half of a rectangle: multiply the base by the height, then halve it.',
+  lQ: 'What is the area of this shape? Lengths are in {u}.', lRight: '{x} {u}²: {big} for the whole rectangle, take away {cut} for the missing corner.',
+  lTip: 'Think of the whole rectangle, then take away the corner that is missing. Or split the shape into two rectangles and add them.',
+  toSmall: 'How many {s} are there in {x} {b}?', toBig: 'What is {x} {s} in {b}?', addUnits: 'What is {x} {b} + {y} {s}, in {s}?', unitRight: '{x} {u}.',
+  unitTip: '1 {b} = {f} {s}. To change {b} to {s}, multiply by {f}. To change {s} to {b}, divide by {f}.',
+  circCirc: 'A circle has a radius of {r} {u}. What is its circumference? Use π = {pi}.', circArea: 'A circle has a radius of {r} {u}. What is its area? Use π = {pi}.', radiusWord: 'radius', diameterWord: 'diameter',
+  circRight: 'About {x} {u}.', circTip: 'Circumference = 2 × π × radius, which is π × diameter. Here π is {pi}.', areaCircTip: 'Area = π × radius × radius. Here π is {pi}. Use the radius, not the diameter.',
+  boxQ: 'A box is {l} {u} long, {w} {u} wide and {h} {u} tall. What is its volume?', cubeQ: 'A cube has edges of {s} {u}. What is its volume?', volRight: '{v} {u}³.',
+  volTip: 'Volume is the space inside: length × width × height.',
+  polyNames: {5: 'a pentagon', 6: 'a hexagon', 8: 'an octagon', 9: 'a nonagon (9 sides)', 10: 'a decagon (10 sides)', 12: 'a 12-sided shape'},
+  polySum: 'What do the inside angles of {p} add up to?', polySumRight: '{x}°: a shape with {n} sides splits into {n} − 2 triangles of 180°.', polyTip: 'From one corner, draw lines to split the shape into triangles. A shape with n sides makes n − 2 triangles, each 180°.',
+  polyEach: 'All the inside angles of regular {p} are equal. How big is each one?', polyEachRight: '{x}°: they add up to {s}°, shared between {n} corners.', polyEachTip: 'First find what all the inside angles add up to, then share it equally between the corners.',
+  pythQ: 'A right-angled triangle has short sides of {a} {u} and {b} {u}. How long is the longest side?', pythRight: '{x} cm, because {a}² + {b}² = {x}².',
+  pythTip: 'Pythagoras: square the two short sides, add them, then find the square root. The longest side is always opposite the right angle.',
+  pythSide: 'A right-angled triangle has a longest side of {h} {u} and one short side of {a} {u}. How long is the other short side?', pythSideRight: '{x} cm, because {x}² + {a}² = {h}².',
+  pythSideTip: 'Square the longest side, take away the square of the short side, then find the square root.',
+  sqcm: 'square centimetres', sqm: 'square metres', cucm: 'cubic centimetres', deg: 'degrees', say227: '22 over 7'};

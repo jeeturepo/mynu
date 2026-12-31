@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, PIC, REGIONS, REGION_ORDER, localize} = win;
 let bad = 0; const fail = (m) => { if (bad++ < 40) console.log('✗', m); };
 // every word id used anywhere has a picture and an English name; list Hindi gaps

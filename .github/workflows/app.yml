@@ -1,0 +1,55 @@
+# Builds the iPhone and Android apps from app/ (see app/README.md).
+# Android: a debug APK to install on a phone for testing, and a release bundle (.aab) for Google Play.
+#   The bundle is signed with your upload key only if the four MYNU_* secrets are set in the repo's settings
+#   (Settings > Secrets and variables > Actions); otherwise it is unsigned and you sign it on your computer.
+# iPhone: checks that the Xcode project builds for the simulator. Signing and uploading are done in Xcode on a Mac.
+name: Apps
+on:
+  push:
+    branches: [main, feature/native-app]
+    paths: ['app/**', 'src/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: Prepare the game for the app
+        working-directory: app
+        run: npm ci && node prepare.mjs && npx cap sync android
+      - name: Upload key (only if the secrets are set)
+        env: {KEYSTORE_B64: '${{ secrets.MYNU_KEYSTORE_B64 }}'}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "MYNU_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; fi
+      - name: Build
+        working-directory: app/android
+        env:
+          MYNU_KEYSTORE_PASSWORD: '${{ secrets.MYNU_KEYSTORE_PASSWORD }}'
+          MYNU_KEY_ALIAS: '${{ secrets.MYNU_KEY_ALIAS }}'
+          MYNU_KEY_PASSWORD: '${{ secrets.MYNU_KEY_PASSWORD }}'
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mynu-android
+          path: |
+            app/android/app/build/outputs/apk/debug/*.apk
+            app/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json}
+      - name: Prepare the game for the app
+        working-directory: app
+        run: npm ci && node prepare.mjs && npx cap sync ios
+      - name: Build for the simulator (no signing)
+        working-directory: app/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}

@@ -816,7 +816,7 @@ function parent(first) {
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
       ${LANG_ORDER.map(voiceRow).join('')}<p class="fine">${esc(pp.heard)}</p></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button></div></div>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
@@ -872,7 +872,8 @@ const showOff = o => { offline = {...offline, ...o}; const e = $('#off'); if (e)
 // A new version goes live only on a screen where nothing is being played
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }
 function offClick() { if (offline.s === 'update') applyUpdate(); if (offline.s === 'failed') { showOff({s: 'saving', part: 0}); offline.retry?.(); } }
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+if (window.NATIVE_APP) offline.s = 'saved'; // the iPhone and Android apps carry every file inside them (see app/native/native.js)
+else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const sw = navigator.serviceWorker; let had = !!sw.controller;
   sw.addEventListener('message', ({data}) => {
     if (data.t === 'saving' && !['failed', 'saved', 'update'].includes(offline.s)) showOff({s: 'saving', part: data.part});

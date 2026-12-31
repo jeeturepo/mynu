@@ -1,0 +1,102 @@
+// Checks the app's own additions (native/native.js) in a real headless Chromium, with stand-ins for the phone's plugins.
+// Needs: npm install @sparticuz/chromium puppeteer-core, in any folder. Run this from that folder:
+//   node /path/to/app/prepare.mjs --test && node /path/to/app/test/app.cjs
+// (npm test in app/ does both when the two packages are installed there.)
+const {createRequire} = require('module'), req = createRequire(process.cwd() + '/');
+const chromium = req('@sparticuz/chromium').default || req('@sparticuz/chromium'), puppeteer = req('puppeteer-core');
+const http = require('http'), fs = require('fs'), path = require('path');
+const www = path.join(__dirname, '../www');
+if (!fs.readFileSync(path.join(www, 'native.js'), 'utf8').includes('__calls')) throw new Error('Run node prepare.mjs --test first');
+
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json'};
+const server = http.createServer((q, r) => {
+  const f = path.join(www, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(www) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, {'content-type': types[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r);
+});
+let failed = 0;
+const ok = (cond, what) => { console.log((cond ? 'ok   ' : 'FAIL ') + what); if (!cond) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`;
+  const browser = await puppeteer.launch({executablePath: await chromium.executablePath(), args: chromium.args, headless: true});
+  const open = async platform => {
+    const ctx = await browser.createBrowserContext(), pg = await ctx.newPage(), errors = [];
+    pg.on('pageerror', e => errors.push(e.message));
+    await pg.evaluateOnNewDocument(p => { window.__platform = p; }, platform);
+    await pg.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
+    await pg.goto(url); await pg.waitForFunction(() => document.querySelector('#app .screen'), {timeout: 15000});
+    return {pg, errors};
+  };
+
+  // ---------- Android ----------
+  const {pg, errors} = await open('android');
+  ok(await pg.evaluate(() => typeof route === 'function'), 'android: app.js starts after native.js');
+  ok(await pg.evaluate(() => navigator.standalone === true), 'android: the Home Screen note is hidden (standalone)');
+  ok(await pg.evaluate(() => (__mynu.parent(false), document.querySelector('#off').textContent === LANGS.en.t.p.saved)), 'android: grown-ups area says Works offline');
+  ok(await pg.evaluate(() => !document.querySelector('script[src="sw.js"]') && !navigator.serviceWorker.controller), 'android: no service worker');
+  ok(await pg.evaluate(() => LANGS.en.t.p.guide.find(c => c[0] === '📶')[2].includes('inside the app') && LANGS.hi.t.p.guide.find(c => c[0] === '📶')[2].includes('ऐप के अंदर')), 'android: guide card talks about the app, in English and Hindi');
+  ok(await pg.evaluate(() => /Update the app/.test(LANGS.en.t.p.moveNewer) && /ऐप अपडेट/.test(LANGS.hi.t.p.moveNewer)), 'android: newer-file message says update the app');
+
+  // speech goes to the phone's text-to-speech engine, with the right voice
+  await pg.evaluate(() => { window.__calls = []; Voice.set({voice: true}); Voice.say('Hello', ['en-IN', 'en']); });
+  await sleep(200);
+  let calls = await pg.evaluate(() => window.__calls);
+  const en = calls.find(c => c[0] === 'TTS.speak');
+  ok(en && en[1].text === 'Hello' && en[1].lang === 'en-IN' && en[1].voice === 0, 'android: English is spoken with the English voice');
+  await pg.evaluate(() => { window.__calls = []; window.__ended = 0; Voice.say('नमस्ते', ['hi-IN', 'hi'], () => window.__ended++); });
+  await sleep(250);
+  calls = await pg.evaluate(() => window.__calls);
+  const hi = calls.find(c => c[0] === 'TTS.speak');
+  ok(hi && hi[1].lang === 'hi-IN' && hi[1].voice === 1, 'android: Hindi is spoken with the Hindi voice');
+  ok(await pg.evaluate(() => window.__ended === 1), 'android: the game hears when a word has been said (once)');
+  await pg.evaluate(() => { window.__calls = []; Voice.say('One long sentence', ['en-IN']); Voice.hush(); });
+  ok((await pg.evaluate(() => window.__calls)).some(c => c[0] === 'TTS.stop'), 'android: stopping speech stops the engine');
+  await pg.evaluate(() => { window.__calls = []; Voice.say('a', ['en-IN']); });
+  await sleep(10);
+  await pg.evaluate(() => Voice.say('b', ['en-IN']));
+  await sleep(300);
+  calls = await pg.evaluate(() => window.__calls.filter(c => c[0] === 'TTS.speak').map(c => c[1].text));
+  ok(calls.join() === 'a,b', 'android: a new word replaces the one being said: ' + calls.join());
+
+  // the move file goes to the share sheet
+  await pg.evaluate(() => { window.__calls = []; });
+  const shared = await pg.evaluate(async () => { await navigator.share({files: [new File(['{"a":1}'], 'mynu-garden.json', {type: 'application/json'})]}); return window.__calls; });
+  const w = shared.find(c => c[0] === 'Filesystem.writeFile'), s = shared.find(c => c[0] === 'Share.share');
+  ok(w && w[1].path === 'mynu-garden.json' && w[1].data === '{"a":1}' && s && s[1].files[0] === 'file:///cache/mynu-garden.json', 'android: move file is written and shared');
+  ok(await pg.evaluate(() => navigator.canShare({files: [new File([''], 'x')]})), 'android: canShare says yes for files');
+  ok(await pg.evaluate(async () => { window.__shareCancel = true; try { await navigator.share({files: [new File(['x'], 'm.json')]}); return false; } catch (e) { return e.name === 'AbortError'; } finally { window.__shareCancel = false; } }), 'android: closing the share sheet is not an error');
+
+  // the garden is copied to the app's own storage and comes back if the web view's copy is gone
+  await pg.evaluate(() => { __mynu.db().kids.push({id: 'a1', name: 'Asha', age: 4, lang: 'en', av: '🐯', stars: 3, flowers: 0, stickers: [], games: {}, today: {d: '', ms: 0}}); dispatchEvent(new Event('pagehide')); });
+  await sleep(50);
+  ok(await pg.evaluate(() => JSON.parse(window.__prefs['mynu.v1']).kids[0].name === 'Asha'), 'android: saving copies to app storage');
+  await pg.evaluate(() => localStorage.clear());
+  await pg.reload(); await pg.waitForFunction(() => document.querySelector('#app .screen'), {timeout: 15000});
+  ok(await pg.evaluate(() => __mynu.db().kids[0]?.name === 'Asha'), 'android: garden comes back after the web view lost it');
+
+  // back button
+  const back = await pg.evaluate(() => typeof window.__listeners?.backButton === 'function');
+  ok(back, 'android: back button is handled');
+  await pg.evaluate(() => { window.__calls = []; document.querySelectorAll('.bar .round, #no, #out').forEach(b => b.remove()); window.__listeners.backButton(); });
+  ok((await pg.evaluate(() => window.__calls)).some(c => c[0] === 'App.minimizeApp'), 'android: back on the first screen puts the app away');
+  ok(!errors.length, 'android: no script errors ' + errors.join(' | '));
+
+  // ---------- iPhone ----------
+  const ios = await open('ios');
+  ok(await ios.pg.evaluate(() => typeof route === 'function' && (__mynu.parent(false), document.querySelector('#off').textContent === LANGS.en.t.p.saved) && navigator.standalone === true), 'iphone: app starts, works offline, no Home Screen note');
+  ok(await ios.pg.evaluate(() => !String(speechSynthesis.speak).includes('TextToSpeech') && !window.speechSynthesis.getVoices.toString().includes('voices')), 'iphone: uses the web view\'s own speech');
+  ok(await ios.pg.evaluate(() => !window.__listeners?.backButton), 'iphone: no back button handler');
+  ok(!ios.errors.length, 'iphone: no script errors ' + ios.errors.join(' | '));
+
+  // ---------- the website stays as it was ----------
+  const site = fs.readFileSync(path.join(__dirname, '../../src/shell/index.html'), 'utf8');
+  ok(!site.includes('native.js') && site.includes('<script src="app.js"></script>'), 'website: index.html is unchanged');
+  ok(!fs.existsSync(path.join(www, 'sw.js')) && fs.existsSync(path.join(www, 'privacy.html')), 'app: no service worker file, privacy page included');
+
+  await browser.close(); server.close();
+  console.log(failed ? `${failed} FAILED` : 'All app checks passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

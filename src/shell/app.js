@@ -343,6 +343,7 @@ function home() {
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
       <button class="tile" data-f="rhymes"><span class="em">👏</span><b>${esc(T().rhymes)}</b></button>
+      ${k.age < 7 ? `<button class="tile" data-f="stories"><span class="em">📖</span><b>${esc(T().stories)}</b></button>` : ''}
       <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${visitorEm(k.visitor)}</i>` : ''}</button>
       ${k.set.scores ? `<button class="tile" data-f="stickers"><span class="em">📒</span><b>${esc(T().stickers)}</b></button>
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
@@ -356,7 +357,7 @@ function home() {
   $('#wish')?.addEventListener('click', () => shopItem(k.wish));
   $('#swap')?.addEventListener('click', () => who(true));
   $$('[data-g]').forEach(b => b.onclick = () => playRound(GAMES.find(g => g.id === b.dataset.g)));
-  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, rhymes, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
+  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, rhymes, stories, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
   $('.hero .mynu').onclick = () => { $('.hero .mynu').classList.add('hop'); later(() => $('.hero .mynu')?.classList.remove('hop'), 700); speak(soon || hello); };
 }
 
@@ -770,6 +771,11 @@ function rhymes() {
     round: () => { const k = kid(); freeCount(k); if (ks().meal) { afterRound(k); return false; } return true; }});
 }
 const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); };
+// Story time (stories.js): one story is one round, like a rhyme; its end goes where any round goes (afterRound), mealtime too
+const stories = () => StoryTime.open({show, bar, homeBtn, leaves, mynu, esc, W, later, home, lang: () => kid()?.lang, voice: () => lang().voice,
+  say: (text, then) => Voice.say(spoken(text), lang().voice, then, true), title: () => T().stories, ...lastHelpers(),
+  over: () => sittingDone(kid()) || dayOver(kid()), free: f => { freePlay = f; }, hold: () => { inRound = true; },
+  done: () => { const k = kid(); freeCount(k); return !ks().meal && !sittingDone(k) && !dayOver(k); }, after: () => afterRound(kid())});
 function freeDone() { const k = kid(); freeCount(k); afterRound(k); }
 
 /* ---------- mealtime: real pauses, never stars for eating, and steps towards meals without the phone ---------- */
@@ -1060,5 +1066,5 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
 }
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, rhymes, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, rhymes, stories, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
 }

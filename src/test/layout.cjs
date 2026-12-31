@@ -73,6 +73,12 @@ function check() {
         const games = await pg.$$eval('[data-g]', b => [...new Set(b.map(x => x.dataset.g))]);
         const free = await pg.$$eval('[data-f]', b => [...new Set(b.map(x => x.dataset.f))]);
         if (age === 8 || age === 3) for (const f of free) { await pg.evaluate(() => window.__mynu.route()); await sleep(60); await pg.click(`[data-f="${f}"]`).catch(() => {}); await snap(`${lang} ${f}`); }
+        // Story time: every page of every story, its question and its end
+        if (free.includes('stories')) for (const id of await pg.evaluate(() => window.STORIES.map(s => s.id))) {
+          await pg.evaluate(() => { window.__mynu.db().kids[0].sit = {done: 0, at: 0, start: 0}; window.__mynu.stories(); }); await sleep(60); await pg.click(`[data-story="${id}"]`).catch(() => {});
+          for (let p = 1; p <= 6 && await pg.$('#snext'); p++) { await snap(`${lang} story ${id} page ${p}`); await pg.click('#snext').catch(() => {}); }
+          await snap(`${lang} story ${id} question`); await pg.click('[data-c]').catch(() => {}); await snap(`${lang} story ${id} end`);
+        }
         if (age !== 8 && age !== 3) continue;
         // the shop: every shelf, and every thing as owned, affordable and not yet
         for (const shelf of ['mynu', 'garden', 'places', 'colours']) { await pg.evaluate(s => window.__mynu.shop(s), shelf); await snap(`${lang} shop ${shelf}`); }

@@ -18,7 +18,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `rhymes.js` (Rhyme time: 8 short rhymes, 4 English and 4 Hindi, said by Mynu line by line in her recorded voice with a soft sargam tune and a clap button; free play for ages 2 to 6, counted like Rangoli), `older.js` and `wordpower.js` (games for 9 to 13; their words in `lang/en-up.js` and `lang/hi-up.js`), `move.js` (moving to another phone), `about.js` (the About screen's words, for grown-ups), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `rhymes.js` (Rhyme time: 8 short rhymes, 4 English and 4 Hindi, said by Mynu line by line in her recorded voice with a soft sargam tune and a clap button; free play for ages 2 to 6, counted like Rangoli), `stories.js` (Story time: 8 picture stories in English and Hindi that Mynu reads aloud, for ages up to 6; one story is one round), `older.js` and `wordpower.js` (games for 9 to 13; their words in `lang/en-up.js` and `lang/hi-up.js`), `move.js` (moving to another phone), `about.js` (the About screen's words, for grown-ups), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../app/` | The iPhone and Android apps, built from this same `shell/` (see app/README.md) |
 | `voice/` | Mynu's recorded lines: `lines.mjs` (which sentences), `make.py` (records them with Kokoro), `rec/` (one mp3 per sentence). The game gets `shell/voice/en.bin`, `hi.bin` and `clips.js` |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
@@ -33,6 +33,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 - Check Rhyme time's rhymes (language, where each comes from, 4 to 8 lines, tunes the synth can play): `node test/rhymes.mjs`
 - Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
 - Check every answer in the games for older children, and how varied each level is: `node test/older.mjs`
+- Check Story time (pages in both languages, pictures, one right answer, no emoji in spoken text): `node test/stories.mjs`
 - Check the garden between visits (seeds growing a stage a day, visitors, the vase, moving phones): `node test/garden.mjs`
 - See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`
 - Check every screen at phone sizes in a real browser: `node test/layout.cjs ../docs` (see the first line of that file for what it needs)

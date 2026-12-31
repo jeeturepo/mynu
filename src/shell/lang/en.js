@@ -193,7 +193,7 @@
       makeWish: 'Make it my wish', myWish: 'My wish', wishSet: 'It is your wish now. Mynu will show you how many more stars you need.', wishOff: 'Okay, it is not your wish any more.', enough: 'You have enough stars for the {thing}!',
       visitors: {butterfly: 'butterfly', bee: 'bee', ladybird: 'ladybird', snail: 'snail', duck: 'duck', frog: 'frog', squirrel: 'squirrel', parrot: 'parrot', hedgehog: 'hedgehog',
         owl: 'owl', peacock: 'peacock', monkey: 'monkey', elephant: 'elephant', rabbit: 'rabbit', sparrow: 'sparrow', camel: 'camel', cow: 'cow', eagle: 'eagle'}},
-    free: 'Free play', rangoli: 'Rangoli', rangoliSay: 'Pick a colour, then touch the rangoli.', music: 'Music',
+    free: 'Free play', rangoli: 'Rangoli', rangoliSay: 'Pick a colour, then touch the rangoli.', stories: 'Stories', music: 'Music',
     musicSay: 'Touch the keys to sing: sa re ga ma pa dha ni sa!',
     rhymes: 'Rhymes', rhymesSay: "Let's sing a rhyme with Mynu! Clap along!", rhymeEnd: 'Shall we sing it again, or a new one?',
     rhymeLast: 'One last rhyme, then Mynu goes to sleep.', rhymeGrownup: 'Sing it with your grown-up!',

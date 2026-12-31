@@ -1,6 +1,6 @@
 :root{color-scheme:light;--sky:#bfe8ff;--grass:#3aa66a;--deep:#1f6b45;--sun:#ffc93c;--ink:#21313a;--card:#fffdf7;--coral:#ff7a59;--plum:#6c4ab6;--h:100dvh}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:var(--sky)}
+html{height:100%;background:var(--sky);touch-action:manipulation}
 body{margin:0;min-height:100%;background:var(--sky);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;
   overflow-x:clip;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transition:background .6s}
@@ -24,7 +24,9 @@ button:disabled{cursor:default}
 .round{width:54px;height:54px;border-radius:50%;background:var(--card);font-size:26px;display:grid!important;place-items:center;box-shadow:0 4px 0 #0002;flex:none}
 .round:active{transform:translateY(2px)}
 .lock{height:44px;padding:0 12px;border-radius:22px;background:#fff8;font-size:18px;position:relative;overflow:hidden}
-.hold i{position:absolute;inset:0;background:#ffc93caa;transform-origin:left;transform:scaleX(0);pointer-events:none}
+.holdtip::before{content:"";position:absolute;top:-8px;right:var(--caret,24px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.holdtip{pointer-events:none;position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 62px);right:10px;max-width:min(78vw,320px);margin:0;padding:10px 14px;border-radius:14px;background:#fff;color:#333;box-shadow:0 4px 16px #0003;font-size:15px;line-height:1.35}
+.hold i{position:absolute;inset:0;background:#ffc93c;transform-origin:left;transform:scaleX(0);pointer-events:none}
 .score{background:var(--sun);border-radius:999px;padding:6px 12px;font-weight:800;font-size:18px;box-shadow:0 3px 0 #d9a200}
 .me{font-size:30px}
 .leaves{display:flex;gap:4px}
@@ -188,8 +190,22 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .sw{display:flex;gap:12px;align-items:flex-start;padding:6px 0;font-size:16px}
 .sw input{width:26px;height:26px;flex:none;accent-color:var(--deep);margin-top:1px}
 .sw small{display:block;opacity:.75;font-size:14px}
-.kidrow details{font-size:15px;margin:4px 0 8px}
-.kidrow ul,.tips{margin:6px 0;padding-left:20px;font-size:15px}
+/* one card for each child in the grown-ups area: who, then Play and edit, then what they practised */
+.kidcard{border:2px solid #e2eae2;border-radius:18px;padding:6px 8px 4px;margin:10px 0;background:#fff}
+.kidcard.on{border-color:var(--deep);box-shadow:inset 0 0 0 1px var(--deep)}
+.kidhead{display:flex;align-items:center;gap:6px}
+.kidpick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;padding:4px;border-radius:12px}
+.kidpick .av{font-size:30px;line-height:1;flex:none}
+.kidpick b{display:block;font-size:17px;overflow-wrap:anywhere}
+.kidpick small{display:block;font-size:14px;color:#5a6660}
+.kidcard.on .kidpick b::after{content:" ✓";color:var(--deep)}
+.kidhead .pill{flex:none;min-height:44px;padding:8px 12px}
+.kidfoot{display:flex;align-items:flex-start;gap:8px;margin:10px 0 4px 4px}
+.kidfoot details{flex:1;min-width:0;font-size:15px;padding-top:10px}
+.kidfoot summary{list-style:none;cursor:pointer}.kidfoot summary::-webkit-details-marker{display:none}
+.kidfoot summary::after{content:"›";display:inline-block;margin-left:6px;font-weight:700;transition:transform .15s}.kidfoot details[open] summary::after{transform:rotate(90deg)}
+.kidfoot .pill.play{flex:none;min-height:44px;padding:8px 16px}
+.kidcard ul,.tips{margin:6px 0;padding-left:20px;font-size:15px}
 .tips li{margin-bottom:8px}
 .kids{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 .kid{background:var(--card);border-radius:24px;padding:14px 20px;min-width:130px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 #0002}
@@ -336,3 +352,18 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 .tile.pick .em{flex:none}
 .ex{white-space:nowrap}.ex i{font-family:Georgia,'Times New Roman',serif;font-weight:700}
 @media (orientation:landscape) and (max-height:500px){.play.mystery .answers{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.play.mystery .answers .choice{min-height:60px;font-size:clamp(16px,5vmin,24px);padding:4px 6px}.play.mystery .ask .bubble{font-size:16px;padding:6px 12px}}
+.fig{width:min(78vw,300px);height:auto;max-height:34vh;background:var(--card);border-radius:16px;padding:4px;box-shadow:0 4px 0 #0001}
+@media (max-height:500px){.fig{max-height:30vh;width:auto}}
+@media (orientation:landscape) and (max-height:500px){.play.geometry .answers{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.play.geometry .answers .choice{min-height:56px;font-size:clamp(15px,4.6vmin,22px);padding:4px 6px}.play.geometry .ask .bubble{font-size:15px;padding:6px 12px}.play.geometry{gap:8px}}
+@media (orientation:landscape) and (max-height:500px){
+ .play.geometry:has(.fig){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:12px;row-gap:8px;align-content:start}
+ .play.geometry:has(.fig)>*{grid-column:2}.play.geometry:has(.fig)>.bar{grid-column:1/-1;grid-row:1}
+ .play.geometry:has(.fig)>.fig{grid-column:1;grid-row:2/span 3;max-height:calc(100dvh - 90px);width:100%;align-self:start}
+ .play.geometry:has(.fig)>.ask{grid-row:2}.play.geometry:has(.fig)>.aid{grid-row:3}.play.geometry:has(.fig)>.answers{grid-row:4;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+ .play.geometry:has(.fig) .ask .mynu{display:none}
+ .play.geometry:has(.fig) .answers .choice{min-height:50px}
+}
+@media (orientation:portrait){.play:has(.aid .tip) .fig{max-height:24vh}}
+.play.geometry .ask .mynu{display:none}
+.play.geometry .answers .choice{min-height:64px}
+@media (max-height:700px) and (orientation:portrait){.play.geometry .ask .bubble{font-size:clamp(15px,4.4vw,19px);padding:8px 12px}.play.geometry .fig{max-height:28vh}.play.geometry:has(.aid .tip) .fig{max-height:19vh}.play.geometry .answers{gap:8px}}

@@ -118,7 +118,7 @@ Voice.onTalk(on => $$('.mynu').forEach(m => m.classList.toggle('talk', on)));
 let timers = [];
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const show = (html, cls = '') => {
-  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = '';
+  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = ''; holdTip(false);
   counting = !!kid() && !/night|grownups|blue|wait/.test(cls); // time counts on every child screen
   const sc = SCENES.find(s => s.id === kid()?.scene) || SCENES[0];
   document.documentElement.style.setProperty('--sky', sc.sky); document.documentElement.style.setProperty('--grass', sc.ground);
@@ -145,17 +145,27 @@ function route() {
 /* ---------- password, like Code Bench: checked on this phone, then remembered ---------- */
 async function hash(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 // Grown-ups: hold for 2 seconds, then the password. Children rarely get past both.
-function holdButton(btn, done, ms = 2000) {
+function holdButton(btn, done, ms = 2000, hint = btn.id === 'lock' ? P().holdHint : fill(P().holdHintBtn, {n: ms / 1000})) {
   let t, start; const fillBar = document.createElement('i'); btn.classList.add('hold'); btn.prepend(fillBar);
   const stop = () => { clearInterval(t); t = 0; fillBar.style.transform = 'scaleX(0)'; };
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); start = Date.now(); clearInterval(t);
-    t = setInterval(() => { const p = (Date.now() - start) / ms; fillBar.style.transform = `scaleX(${Math.min(p, 1)})`; if (p >= 1) { stop(); done(); } }, 40); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); start = Date.now(); clearInterval(t); holdTip(false);
+    t = setInterval(() => { const p = (Date.now() - start) / ms; fillBar.style.transform = `scaleX(${Math.min(p, 1)})`; if (p >= 1) { start = 0; stop(); done(); } }, 40); });
+  // a short tap says what to do, so a grown-up isn't left guessing; a small child gets only words they can't read yet
+  btn.addEventListener('pointerup', () => { if (t && start && Date.now() - start < ms) holdTip(hint, btn); stop(); });
+  for (const ev of ['pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
   btn.addEventListener('contextmenu', e => e.preventDefault());
   btn.addEventListener('click', e => e.preventDefault());
 }
 // Grown-ups have their own 4-digit PIN on this phone; it opens the grown-ups area and extra play
 const PIN_WAITS = [5, 15, 60, 240]; // minutes the gate waits after each round of 3 wrong PINs
+function holdTip(on, near) {
+  document.querySelector('.holdtip')?.remove(); clearTimeout(holdTip.t); if (!on) return;
+  const p = document.createElement('p'); p.className = 'holdtip'; p.setAttribute('role', 'status'); p.textContent = on; document.body.append(p);
+  // just under the button it is about, never over it
+  if (near) { const r = near.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 10) + 'px'; p.style.setProperty('--caret', Math.max(12, Math.round(innerWidth - 10 - (r.left + r.width / 2) - 8)) + 'px'); }
+  holdTip.t = setTimeout(() => p.remove(), 6000);
+}
+document.addEventListener('pointerdown', () => holdTip(false), {capture: true});
 const pinOk = async p => !!db.pin && (await hash('pin:' + p.trim())) === db.pin;
 function grownUpGate(then, back) {
   if (!db.pin) return setPin(then);
@@ -879,9 +889,9 @@ function parent(first) {
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
     ${k && !first ? `<div class="row wrap"><button type="button" class="big" id="play">${esc(k.sit.done || k.sit.start ? pp.another : pp.done)}</button><button type="button" class="pill" id="end">${esc(pp.endNow)}</button></div>` : ''}
     <div class="panel"><h2>${esc(pp.kids)}</h2>
-      ${db.kids.map(c => `<div class="kidrow"><div class="row"><button type="button" class="pill${c === k ? ' on' : ''}" data-pick="${c.id}">${esc(c.av)} ${esc(c.name || '…')} · ${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</button>
-        <button type="button" class="pill" data-edit="${c.id}" aria-label="Edit">✏️</button>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}">▶ ${esc(fill(pp.switchTo, {name: c.name || c.av}))}</button>` : ''}</div>
-        <details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details></div>`).join('')}
+      ${db.kids.map(c => `<div class="kidcard${c === k ? ' on' : ''}"><div class="kidhead"><button type="button" class="kidpick" data-pick="${c.id}" aria-pressed="${c === k}"><span class="av">${esc(c.av)}</span><span><b>${esc(c.name || '…')}</b><small>${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</small></span></button>
+        <button type="button" class="pill edit" data-edit="${c.id}" aria-label="Edit">✏️</button></div>
+        <div class="kidfoot"><details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}" aria-label="${esc(fill(pp.switchTo, {name: c.name || c.av}))}">▶ ${esc(pp.playShort)}</button>` : ''}</div></div>`).join('')}
       <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
     ${k ? `<div class="panel"><h2>${esc(pp.playTime)}</h2><p class="fine">${esc(fill(pp.perKid, {name: k.name || k.av}))} ${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
       ${k.age < 2 ? `<p class="bubble soft">${esc(pp.under2)}</p>` : ''}
@@ -990,8 +1000,6 @@ else if ('serviceWorker' in navigator && (location.protocol === 'https:' || loca
 // No pinch zoom, double-tap zoom or long-press menus while playing
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
-let lastTouch = 0;
-document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('input')) e.preventDefault(); lastTouch = now; }, {passive: false});
 
 /* ---------- a new address (mynu.in): the old one hands everything over by itself ----------
    On the old address, once the new one answers, the next quiet screen opens the new address with

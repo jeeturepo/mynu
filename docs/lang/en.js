@@ -202,7 +202,7 @@
     rupees: '{n} rupees', rupees1: 'one rupee',
     p: {
       gateTitle: 'For grown-ups', gateHold: 'Hold the button to open', gatePw: 'Password', open: 'Open', wrong: "That's not it. Try again.",
-      lock: 'Grown-ups', back: 'Back', done: 'Done',
+      lock: 'Grown-ups', holdHint: 'Grown-ups: hold the lock for 2 seconds, then type your PIN.', holdHintBtn: 'Keep your finger on the button for {n} seconds.', back: 'Back', done: 'Done',
       kids: 'Children', addKid: 'Add a child', name: 'Name (optional)', age: 'Age', years: '{n} years', lang: 'Language',
       avatar: 'Picture', save: 'Save', remove: 'Remove', sureRemove: 'Tap again to remove their garden and progress',
       playTime: 'Play time', rounds: 'Rounds in one sitting', aboutMin: 'about {n} minutes', askMore: 'Ask for the password to play more',
@@ -252,7 +252,7 @@
       forgotPin: 'Forgot the PIN?', forgotTitle: 'Reset the grown-up PIN', forgotHelp: 'A new PIN can be chosen on this phone after 6 am tomorrow. Children, stars and progress stay. To ask for it, hold the button for 10 seconds, then type RESET.', resetWaiting: 'A new PIN can be chosen here after 6 am tomorrow. Until then the PIN you have still works.', resetCancel: 'Cancel the reset', resetAsked: 'Someone asked to reset the PIN on this phone. If that was not you, cancel it in the grown-ups area.', resetAsked2: 'Someone asked to reset the PIN. A new one can be chosen after 6 am.', wasMe: 'Yes, that was me', holdTen: 'Hold for 10 seconds', typeReset: 'Type RESET to choose a new PIN', resetPin: 'Choose a new PIN',
       pinWasReset: 'The grown-up PIN was reset on: {d}. If that was not you, a child may have done it: check the limits and choose a new PIN.',
       recheck: 'Check the reading step again',
-      switchTo: 'Play as {name}',
+      switchTo: 'Play as {name}', playShort: 'Play',
       breaks: 'Short break after each sitting', daily: 'Play time each day', dailyNote: 'Doctors advise at most 1 hour a day from age 2 to 5, and under 2 hours from 5 to 10. 150 and 180 minutes are more than that.', off: 'No limit', min: '{n} min',
       today: 'Played today: {n} minutes',
       scores: 'Show stars and rewards', resetToday: 'Reset today',

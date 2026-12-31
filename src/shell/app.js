@@ -73,6 +73,11 @@ const dayLeft = k => k.set.daily > 0 ? k.set.daily + extraToday(k) - (k.today.d 
 const sitMax = k => k.sit.max || k.set.sitMax;
 const sitLeft = k => k.sit.start ? sitMax(k) - (Date.now() - k.sit.start) / 60000 : sitMax(k);
 const dayOver = k => dayLeft(k) <= 0;
+// Bedtime, chosen by a grown-up for each child (off unless chosen): from an hour before it until 6 am Mynu is asleep.
+// More time from the grown-ups button still works; a round under way finishes first.
+const BEDS = [0, 19, 20, 21, 22];
+const bedNow = (k, at = Date.now()) => { const b = k.set.bed; if (!b) return false; const h = new Date(at).getHours(); return (h >= b - 1 || h < 6) && !(k.late > Date.now()); };
+const hourText = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'}); };
 function sittingDone(k = kid()) {
   // minutes that ran out while the app was closed: the break counts from when they ran out
   if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + sitMax(k) * 60000); }
@@ -86,7 +91,7 @@ setInterval(() => {
     if (k.today.d !== today()) k.today = {d: today(), ms: 0};
     k.today.ms += Math.min(now - lastTick, 5000); k.sit.start ||= now; save();
     // time is up: end now on any screen except in the middle of a round, which finishes first
-    if (!inRound && (dayOver(k) || sittingDone(k))) {
+    if (!inRound && (dayOver(k) || sittingDone(k) || bedNow(k))) {
       if (sitLeft(k) <= 0 && k.sit.done < k.set.rounds) { k.sit.done = k.set.rounds; k.sit.at = now; } // the break starts now
       if (freePlay) { inRound = true; freePlay(); } else home();
     }
@@ -353,6 +358,7 @@ function home() {
   const k = kid(); if (!k) return route();
   gardenDay(k);
   if (dayOver(k)) return dayDone();
+  if (bedNow(k)) return dayDone(true);
   if (sittingDone(k)) return rest();
   if (k.set.meal && k.set.mealStep === 3) return talkCards();
   const fit = GAMES.filter(g => fits(k, g)).sort((a, b) => (k.age >= 11 && !!b.up) - (k.age >= 11 && !!a.up)), others = GAMES.filter(g => !fits(k, g)), star = mynuPick(k); // from 11, the games made for their age come first
@@ -793,7 +799,7 @@ const sleepyFinish = () => { $('.bubble').textContent = T().finishUp; speak(spok
 // the corner stays, so the rhyme can end with Mynu sleepy. onTimeUp is called when the sitting's time runs out.
 function rhymes() {
   Rhymes.open({show, bar, homeBtn, mynu, esc, later, home, kid, T, voice: code => LL(code).voice, say: (text, codes, then) => { const t = spoken(text); Voice.say(t, codes, then, !Voice.recorded(t, codes)); }, // Mynu's own voice for the rhymes and her lines here; the phone's for a tapped word
-    hum: Voice.hum, clap: Voice.clap, over: () => dayOver(kid()) || sittingDone(kid()), onTimeUp: f => { freePlay = f; },
+    hum: Voice.hum, clap: Voice.clap, over: () => dayOver(kid()) || sittingDone(kid()) || bedNow(kid()), onTimeUp: f => { freePlay = f; },
     ...lastHelpers(), meal: () => !!ks().meal,
     round: () => { const k = kid(); freeCount(k); if (ks().meal) { afterRound(k); return false; } return true; }});
 }
@@ -801,7 +807,7 @@ const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.don
 // Story time (stories.js): one story is one round, like a rhyme; its end goes where any round goes (afterRound), mealtime too
 const stories = () => StoryTime.open({show, bar, homeBtn, leaves, mynu, esc, W, later, home, lang: () => kid()?.lang, voice: () => lang().voice,
   say: (text, then) => Voice.say(spoken(text), lang().voice, then, true), title: () => T().stories, ...lastHelpers(),
-  over: () => sittingDone(kid()) || dayOver(kid()), free: f => { freePlay = f; }, hold: () => { inRound = true; },
+  over: () => sittingDone(kid()) || dayOver(kid()) || bedNow(kid()), free: f => { freePlay = f; }, hold: () => { inRound = true; },
   done: () => { const k = kid(); freeCount(k); return !ks().meal && !sittingDone(k) && !dayOver(k); }, after: () => afterRound(kid())});
 function freeDone() { const k = kid(); freeCount(k); afterRound(k); }
 
@@ -833,15 +839,15 @@ function talkCards() { // step 3: no games, just things to talk about at the tab
 /* ---------- endings: Mynu ends the play, not the grown-up ---------- */
 // When can this child play again? 'tomorrow', 'grownup' (no next sitting starts by itself) or a time in ms
 function opensAt(k) {
-  if (dayOver(k)) return 'tomorrow';
+  if (dayOver(k) || bedNow(k)) return 'tomorrow';
   if (!k.set.autoNext) return 'grownup';
   const at = k.sit.at + breakMin(k) * 60000; // the next sitting starts by itself after the break
-  return dayLeft(k) < 3 ? 'tomorrow' : at;
+  return dayLeft(k) < 3 || bedNow(k, at) ? 'tomorrow' : at; // a break that ends after the bedtime cut-off ends tomorrow
 }
 const clockTime = ms => new Date(ms).toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'});
 function whenText(k) {
   const at = opensAt(k), t = T(), pp = P();
-  if (at === 'tomorrow') return {child: t.playAgainTomorrow, grown: k.set.daily ? fill(pp.opensTomorrow, {n: k.set.daily + extraToday(k)}) : ''};
+  if (at === 'tomorrow') return {child: t.playAgainTomorrow, grown: !dayOver(k) && k.set.bed ? fill(pp.opensBed, {t: hourText(k.set.bed - 1)}) : k.set.daily ? fill(pp.opensTomorrow, {n: k.set.daily + extraToday(k)}) : ''};
   if (at === 'grownup') return {child: t.playAgainGrownup, grown: pp.opensGrownup};
   // rounded to 5 minutes, so it reads as "about" and isn't a clock to watch
   const min = Math.max(0, Math.ceil((at - Date.now()) / 60000)), n = Math.max(5, Math.ceil(min / 5) * 5);
@@ -863,6 +869,7 @@ function unlock(back) {
       const n = +b.dataset.more;
       // the day's limit grows by n, and a short sitting of n minutes starts now
       if (k.set.daily > 0) k.extra = {d: today(), min: extraToday(k) + n};
+      if (bedNow(k)) k.late = Date.now() + n * 60000; // past the bedtime cut-off, for these minutes only
       k.sit = {done: 0, at: 0, start: Date.now(), max: n}; log('+' + n); go();
     });
     $('#endb')?.addEventListener('click', () => { k.sit = {done: 0, at: 0, start: 0}; log('end'); go(); });
@@ -873,7 +880,7 @@ function rest() {
   const k = kid(); if (k.set.meal) { k.set.meal = false; save(); applySettings(); } // mealtime mode ends with the sitting
   const mission = pick(T().missions);
   // once a minute, quietly: when the break is over, show a silent "Mynu is awake" screen that waits for a tap
-  const check = setInterval(() => { if (!$('.calm.resting')) return clearInterval(check); if (!sittingDone(k) && !dayOver(k)) { clearInterval(check); awake(); return; }
+  const check = setInterval(() => { if (!$('.calm.resting')) return clearInterval(check); if (!sittingDone(k) && !dayOver(k) && !bedNow(k)) { clearInterval(check); awake(); return; }
     const w = whenText(k); $('.when').textContent = '⏳ ' + w.child; const g = $('.grownwhen'); if (g) g.textContent = w.grown; }, 60000);
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T10('sessionDone'))}</p>
     ${k.set.breaks ? `<p class="bubble soft">${esc(T10('stretch'))}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
@@ -885,13 +892,15 @@ function awake() {
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<button class="eat" id="wake" aria-label="Mynu">${mynu()}</button><p class="bubble">${esc(T().awake)}</p></section>`, 'blue');
   wireLock(awake); $('#wake').onclick = home; // no sound: the child comes back only if they want to
 }
-function dayDone() {
+function dayDone(bed = false) {
   // the day ends by pointing towards family, off the screen
-  const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '';
-  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone + tell)}</p>
+  const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '', bye = bed ? T().bedSoon : T().dayDone;
+  if (bed && k.set.meal) { k.set.meal = false; save(); applySettings(); }
+  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(bye + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
-  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
-  wireLock(dayDone); holdButton($('#unlock'), () => unlock(dayDone));
+  if (bed) Voice.lullaby();
+  later(() => speak(bye, () => tell && speak(tell)), bed ? 900 : 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
+  const back = () => dayDone(bed); wireLock(back); holdButton($('#unlock'), () => unlock(back));
 }
 
 /* ---------- grown-ups ---------- */
@@ -958,6 +967,7 @@ function parent(first) {
       ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
       ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
+      <p>🌙 ${esc(pp.bed)}</p><div class="row wrap">${BEDS.map(h => `<button type="button" class="pill${(s.bed || 0) === h ? ' on' : ''}" data-bed="${h}">${esc(h ? hourText(h) : pp.off)}</button>`).join('')}</div><p class="fine">${esc(s.bed ? fill(pp.bedNote, {t: hourText(s.bed - 1)}) : pp.bedOff)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
@@ -979,6 +989,7 @@ function parent(first) {
   // only a grown-up switches who is playing, so a child can't move to a sibling's profile to get more time
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });
+  $$('[data-bed]').forEach(b => b.onclick = () => { s.bed = +b.dataset.bed; delete k.late; save(); again(); }); // not a limit that follows the age, so the age limits still do
   $$('[data-kidflag]').forEach(c => c.onchange = () => { s[c.dataset.kidflag] = c.checked; s.auto = false; save(); applySettings(); });
   $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); if (c.dataset.allflag === 'voice') { $('#voices').innerHTML = voicePanel(pp); wireVoices(pp); } });
   wireVoices(pp); Voice.onVoices(() => { const box = $('#voices'); if (box && !box.contains(document.activeElement)) { box.innerHTML = voicePanel(pp); wireVoices(pp); } });
@@ -1017,7 +1028,7 @@ function editKid(k, isNew) {
   $('#out').onclick = () => parent(!db.kids.length);
   $('form').onsubmit = e => {
     e.preventDefault(); k.name = $('#nm').value.trim(); k.lang = lg; k.av = av; const say = $('#say').value.trim(); if (say) k.say = say; else delete k.say;
-    if (age !== k.age || isNew) { k.age = age; if (k.set.auto) k.set = kidDefaults(age); } // limits follow the age until a grown-up changes them
+    if (age !== k.age || isNew) { k.age = age; if (k.set.auto) k.set = {...kidDefaults(age), ...(k.set.bed && {bed: k.set.bed})}; } // limits follow the age until a grown-up changes them
     if (isNew) { db.kids.push(k); db.now = k.id; }
     flushSave(); applySettings(); parent(false);
   };

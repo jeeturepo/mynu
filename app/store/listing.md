@@ -19,14 +19,14 @@ https://mynu.in/privacy.html and https://mynu.in/support.html.
 | Field | Text |
 | --- | --- |
 | App Store subtitle (30) | Learning games for little ones |
-| App Store promotional text (170) | Fifteen calm learning games for ages 1½ to 10, in English and Hindi. Mynu reads every question aloud. No ads, no purchases, no tracking, and no internet needed. |
-| Google Play short description (80) | Calm learning games for ages 1½ to 10 in English and Hindi. No ads, no tracking. |
+| App Store promotional text (170) | Fifteen calm learning games for ages 1½ to 13, in English and Hindi. Mynu reads every question aloud. No ads, no purchases, no tracking, and no internet needed. |
+| Google Play short description (80) | Calm learning games for ages 1½ to 13 in English and Hindi. No ads, no tracking. |
 | App Store keywords (100) | toddler,preschool,kids,learning,abc,phonics,counting,numbers,hindi,english,reading,maths,shapes |
 
 ### Description (both stores; up to 4,000 characters)
 
 ```
-Mynu the mynah bird hosts fifteen short learning games for children from 1½ to 10, in English or Hindi. Mynu says every question out loud with the phone's own voice, so children who can't read yet can play on their own.
+Mynu the mynah bird hosts fifteen short learning games for children from 1½ to 13, in English or Hindi. Mynu says every question out loud with the phone's own voice, so children who can't read yet can play on their own.
 
 GAMES THAT GROW WITH YOUR CHILD
 Each game starts at your child's age, gets harder when they do well and easier when it's hard. New questions keep coming, so they rarely see the same one twice.
@@ -113,7 +113,7 @@ The app's Info.plist already says it uses no non-exempt encryption (`ITSAppUsesN
 - **Notes for the reviewer** (paste):
 
 ```
-Mynu's Garden is a learning game for children aged 1½ to 10. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
+Mynu's Garden is a learning game for children aged 1½ to 13. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
 
 Parental gate: on first launch a short guide is followed by the grown-up choosing a 4-digit PIN. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the privacy policy, play-time limits and all settings) is inside that area. The only links that leave the app are inside the grown-ups area: a mailto link to the developer (privacy page, help page and About screen), and, on the About screen, links to the developer's profile (jeetu.in) and to the project's write-up on GitHub, which open in the phone's browser. There are no ads and no purchases. A forgotten PIN can only be replaced after holding a button for 10 seconds, typing RESET, waiting until 6 am the next day and answering a sum written in words.
 

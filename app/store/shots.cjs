@@ -95,7 +95,7 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
     pages['/feature.html'] = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1024px;height:500px;overflow:hidden;font-family:system-ui,Roboto,"Noto Sans",sans-serif}
       body{background:linear-gradient(#bfe8ff 0,#d9f2ff 80%,#3aa66a 80.2%,#2f8f5a);display:flex;align-items:center;gap:40px;padding:0 70px;box-sizing:border-box}
       img{width:280px;height:280px;border-radius:62px;box-shadow:0 14px 30px #0003} h1{margin:0;font-size:68px;color:#1f3a2c;line-height:1;white-space:nowrap} p{margin:16px 0 0;font-size:30px;color:#21313a;line-height:1.3}</style></head>
-      <body><img src="/game/icon-512.png"><div><h1>Mynu's Garden</h1><p>Learning games for ages 1½ to 10,<br>in English and Hindi</p></div></body></html>`;
+      <body><img src="/game/icon-512.png"><div><h1>Mynu's Garden</h1><p>Learning games for ages 1½ to 13,<br>in English and Hindi</p></div></body></html>`;
     await pg.goto(base + '/feature.html'); await sleep(400);
     await pg.screenshot({path: path.join(out, 'android-feature-graphic.png')}); await pg.close();
     console.log('made feature graphic');

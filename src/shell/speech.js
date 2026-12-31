@@ -1,5 +1,6 @@
-// Speaking and sounds. Speech uses the phone's own voices, which work offline on iPhone and Android.
-// Sounds are made on the fly with Web Audio, so there are no sound files to download.
+// Speaking and sounds. Mynu's fixed lines (hello, well done, the garden, mealtime ...) are recordings saved with the game
+// (voice/, made by voice/make.py); everything else uses the phone's own voices. Both work offline on iPhone and Android.
+// Sounds are made on the fly with Web Audio, so there are no sound files for them.
 {
 let voices = [], unlocked = false, ac, opts = {voice: true, sound: true, rate: 1, pick: {}}, changed = () => {};
 // the voice each language started with, kept until the game opens again, so Mynu never changes voice in the middle of play;
@@ -52,8 +53,49 @@ function unlock() {
 addEventListener('pointerdown', unlock, {capture: true});
 addEventListener('touchend', unlock, {capture: true});
 let gen = 0, talking = () => {};
+// ---------- recordings ----------
+// A sentence's short name, the same as voice/lines.mjs gives it (FNV-1a)
+const clipName = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const sentences = s => s.trim().replace(/\s+/g, ' ').split(/(?<=[.!?।])\s+/).filter(Boolean);
+const CLIPS = window.CLIPS || {}, have = {}; for (const lc in CLIPS) have[lc] = new Set(Object.keys(CLIPS[lc]));
+// each language's recordings are one file (voice/en.bin), kept for the visit; a sentence is cut out of it and decoded when needed
+const packs = new Map();
+const pack = lc => { if (!packs.has(lc)) packs.set(lc, fetch(`voice/${lc}.bin`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { packs.delete(lc); throw e; })); return packs.get(lc); };
+const fetchClip = (lc, n) => pack(lc).then(b => { const [at, len] = CLIPS[lc][n]; return b.slice(at, at + len); });
+const decode = buf => new Promise((ok, no) => { try { const p = ac.decodeAudioData(buf, ok, no); p?.catch?.(no); } catch (e) { no(e); } });
+let src = null;
+// Play the recordings of every sentence, one after another. If one can't be played, the phone's voice says the rest.
+function playClips(list, lc, codes, onend) {
+  const my = ++gen; let i = 0, over = false, wait;
+  try { speechSynthesis.cancel(); } catch {}
+  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume?.(); } catch {}
+  const rest = () => { if (over || my !== gen) return; over = true; clearTimeout(wait); gen--; tts(list.slice(i).join(' '), codes, onend); };
+  const next = () => {
+    if (over || my !== gen) return;
+    if (i >= list.length) { over = true; talking(false); onend?.(); return; }
+    wait = setTimeout(rest, 2500); // a file that takes too long: the phone's voice says the rest
+    fetchClip(lc, clipName(list[i])).then(decode).then(buf => {
+      if (over || my !== gen) return;
+      if (!ac || ac.state !== 'running') throw new Error('no sound yet');
+      clearTimeout(wait);
+      const s = ac.createBufferSource(), r = opts.rate < 1 ? .9 : 1; s.buffer = buf; s.playbackRate.value = r; s.connect(ac.destination);
+      let done = false; const fin = () => { if (done) return; done = true; clearTimeout(dog); if (src === s) src = null; i++; if (my === gen) setTimeout(next, i < list.length ? 160 : 0); };
+      const dog = setTimeout(fin, buf.duration / r * 1000 + 1500);
+      s.onended = fin; src = s; talking(true); s.start();
+    }).catch(rest);
+  };
+  next();
+  return true;
+}
 // Say something. Anything still being said stops first, so taps never pile up.
-function say(text, codes, onend, tried) {
+// A recording is used only when every sentence has one, so one line is never said in two voices.
+function say(text, codes, onend) {
+  if (!opts.voice || !text) { onend?.(); return false; }
+  const lc = fam(codes), list = sentences(text);
+  if (opts.clips !== false && have[lc] && list.length && list.every(x => have[lc].has(clipName(x)))) return playClips(list, lc, codes, onend);
+  return tts(text, codes, onend);
+}
+function tts(text, codes, onend, tried) {
   if (!opts.voice || !text || !('speechSynthesis' in window)) { onend?.(); return false; }
   // Some Android phones list no voices at all and still speak: then let the phone choose by language
   const v = tried?.voiceURI ? tried : voiceFor(codes);
@@ -76,7 +118,7 @@ function say(text, codes, onend, tried) {
       const fallback = mark => {
         if (tried || !v || my !== gen) return false;
         const w = voiceFor(codes, true); if (!w || w.voiceURI === v.voiceURI) return false;
-        if (mark) failed.add(v.voiceURI); stop(); gen--; say(text, codes, onend, w); return true;
+        if (mark) failed.add(v.voiceURI); stop(); gen--; tts(text, codes, onend, w); return true;
       };
       // a voice that never says it has finished must not leave a game waiting: carry on after a generous time
       dog = setTimeout(end, 4000 + long);
@@ -99,7 +141,7 @@ function say(text, codes, onend, tried) {
   } catch { onend?.(); return false; }
   return true;
 }
-const hush = () => { gen++; try { speechSynthesis.cancel(); } catch {} talking(false); };
+const hush = () => { gen++; try { speechSynthesis.cancel(); } catch {} try { src?.stop(); } catch {} src = null; talking(false); };
 function tone(notes, type = 'sine', vol = .12) {
   if (!opts.sound) return;
   try {
@@ -117,7 +159,7 @@ function tone(notes, type = 'sine', vol = .12) {
 // Sargam on a gentle marimba-like tone: Sa Re Ga Ma Pa Dha Ni Sa
 const SARGAM = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];
 window.Voice = {
-  say, hush, voiceFor, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f of new Set([...Object.keys(o.pick), ...Object.keys(opts.pick)])) if (o.pick[f] !== opts.pick[f]) failed.delete(o.pick[f]); Object.assign(opts, o); },
+  say, tts, hush, voiceFor, recorded: (text, codes) => { const lc = fam(codes); return !!have[lc] && sentences(text).every(x => have[lc].has(clipName(x))); }, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f of new Set([...Object.keys(o.pick), ...Object.keys(opts.pick)])) if (o.pick[f] !== opts.pick[f]) failed.delete(o.pick[f]); Object.assign(opts, o); },
   onTalk: f => talking = f,
   // the grown-ups area is a break in play: a newly downloaded voice can start now
   renew: () => { for (const k in kept) delete kept[k]; },

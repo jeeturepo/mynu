@@ -3,14 +3,21 @@
 import fs from 'fs';
 const code = fs.readFileSync(new URL('../shell/speech.js', import.meta.url), 'utf8');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
-function phone(list) {
-  const said = [], g = {voices: list.map(v => ({localService: true, ...v, voiceURI: v.voiceURI || v.name}))};
+function phone(list, clips) {
+  const said = [], played = [], g = {voices: list.map(v => ({localService: true, ...v, voiceURI: v.voiceURI || v.name}))};
   g.speechSynthesis = {getVoices: () => g.voices, speaking: false, pending: false, cancel() {}, resume() {}, addEventListener(t, f) { g.changed = f; },
     speak(u) { said.push(u); setTimeout(() => (u.voice && !u.voice.localService && g.offline ? u.onerror?.({error: 'network'}) : u.onend?.()), 0); }};
   g.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   g.window = g; g.addEventListener = () => {};
+  if (clips) { // recordings: a pretend sound system that plays each file in 10 ms, and files that can be missing
+    // each language's file holds sentence i as ten bytes of the value i
+    g.CLIPS = Object.fromEntries(Object.entries(clips).map(([lc, names]) => [lc, Object.fromEntries(names.map((n, i) => [n, [i * 10, 10]]))])); g.missing = new Set();
+    g.fetch = async url => g.missing.has(url) ? {ok: false, status: 404} : {ok: true, arrayBuffer: async () => { const b = new Uint8Array(500); for (let i = 0; i < 500; i++) b[i] = Math.floor(i / 10); return b.buffer; }};
+    g.AudioContext = class { constructor() { this.state = g.asleep ? 'suspended' : 'running'; this.destination = {}; } resume() {} decodeAudioData(b, ok) { ok({duration: .01, id: new Uint8Array(b)[0]}); }
+      createBufferSource() { const s = {playbackRate: {value: 1}, connect() {}, start() { played.push(clips.en[s.buffer.id]); setTimeout(() => s.onended?.(), 10); }, stop() {}}; return s; } };
+  }
   new Function(...Object.keys(g), code + '\nreturn window.Voice;').call(g, ...Object.values(g));
-  return {V: g.window.Voice, said, g};
+  return {V: g.window.Voice, said, played, g};
 }
 const EN = ['en-IN', 'en-GB', 'en-US', 'en'], HI = ['hi-IN', 'hi'];
 // an iPhone with a plain Indian English voice, a downloaded Enhanced one, a Premium American one and the joke voices
@@ -85,6 +92,26 @@ cx.g.speechSynthesis.speak = u => { cx.said.push(u); if (u.voice.voiceURI === 'l
 cx.g.speechSynthesis.cancel = () => cx.said.at(-1)?.onerror?.({error: 'canceled'});
 let m = 0; cx.V.say('Hi', EN, () => m++); await new Promise(r => setTimeout(r, 4400)); ok(m === 1 && cx.said.at(-1).voice.voiceURI === 'loc', 'immediate cancel error: done once, got ' + m);
 ok(cx.V.failed('net') && (cx.V.retry('net'), !cx.V.failed('net')), 'a grown-up can try a failed voice again');
+// recordings: a line whose every sentence is recorded plays them in order; anything else uses the phone's voice
+const name = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const rec = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('You did it!'), name('A new flower for your garden.'), name('Well done!')]});
+await new Promise(r => rec.V.say('You did it! A new flower for your garden.', EN, r));
+ok(rec.played.join() === [name('You did it!'), name('A new flower for your garden.')].join() && rec.said.length === 0, 'recorded sentences play in order: ' + rec.played);
+await new Promise(r => rec.V.say('Well done! What is 3 plus 4?', EN, r)); ok(rec.said.at(-1)?.text === 'Well done! What is 3 plus 4?', 'a line with an unrecorded sentence is said by the phone, all of it');
+ok(rec.V.recorded('Well done!', EN) && !rec.V.recorded('Well done!', HI), 'recordings are per language');
+rec.V.set({clips: false}); const before = rec.played.length; await new Promise(r => rec.V.say('Well done!', EN, r)); ok(rec.played.length === before && rec.said.at(-1).text === 'Well done!', 'grown-ups can turn recordings off');
+rec.V.set({clips: true});
+// a missing file: the phone's voice says the rest, once
+const mi = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('You did it!'), name('A new flower for your garden.')]});
+mi.g.missing.add('voice/en.bin'); let c = 0;
+await new Promise(r => mi.V.say('You did it! A new flower for your garden.', EN, () => { c++; r(); })); await new Promise(r => setTimeout(r, 50));
+ok(c === 1 && mi.played.length === 0 && mi.said.at(-1)?.text === 'You did it! A new flower for your garden.', 'file missing: the phone says it, done once (' + c + ')');
+// before the first touch on an iPhone sound is asleep: the phone's voice is tried instead of silence
+const zz = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Well done!')]}); zz.g.asleep = true;
+await new Promise(r => zz.V.say('Well done!', EN, r)); ok(zz.played.length === 0 && zz.said.at(-1)?.text === 'Well done!', 'sound asleep: phone voice');
+// hush stops a recording and no "done" comes after
+const hu = phone([{name: 'Rishi', lang: 'en-IN'}], {en: [name('Yes!'), name('Well done!')]}); let d = 0;
+hu.V.say('Yes! Well done!', EN, () => d++); await new Promise(r => setTimeout(r, 5)); hu.V.hush(); await new Promise(r => setTimeout(r, 300)); ok(d === 0 && hu.played.length <= 1, 'hush stops recordings');
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

@@ -20,7 +20,7 @@ const KEY = 'mynu.v1';
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
-db.set = {sound: true, voice: true, ...db.set};
+db.set = {sound: true, voice: true, clips: true, ...db.set};
 for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; if (k.set.auto && (k.set.v || 1) < LIMIT_V) { const f = forAge(k.age); Object.assign(k.set, {rounds: f.rounds, daily: f.daily, sitMax: f.sitMax}); } k.set.v = LIMIT_V; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
@@ -31,7 +31,7 @@ const kid = () => db.kids.find(k => k.id === db.now);
 const newKid = () => Garden.upgrade(Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
   games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}}));
 const ks = () => kid()?.set || kidDefaults(4);
-const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}});
+const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}, clips: db.set.clips !== false});
 applySettings();
 
 /* ---------- words ---------- */
@@ -828,7 +828,9 @@ function voicePanel(pp) {
   return rows.join('') + `<p class="fine">${esc(db.set.voice ? pp.voiceTry + (sparkle ? ' ' + pp.voiceSparkle : '') : pp.voiceOff)}</p><p class="fine">${esc(pp.voiceSame)}</p>${plain ? `<p class="bubble soft">💡 ${esc(pp.betterVoice)} ${esc(tip)}</p>` : `<details><summary>${esc(pp.betterVoice)}</summary><p class="fine">${esc(tip)}</p></details>`}`;
 }
 function wireVoices(pp) {
-  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  // ▶ beside a language plays the phone's voice; ▶ beside Mynu's recorded voice plays a recording
+  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.tts(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  $$('[data-rec]').forEach(b => b.onclick = () => { const L = LL(b.dataset.rec); Voice.say(L.t.voicePreview, L.voice); });
   $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
   $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
 }
@@ -860,6 +862,7 @@ function parent(first) {
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
+      ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>

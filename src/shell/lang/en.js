@@ -210,7 +210,7 @@
       sound: 'Sound effects', voice: 'Spoken words', speed: 'Voice speed', slow: 'Slow', normal: 'Normal', test: 'Test voice',
       noVoice: 'This device has no {lang} voice. Pictures and text still work.',
       voiceAuto: 'Automatic: best on this phone ({name})', voiceOnline: 'needs internet', voiceGone: 'The voice you chose earlier is no longer on this phone, so Mynu is using the best one here.',
-      voiceTry: 'Pick a voice and tap ▶ to hear it.', voiceSparkle: '✨ marks the more natural voices.', voiceFailed: 'This voice needs the internet, so Mynu is using {name} for now. Tap ▶ to try it again.', voiceOff: 'Turn on "Spoken words" above to hear the voices.',
+      voiceTry: 'Pick a voice and tap ▶ to hear it.', voiceSparkle: '✨ marks the more natural voices.', clips: "Mynu's recorded voice", clipsHelp: "Mynu's own words (hello, well done, the garden, mealtime) are recorded in a natural voice. Questions with names and numbers use the phone's voice chosen below.", voiceFailed: 'This voice needs the internet, so Mynu is using {name} for now. Tap ▶ to try it again.', voiceOff: 'Turn on "Spoken words" above to hear the voices.',
       voiceSame: 'A clear voice helps your child hear the sounds in words. If you change the voice, tell your child it is still Mynu.',
       accentTip: 'For letters and spelling, an Indian or British English voice sounds like what your child hears at school: it says "zed" for Z and says the "t" in "letter" clearly.',
       betterVoice: 'You can download a more natural-sounding voice for free.',

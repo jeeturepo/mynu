@@ -21,10 +21,11 @@ function balanced(right, pool, must) {
 // last place (80 → 70, 90; 1,000 → 750, 1,250); 0.5, 0.25 or 0.1 steps for decimals. Slips that would need rounding, or are far off, are dropped.
 const NICE = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000];
 const places = v => { for (let d = 0; d < 3; d++) if (Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-9) return d; return 3; };
-const four = (right, slips, spread) => {
+const four = (right, slips, spread, exact) => { // exact: step by spread itself (180° for polygon sums)
   right = round2(right); const d = places(right);
   let step;
-  if (!d) { let tz = 1; while (right % (tz * 10) === 0 && tz < 1000) tz *= 10; const want = Math.max(spread, tz >= 100 ? tz / 4 : tz); step = NICE.find(x => x >= want) || 5000; }
+  if (exact) step = spread;
+  else if (!d) { let tz = 1; while (right % (tz * 10) === 0 && tz < 1000) tz *= 10; const want = Math.max(spread, tz >= 100 ? tz / 4 : tz); step = NICE.find(x => x >= want) || 5000; }
   else { const unit = Number.isInteger(right * 4) ? (Number.isInteger(right * 2) ? 0.5 : 0.25) : d === 1 ? 0.1 : 0.01, want = Math.min(spread, right / 3); step = unit * ([1, 2, 5, 10, 20, 50, 100].find(k => unit * k >= want) || 100); }
   const ok = slips.filter(v => v > 0 && Math.abs(v - round2(v)) < 1e-9 && places(v) <= Math.max(d, 2) && (d || Number.isInteger(v)) && v !== right && v <= right * 12 && v >= right / 12), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
   for (let t = 1; t < 12; t++) for (const v of [round2(right + t * step), round2(right - t * step)]) if (v > 0 && !ws.includes(v)) ws.push(v);
@@ -127,10 +128,10 @@ const CONV = [['m', 'cm', 100], ['cm', 'mm', 10], ['km', 'm', 1000], ['kg', 'g',
 function unitQ(c, u, hard) {
   const sh = u.sh, [big, small, f] = pick(CONV), down = rnd(2), k = hard && rnd(2);
   if (k) { // add two amounts in different units
-    const x = between(1, 9) + pick([0, 0.5, 0.25]), y = between(50, 900), r = x * f + y;
+    const x = between(1, 9) + (f === 10 ? pick([0, 0.5, 0.2]) : pick([0, 0.5, 0.25])), y = between(50, 900), r = x * f + y; // whole millimetres
     return {text: fill(sh.addUnits, {x: num(x), b: big, y, s: small}), cols: 2, right: fill(sh.unitRight, {x: num(r), u: small}), aid: tip(fill(sh.unitTip, {b: big, s: small, f: num(f)})), choices: choices(r, four(r, [x + y, x * 10 + y, x * f * 10 + y], f / 10), ' ' + small)};
   }
-  const x = down ? between(1, 20) + pick([0, 0.5, 0.25, 0.75]) : between(1, 99) * f / pick([1, 2, 4, 10]), r = down ? x * f : x / f;
+  const x = down ? between(1, 20) + (f === 10 ? pick([0, 0.5, 0.2, 0.8]) : pick([0, 0.5, 0.25, 0.75])) : between(1, 99) * f / pick([1, 2, 4, 10]), r = down ? x * f : x / f;
   const text = down ? fill(sh.toSmall, {x: num(x), b: big, s: small}) : fill(sh.toBig, {x: num(x), b: big, s: small});
   if (!Number.isInteger(round2(r) * 100)) return unitQ(c, u, hard);
   return {text, cols: 2, right: fill(sh.unitRight, {x: num(r), u: down ? small : big}), aid: tip(fill(sh.unitTip, {b: big, s: small, f: num(f)})), choices: choices(r, four(r, down ? [x * f / 10, x * f * 10, x * (f === 1000 ? 100 : 1000)] : [x / (f / 10), x / (f * 10), x / (f === 1000 ? 100 : 1000)], down ? f / 2 : Math.max(0.25, r / 8)), ' ' + (down ? small : big))};
@@ -154,7 +155,7 @@ function volQ(c, u, hard) {
 /* ---------- 8. Polygons and Pythagoras ---------- */
 function polyQ(c, u, hard) {
   const sh = u.sh, n = pick([5, 6, 8, 9, 10, 12]), names = sh.polyNames, sum = (n - 2) * 180, each = sum / n;
-  if (rnd(2)) return {text: fill(sh.polySum, {p: names[n]}), cols: 2, right: fill(sh.polySumRight, {x: num(sum), n, p: names[n]}), aid: tip(sh.polyTip), choices: choices(sum, four(sum, [n * 180, (n - 1) * 180, 360], 180), '°')};
+  if (rnd(2)) return {text: fill(sh.polySum, {p: names[n]}), cols: 2, right: fill(sh.polySumRight, {x: num(sum), n, p: names[n]}), aid: tip(sh.polyTip), choices: choices(sum, four(sum, [n * 180, (n - 1) * 180, 360], 180, true), '°')};
   return {text: fill(sh.polyEach, {p: sh.polyBare[n]}), cols: 2, right: fill(sh.polyEachRight, {x: each, s: num(sum), n}), aid: tip(sh.polyEachTip), choices: choices(each, four(each, [360 / n, sum / (n - 1), each + 10], 5), '°')};
 }
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [12, 16, 20], [15, 20, 25]];

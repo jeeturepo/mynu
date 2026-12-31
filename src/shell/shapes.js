@@ -17,12 +17,13 @@ function balanced(right, pool, must) {
   for (const v of ws) if (out.length < 3 && !out.includes(v)) out.push(v);
   return shuffle([right, ...out]);
 }
-const four = (right, slips, spread) => {
-  const ok = slips.map(round2).filter(v => v > 0 && v !== right), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
+const four = (right, slips, spread) => { // the likely slips first (not ones so far off that nobody would pick them), then neighbours as tidy as the answer
+  if (!Number.isInteger(round2(right)) && spread < 1 && !Number.isInteger(round2(right) * 2)) spread = 0.25; else if (!Number.isInteger(round2(right)) && spread < 1) spread = 0.5; else if (Number.isInteger(round2(right))) spread = Math.max(1, Math.round(spread));
+  const ok = slips.map(round2).filter(v => v > 0 && v !== right && v <= right * 12 && v >= right / 12), keep = rnd(5) < 3, ws = shuffle([...new Set(keep ? ok.slice(1) : ok)]);
   for (let t = 1; t < 12; t++) for (const v of [round2(right + t * spread), round2(right - t * spread)]) if (v > 0 && !ws.includes(v)) ws.push(v);
   return balanced(round2(right), ws, keep ? ok[0] : undefined);
 };
-const choices = (right, values, unit) => values.map(v => ({html: num(v) + unit, ok: v === round2(right), label: num(v) + unit, cls: 'txt'}));
+const choices = (right, values, unit) => values.map(v => ({html: num(v) + unit.replace(' ', '\u00a0'), ok: v === round2(right), label: num(v) + unit, cls: 'txt'})); // the unit stays with its number
 const words = (right, list) => shuffle(list).map(x => ({html: x, ok: x === right, label: x, cls: 'txt'}));
 
 /* ---------- drawings: thin lines, labels in the drawing, no colour needed to read them ---------- */
@@ -42,13 +43,16 @@ function pointFig(angles, labels) { // rays from a point, the angles between the
 function triFig(A, B, labels) { // a triangle with base angles A and B, drawn to scale
   const w = 200, ta = Math.tan(rad(A)), tb = Math.tan(rad(B)), px = w * tb / (ta + tb), py = Math.min(px * ta, 150), sc = py > 120 ? 120 / py : 1;
   const ax = 20, ay = 140, bx = 20 + w, cx = 20 + px, cy = 140 - py * sc;
-  return svg(240, 160, `<polygon points="${ax},${ay} ${bx},${ay} ${cx},${cy}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/>` + T(ax + 30, ay - 8, labels[0], 14) + T(bx - 30, ay - 8, labels[1], 14) + T(cx, cy + 28, labels[2], 14));
+  const at = (x, y, ang, half) => { const d = Math.min(70, 16 / Math.sin(rad(half)) + 10); return [x + d * Math.cos(rad(ang)), y - d * Math.sin(rad(ang)) + 5]; }; // a label inside its corner, further in when the corner is narrow
+  const [l1x, l1y] = at(ax, ay, A / 2, A / 2), [l2x, l2y] = at(bx, ay, 180 - B / 2, B / 2), C = 180 - A - B, dn = 270 + (A - B) / 2, [l3x, l3y] = at(cx, cy, dn, C / 2);
+  return svg(240, 160, `<polygon points="${ax},${ay} ${bx},${ay} ${cx},${cy}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/>` + T(l1x, l1y, labels[0], 14) + T(l2x, l2y, labels[1], 14) + T(l3x, l3y, labels[2], 14));
 }
 function rectFig(l, w, unit, wLabel) { const k = Math.min(170 / l, 110 / w), W = Math.max(40, l * k), H = Math.max(30, w * k); // drawn to scale, so a square looks square
   return svg(260, H + 50, `<rect x="20" y="15" width="${W}" height="${H}" fill="none" stroke="#21313a" stroke-width="2.5"/>` + T(20 + W / 2, H + 40, `${num(l)} ${unit}`) + T(28 + W, 20 + H / 2, wLabel || `${num(w)} ${unit}`, 15, 'start'));
 }
-function triAreaFig(b, h, unit) { // a triangle with its base and its height (dashed)
-  return svg(240, 170, `<polygon points="20,140 220,140 150,25" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/><line x1="150" y1="25" x2="150" y2="140" stroke="#21313a" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M150 128 h12 v12" fill="none" stroke="#21313a" stroke-width="1.5"/>` + T(110, 162, `${b} ${unit}`, 14) + T(158, 90, `${h} ${unit}`, 14, 'start'));
+function triAreaFig(b, h, unit) { // a triangle with its base and its height (dashed), to scale
+  const k = Math.min(190 / b, 115 / h), B = b * k, H = Math.max(24, h * k), x0 = 20, y0 = 140, px = x0 + B * 0.65;
+  return svg(240, 170, `<polygon points="${x0},${y0} ${x0 + B},${y0} ${px},${y0 - H}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/><line x1="${px}" y1="${y0 - H}" x2="${px}" y2="${y0}" stroke="#21313a" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M${px} ${y0 - 12} h12 v12" fill="none" stroke="#21313a" stroke-width="1.5"/>` + T(x0 + B / 2, 162, `${b} ${unit}`, 14) + T(px + 8, y0 - H / 2 + 5, `${h} ${unit}`, 14, 'start'));
 }
 function lFig(a, b, c, d, unit) { // an L: a wide, b tall, with a c by d piece cut from the top right corner
   const s = 170 / a, W = a * s, H = Math.min(130, b * s), cw = c * s, ch = d * (H / b), x0 = 25, y0 = 12;
@@ -56,12 +60,20 @@ function lFig(a, b, c, d, unit) { // an L: a wide, b tall, with a c by d piece c
     + T(x0 + W / 2, y0 + H + 22, `${a} ${unit}`, 14) + T(x0 - 4, y0 + H / 2, `${b}`, 14, 'end') + T(x0 + W - cw / 2, y0 + ch - 6 > 20 ? y0 + ch - 6 : y0 + ch + 16, `${c}`, 13) + T(x0 + W + 4, y0 + ch + (H - ch) / 2, `${b - d}`, 14, 'start'));
 }
 const circleFig = (r, unit, d) => svg(200, 150, `<circle cx="100" cy="75" r="62" fill="none" stroke="#21313a" stroke-width="2.5"/>` + (d ? L(38, 75, 162, 75) + T(100, 68, `${num(2 * r)} ${unit}`) : L(100, 75, 162, 75) + `<circle cx="100" cy="75" r="3" fill="#21313a"/>` + T(131, 68, `${num(r)} ${unit}`)));
-const boxFig = (l, w, h, unit) => svg(240, 160, `<path d="M30 60 h130 v80 h-130 z M30 60 l40 -40 h130 l-40 40 M160 140 l40 -40 v-80" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/>` + T(95, 156, `${l} ${unit}`, 14) + T(196, 128, `${w}`, 14, 'start') + T(24, 104, `${h}`, 14, 'end'));
-const rightFig = (a, b, labels) => svg(220, 150, `<polygon points="30,130 190,130 30,30" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 116 h14 v14" fill="none" stroke="#21313a" stroke-width="1.5"/>` + T(110, 148, labels[0], 14) + T(22, 84, labels[1], 14, 'end') + T(122, 72, labels[2], 14, 'start'));
+function boxFig(l, w, h, unit) { // a box drawn to scale, the depth slanted back
+  const k = Math.min(130 / l, 90 / h, 110 / w), L0 = l * k, H0 = h * k, D = w * k * 0.5, x0 = 40, y0 = 150;
+  return svg(240, 166, `<path d="M${x0} ${y0} h${L0} v${-H0} h${-L0} z M${x0} ${y0 - H0} l${D} ${-D} h${L0} l${-D} ${D} M${x0 + L0} ${y0} l${D} ${-D} v${-H0}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/>`
+    + T(x0 + L0 / 2, y0 + 15, `${l} ${unit}`, 14) + T(x0 + L0 + D / 2 + 6, y0 - D / 2 + 4, `${w}`, 14, 'start') + T(x0 - 6, y0 - H0 / 2 + 5, `${h}`, 14, 'end'));
+}
+function rightFig(a, b, labels) { // a is the base, b the upright side, drawn to scale
+  const k = Math.min(150 / a, 105 / b), A = a * k, B = b * k, x0 = 64, y0 = 130;
+  return svg(240, 152, `<polygon points="${x0},${y0} ${x0 + A},${y0} ${x0},${y0 - B}" fill="none" stroke="#21313a" stroke-width="2.5" stroke-linejoin="round"/><path d="M${x0} ${y0 - 12} h12 v12" fill="none" stroke="#21313a" stroke-width="1.5"/>`
+    + T(x0 + A / 2, y0 + 18, labels[0], 14) + T(x0 - 6, y0 - B / 2 + 5, labels[1], 14, 'end') + T(x0 + A / 2 + 8, y0 - B / 2 - 2, labels[2], 15, 'start'));
+}
 
 /* ---------- 1 and 2. Angles ---------- */
 function angleQ(c, u, hard) {
-  const k = rnd(hard ? 5 : 3), sh = u.sh;
+  const k = hard ? 1 + rnd(4) : rnd(2), sh = u.sh;
   if (k === 0) { // the kind of angle
     const kind = pick(['acute', 'right', 'obtuse', 'reflex', 'acute', 'obtuse', 'reflex']), a = {acute: between(10, 85), right: 90, obtuse: between(95, 175), reflex: between(185, 350)}[kind];
     return {text: fill(sh.kindQ, {a}), cols: 2, right: fill(sh.kindRight, {a, k: sh.kinds[kind]}), aid: tip(sh.kindTip), choices: words(sh.kinds[kind], Object.values(sh.kinds))};
@@ -76,10 +88,10 @@ function angleQ(c, u, hard) {
   }
   if (k === 3) { // round a point
     const a = between(60, 140), b = between(60, 140), x = 360 - a - b;
-    return {text: fill(sh.pointQ, {a, b}), show: pointFig([a, b, x], [`${a}°`, `${b}°`, 'x']), cols: 2, right: fill(sh.angleRight, {x, why: fill(sh.pointWhy, {a, b, x})}), aid: tip(sh.pointTip), choices: choices(x, four(x, [180 - a - b, a + b, 360 - a], 5), '°')};
+    return {text: fill(c.lang.region === 'US' ? sh.pointQUS : sh.pointQ, {a, b}), show: pointFig([a, b, x], [`${a}°`, `${b}°`, 'x']), cols: 2, right: fill(sh.angleRight, {x, why: fill(sh.pointWhy, {a, b, x})}), aid: tip(sh.pointTip), choices: choices(x, four(x, [180 - a - b, a + b, 360 - a], 5), '°')};
   }
   // an isosceles triangle: the two base angles are equal
-  const top = between(20, 140) & ~1, x = (180 - top) / 2;
+  const top = between(20, 140) & ~1, x = (180 - top) / 2; // even, so each base angle is whole
   return {text: fill(sh.isoQ, {a: top}), show: triFig(x, x, ['x', 'x', `${top}°`]), cols: 2, right: fill(sh.angleRight, {x, why: fill(sh.isoWhy, {a: top, x})}), aid: tip(sh.isoTip), choices: choices(x, four(x, [180 - top, top, 90 - top / 2 + 10], 5), '°')};
 }
 
@@ -94,17 +106,17 @@ function perimQ(c, u, hard) {
 }
 function areaQ(c, u, hard) {
   const sh = u.sh, unit = pick(UNITS), k = rnd(hard ? 4 : 2);
-  if (k === 0) { const l = between(3, 20), w = between(2, 15), a = l * w; return {text: fill(sh.areaQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.areaRight, {a, u: unit, l, w}), aid: tip(sh.areaTip), choices: choices(a, four(a, [2 * (l + w), l + w, a + l], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
-  if (k === 1) { const s = between(3, 15), a = s * s; return {text: fill(sh.sqAreaQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqAreaRight, {a, s, u: unit}), aid: tip(sh.areaTip), choices: choices(a, four(a, [4 * s, 2 * s, a + s], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
+  if (k === 0) { const l = between(4, 20), w = between(2, Math.min(15, l - 1)), a = l * w; return {text: fill(sh.areaQ, {l, w, u: unit}), show: rectFig(l, w, unit), cols: 2, right: fill(sh.areaRight, {a, u: unit, l, w}), aid: tip(sh.areaTip), choices: choices(a, four(a, [2 * (l + w), l + w, l * (w + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
+  if (k === 1) { const s = between(3, 15), a = s * s; return {text: fill(sh.sqAreaQ, {s, u: unit}), show: rectFig(s, s, unit), cols: 2, right: fill(sh.sqAreaRight, {a, s, u: unit}), aid: tip(sh.areaTip), choices: choices(a, four(a, [4 * s, 2 * s, s * (s + 1)], Math.max(2, Math.round(a / 15))), ` ${unit}²`)}; }
   if (k === 2) { const b = 2 * between(2, 12), h = between(3, 15), a = b * h / 2; return {text: fill(sh.triAreaQ, {b, h, u: unit}), show: triAreaFig(b, h, unit),
-    cols: 2, right: fill(sh.triAreaRight, {a: num(a), u: unit, b, h}), aid: tip(sh.triAreaTip), choices: choices(a, four(a, [b * h, b + h, a + b], Math.max(1, Math.round(a / 12))), ` ${unit}²`)}; }
+    cols: 2, right: fill(sh.triAreaRight, {a: num(a), u: unit, b, h}), aid: tip(sh.triAreaTip), choices: choices(a, four(a, [b * h, b + h, (b + h) * 2], Math.max(1, Math.round(a / 12))), ` ${unit}²`)}; }
   // an L shape: two rectangles
   const a = between(8, 16), b = between(6, 12), cc = between(2, a - 3), d = between(2, b - 2), area = a * b - cc * d;
   return {text: fill(sh.lQ, {u: unit}), show: lFig(a, b, cc, d, unit), cols: 2, right: fill(sh.lRight, {x: area, u: unit, big: a * b, cut: cc * d}), aid: tip(sh.lTip), choices: choices(area, four(area, [a * b, 2 * (a + b), a * b + cc * d], 3), ` ${unit}²`)};
 }
 
 /* ---------- 6. Units ---------- */
-const CONV = [['m', 'cm', 100], ['cm', 'mm', 10], ['km', 'm', 1000], ['kg', 'g', 1000], ['l', 'ml', 1000], ['m', 'mm', 1000]];
+const CONV = [['m', 'cm', 100], ['cm', 'mm', 10], ['km', 'm', 1000], ['kg', 'g', 1000], ['L', 'mL', 1000], ['m', 'mm', 1000]];
 function unitQ(c, u, hard) {
   const sh = u.sh, [big, small, f] = pick(CONV), down = rnd(2), k = hard && rnd(2);
   if (k) { // add two amounts in different units
@@ -114,41 +126,41 @@ function unitQ(c, u, hard) {
   const x = down ? between(1, 20) + pick([0, 0.5, 0.25, 0.75]) : between(1, 99) * f / pick([1, 2, 4, 10]), r = down ? x * f : x / f;
   const text = down ? fill(sh.toSmall, {x: num(x), b: big, s: small}) : fill(sh.toBig, {x: num(x), b: big, s: small});
   if (!Number.isInteger(round2(r) * 100)) return unitQ(c, u, hard);
-  return {text, cols: 2, right: fill(sh.unitRight, {x: num(r), u: down ? small : big}), aid: tip(fill(sh.unitTip, {b: big, s: small, f: num(f)})), choices: choices(r, four(r, down ? [x * f / 10, x * f * 10, x * (f === 1000 ? 100 : 1000)] : [x * f, x / (f / 10), x / (f * 10)], down ? f / 2 : Math.max(0.25, r / 8)), ' ' + (down ? small : big))};
+  return {text, cols: 2, right: fill(sh.unitRight, {x: num(r), u: down ? small : big}), aid: tip(fill(sh.unitTip, {b: big, s: small, f: num(f)})), choices: choices(r, four(r, down ? [x * f / 10, x * f * 10, x * (f === 1000 ? 100 : 1000)] : [x / (f / 10), x / (f * 10), x / (f === 1000 ? 100 : 1000)], down ? f / 2 : Math.max(0.25, r / 8)), ' ' + (down ? small : big))};
 }
 
 /* ---------- 7. Circles and volume ---------- */
 function circleQ(c, u, hard) {
   const sh = u.sh, india = c.lang.region === 'IN', unit = 'cm', area = rnd(2), byD = !area && rnd(3) === 0;
-  const r = india ? 7 * between(1, 5) : pick([1, 3, 5, 10, 20, 50]), pi = india ? 22 / 7 : 3.14, piText = india ? '22/7' : '3.14';
+  const r = india ? 7 * between(1, 5) : pick([3, 5, 10, 20, 50]), pi = india ? 22 / 7 : 3.14, piText = india ? '22/7' : '3.14';
   const right = area ? pi * r * r : 2 * pi * r;
-  const text = fill(area ? sh.circArea : sh.circCirc, {r: num(r), d: num(2 * r), u: unit, pi: piText}).replace(byD ? sh.radiusWord : '\u0000', sh.diameterWord).replace(byD ? `${num(r)} ${unit}` : '\u0000', `${num(2 * r)} ${unit}`);
+  const text = fill(area ? sh.circArea : byD ? sh.circCircD : sh.circCirc, {r: num(r), d: num(2 * r), u: unit, pi: piText});
   return {text, show: circleFig(r, unit, byD), cols: 2, right: fill(sh.circRight, {x: num(right), u: area ? `${unit}²` : unit}), aid: tip(fill(area ? sh.areaCircTip : sh.circTip, {pi: piText})),
-    choices: choices(right, four(right, area ? [2 * pi * r, pi * 2 * r * 2 * r, pi * r * 2] : [pi * r, pi * r * r, 4 * pi * r], india ? (area ? 22 : 11) : pi * (area ? r : 1)), area ? ` ${unit}²` : ` ${unit}`)};
+    choices: choices(right, four(right, area ? [2 * pi * r, pi * 4 * r * r, 3 * r * r, pi * r * r * 2] : [pi * r, pi * r * r, 4 * pi * r, 6 * r], india ? (area ? 22 : 11) : 10 * pi), area ? ` ${unit}²` : ` ${unit}`)};
 }
 function volQ(c, u, hard) {
   const sh = u.sh, unit = 'cm', cube = rnd(3) === 0, l = between(2, 12), w = cube ? l : between(2, 10), h = cube ? l : between(2, 10), v = l * w * h;
-  return {text: cube ? fill(sh.cubeQ, {s: l, u: unit}) : fill(sh.boxQ, {l, w, h, u: unit}), show: boxFig(l, w, h, unit), cols: 2, right: fill(sh.volRight, {v, u: unit}), aid: tip(sh.volTip),
+  return {text: cube ? fill(sh.cubeQ, {s: l, u: unit}) : fill(sh.boxQ, {l, w, h, u: unit}), show: boxFig(l, w, h, unit), cols: 2, right: fill(sh.volRight, {v: num(v), u: unit}), aid: tip(sh.volTip),
     choices: choices(v, four(v, [l * w + w * h + h * l, l + w + h, 2 * (l * w + w * h + h * l), l * w * 2], Math.max(2, Math.round(v / 12))), ` ${unit}³`)};
 }
 
 /* ---------- 8. Polygons and Pythagoras ---------- */
 function polyQ(c, u, hard) {
   const sh = u.sh, n = pick([5, 6, 8, 9, 10, 12]), names = sh.polyNames, sum = (n - 2) * 180, each = sum / n;
-  if (rnd(2)) return {text: fill(sh.polySum, {p: names[n]}), cols: 2, right: fill(sh.polySumRight, {x: sum, n, p: names[n]}), aid: tip(sh.polyTip), choices: choices(sum, four(sum, [n * 180, (n - 1) * 180, 360], 180), '°')};
-  return {text: fill(sh.polyEach, {p: names[n]}), cols: 2, right: fill(sh.polyEachRight, {x: each, s: sum, n}), aid: tip(sh.polyEachTip), choices: choices(each, four(each, [360 / n, sum / (n - 1), each + 10], 5), '°')};
+  if (rnd(2)) return {text: fill(sh.polySum, {p: names[n]}), cols: 2, right: fill(sh.polySumRight, {x: num(sum), n, p: names[n]}), aid: tip(sh.polyTip), choices: choices(sum, four(sum, [n * 180, (n - 1) * 180, 360], 180), '°')};
+  return {text: fill(sh.polyEach, {p: sh.polyBare[n]}), cols: 2, right: fill(sh.polyEachRight, {x: each, s: num(sum), n}), aid: tip(sh.polyEachTip), choices: choices(each, four(each, [360 / n, sum / (n - 1), each + 10], 5), '°')};
 }
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [12, 16, 20], [15, 20, 25]];
 function pythQ(c, u, hard) {
   const sh = u.sh, [a, b, h] = pick(TRIPLES), unit = 'cm', side = hard && rnd(2);
-  if (side) return {text: fill(sh.pythSide, {h, a, u: unit}), show: rightFig(a, b, [`${a} ${unit}`, '?', `${h} ${unit}`]), cols: 2, right: fill(sh.pythSideRight, {x: b, h, a}), aid: tip(sh.pythSideTip), choices: choices(b, four(b, [h - a, h + a, Math.round(Math.sqrt(h * h + a * a))], 1), ' ' + unit)};
-  return {text: fill(sh.pythQ, {a, b, u: unit}), show: rightFig(a, b, [`${a} ${unit}`, `${b} ${unit}`, '?']), cols: 2, right: fill(sh.pythRight, {x: h, a, b}), aid: tip(sh.pythTip), choices: choices(h, four(h, [a + b, Math.round((a + b) / 2) + 1, a * b / 2], 1), ' ' + unit)};
+  if (side) return {text: fill(sh.pythSide, {h, a, u: unit}), show: rightFig(a, b, [`${a} ${unit}`, '?', `${h} ${unit}`]), cols: 2, right: fill(sh.pythSideRight, {x: b, h, a}), aid: tip(sh.pythSideTip), choices: choices(b, four(b, [h - a, h * h - a * a, h + a], 1), ' ' + unit)};
+  return {text: fill(sh.pythQ, {a, b, u: unit}), show: rightFig(a, b, [`${a} ${unit}`, `${b} ${unit}`, '?']), cols: 2, right: fill(sh.pythRight, {x: h, a, b}), aid: tip(sh.pythTip), choices: choices(h, four(h, [a + b, a * a + b * b, a * b / 2], 1), ' ' + unit)};
 }
 
 const KINDS = {angle: angleQ, angleHard: (c, u) => angleQ(c, u, true), perim: perimQ, perimHard: (c, u) => perimQ(c, u, true), area: areaQ, areaHard: (c, u) => areaQ(c, u, true),
   unit: unitQ, unitHard: (c, u) => unitQ(c, u, true), circle: circleQ, vol: volQ, poly: polyQ, pyth: pythQ, pythHard: (c, u) => pythQ(c, u, true)};
-const SH = [[['angle', 1]], [['angleHard', 3], ['angle', 1]], [['perim', 3], ['angleHard', 1]], [['area', 3], ['perimHard', 1]], [['areaHard', 3], ['perim', 1]],
-  [['unit', 2], ['unitHard', 2], ['areaHard', 1]], [['circle', 2], ['vol', 2], ['unitHard', 1]], [['poly', 2], ['pyth', 1], ['pythHard', 1], ['circle', 1], ['vol', 1], ['angleHard', 1]]];
+const SH = [[['angle', 1]], [['angleHard', 3], ['angle', 1]], [['perim', 2], ['unit', 2], ['angleHard', 1]], [['area', 3], ['unit', 1], ['perimHard', 1]], [['areaHard', 3], ['unitHard', 1], ['perim', 1]],
+  [['circle', 2], ['vol', 2], ['areaHard', 1]], [['circle', 2], ['vol', 1], ['poly', 2], ['unitHard', 1]], [['poly', 2], ['pyth', 2], ['pythHard', 2], ['circle', 1], ['vol', 1], ['angleHard', 1]]];
 let lastKinds = [];
 GAMES.push({id: 'geometry', icon: '📐', age: [9, 13], levels: 8, start: a => 1 + [10, 10.5, 11, 11.5, 12, 13].filter(x => a >= x).length, up: true,
   make(l, c) {
@@ -157,9 +169,10 @@ GAMES.push({id: 'geometry', icon: '📐', age: [9, 13], levels: 8, start: a => 1
     if (q.choices.length !== 4 || new Set(q.choices.map(x => x.label)).size !== 4) return this.make(l, c);
     lastKinds = [k, ...lastKinds].slice(0, 2);
     // spoken without symbols
-    const sh = c.t.up.sh, sayU = s => s.replace(/(\d)\s?cm²/g, `$1 ${sh.sqcm}`).replace(/(\d)\s?m²/g, `$1 ${sh.sqm}`).replace(/(\d)\s?cm³/g, `$1 ${sh.cucm}`).replace(/(\d+)°/g, `$1 ${sh.deg}`).replace(/(\d+)²/g, `$1 ${sh.squared}`)
-      .replace(/\b(mm|cm|km|kg|ml|m|g|l)\b/g, m => sh.unitSay[m])
+    const sh = c.t.up.sh, us = c.lang.region === 'US', W = us ? {...sh.unitSay, ...sh.unitSayUS} : sh.unitSay;
+    const sayU = s => s.replace(/\s*\((acute|right angle|obtuse|reflex)\)/g, '').replace(/(\d)[\s\u00a0]?(cm|m)²/g, (_, d, x) => `${d} ${W['sq' + x]}`).replace(/(\d)[\s\u00a0]?cm³/g, `$1 ${W.cucm}`).replace(/(\d+)°/g, `$1 ${sh.deg}`).replace(/(\d+)²/g, `$1 ${sh.squared}`)
+      .replace(/π/g, sh.piSay).replace(/\b(mm|cm|km|kg|mL|m|g|L)\b/g, m => W[m])
       .replace(/22\/7/g, c.t.up.sh.say227).replace(/[×÷+−=]/g, m => ` ${({...c.t.up.sayOps, '=': c.t.up.mx?.equals || '='})[m]} `).replace(/\s+/g, ' ').trim();
-    return {...q, text: q.text.replace(/ = /g, '\u00a0=\u00a0'), say: sayU(q.say || q.text), right: sayU(q.right)}; // "π = 22/7" stays on one line
+    return {...q, text: q.text.replace(/ = /g, '\u00a0=\u00a0').replace(/(\d) (mm|cm|km|kg|mL|m|g|L)\b/g, '$1\u00a0$2'), say: sayU(q.say || q.text), right: sayU(q.right)}; // "π = 22/7" stays on one line
   }});
 }

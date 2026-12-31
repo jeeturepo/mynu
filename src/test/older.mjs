@@ -31,10 +31,10 @@ const PH = [[/^(\d+) more than (\w)$/, (k, L, n) => n + +k], [/^(\d+) less than 
 
 // Shapes and sizes: the number in a choice like "66°", "84 m²" or "9,750 m"
 const gv = h => parseFloat(strip(h).replace(/,/g, ''));
-const POLY = {pentagon: 5, hexagon: 6, octagon: 8, nonagon: 9, decagon: 10, '12-sided': 12}, CONVF = {'m cm': 100, 'cm mm': 10, 'km m': 1000, 'kg g': 1000, 'l ml': 1000, 'm mm': 1000};
+const POLY = {pentagon: 5, hexagon: 6, octagon: 8, nonagon: 9, decagon: 10, '12-sided': 12}, CONVF = {'m cm': 100, 'cm mm': 10, 'km m': 1000, 'kg g': 1000, 'L mL': 1000, 'm mm': 1000};
 // for each kind of question: is this choice right?
 const judge = (q) => {
-  const t = q.text, n = nums(t), sh = q.show || '', e = sh ? ev(sh) : NaN, fs = sh.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/), cells = col => (sh.match(new RegExp(`fill="${col}"`, 'g')) || []).length;
+  const t = q.text.replace(/\u00a0/g, ' ').replace(/\u2060/g, ''), n = nums(t), sh = q.show || '', e = sh ? ev(sh) : NaN, fs = sh.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/), cells = col => (sh.match(new RegExp(`fill="${col}"`, 'g')) || []).length;
   if (/multiple of \d+\?/.test(t)) return v => v % n[0] === 0;
   if (/factor of \d+\?/.test(t)) return v => n[0] % v === 0;
   if (/remainder when/.test(t)) return v => v === n[0] % n[1];
@@ -89,7 +89,7 @@ const judge = (q) => {
   if (/What kind of angle is (\d+)°/.test(t)) { const a = n[0], k = a < 90 ? 'acute' : a === 90 ? 'right' : a < 180 ? 'obtuse' : 'reflex'; return (v, h) => strip(h).includes(k); }
   if (/Angles on a straight line/.test(t)) return (v, h) => gv(h) === 180 - n[0];
   if (/A triangle has angles of/.test(t)) return (v, h) => gv(h) === 180 - n[0] - n[1];
-  if (/Angles round a point/.test(t)) return (v, h) => gv(h) === 360 - n[0] - n[1];
+  if (/Angles a?round a point/.test(t)) return (v, h) => gv(h) === 360 - n[0] - n[1];
   if (/isosceles triangle/.test(t)) return (v, h) => gv(h) === (180 - n[0]) / 2;
   if (/rectangle is .* What is its perimeter/.test(t)) return (v, h) => gv(h) === 2 * (n[0] + n[1]);
   if (/square has sides .* perimeter/.test(t)) return (v, h) => gv(h) === 4 * n[0];
@@ -104,8 +104,8 @@ const judge = (q) => {
   if (/A circle has a (radius|diameter) of/.test(t)) { const r = /diameter/.test(t) ? n[0] / 2 : n[0], pi = /22\/7/.test(t) ? 22 / 7 : 3.14, x = /circumference/.test(t) ? 2 * pi * r : pi * r * r; return (v, h) => Math.abs(gv(h) - x) < 0.006; }
   if (/A box is/.test(t)) return (v, h) => gv(h) === n[0] * n[1] * n[2];
   if (/A cube has edges/.test(t)) return (v, h) => gv(h) === n[0] ** 3;
-  if (/inside angles of .* add up to/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180; }
-  if (/inside angles of regular/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180 / k; }
+  if (/inside \(interior\) angles of .* add up to/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180; }
+  if (/angles of a regular/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180 / k; }
   if (/short sides of/.test(t)) return (v, h) => gv(h) === Math.hypot(n[0], n[1]);
   if (/longest side of/.test(t)) return (v, h) => gv(h) === Math.sqrt(n[0] ** 2 - n[1] ** 2);
   if (sh && Number.isFinite(e)) return v => close(v, e);

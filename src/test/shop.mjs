@@ -15,7 +15,7 @@ for (const L of Object.values(LANGS)) {
   for (const it of Shop.ITEMS) { assert.ok(L.t.shop.items[it.id], `${L.name}: no name for ${it.id}`); for (const c in it.cols || {}) assert.ok(L.t.shop.colours[c], `${L.name}: no name for colour ${c}`); }
   assert.ok(L.t.p.toSpend.includes('{n}'));
 }
-for (const it of Shop.ITEMS) { assert.ok(Shop.SHELVES.some(s => s.id === it.shelf), it.id); assert.ok(it.price >= 1 && it.price <= 40, `${it.id}: price ${it.price} is more than a day's stars`);
+for (const it of Shop.ITEMS) { assert.ok(Shop.SHELVES.some(s => s.id === it.shelf), it.id); assert.ok(it.gift ? it.price === 0 : it.price >= 1 && it.price <= 40, `${it.id}: price ${it.price}`);
   if (it.shelf === 'places') assert.ok(SCENES.some(s => s.id === it.id), `${it.id}: no place colours`); }
 assert.equal(new Set(Shop.ITEMS.map(i => i.id)).size, Shop.ITEMS.length, 'ids repeat');
 // a child from before the shop: every star stays to spend, and what they had reached is theirs
@@ -47,6 +47,8 @@ before.kids.forEach(Shop.upgrade); assert.ok(Shop.owns(before.kids[0], 'snow') &
 // hostile shop values are dropped
 const evil = Move.read(JSON.stringify({kind: 'mynu-garden', v: 1, kids: [{id: 'z1', age: 5, spent: -9, owned: ['<b>', 7, 'cap'], paid: {cap: 1e9, '__proto__': 3}}]}), GAMES, ['en'], '');
 assert.equal(evil.kids[0].spent, 0); assert.deepEqual(evil.kids[0].owned, ['cap']); assert.deepEqual(evil.kids[0].paid, {});
+// golden gifts: given at stars earned ever, never sold, never given back
+{ const g = Shop.upgrade({stars: 320}); assert.deepEqual(Shop.gifts(g).map(i => i.id), ['feather', 'goldflower']); assert.deepEqual(Shop.gifts(g), []); assert.ok(!Shop.buy(g, 'goldwings') && !Shop.giveBack(g, 'feather')); assert.equal(Shop.wallet(g), 320); }
 // every price can be earned: one sitting buys something at ages 3 to 5 (4 rounds, about 3 stars each)
 assert.ok(Math.min(...Shop.ITEMS.map(i => i.price)) <= 12);
 console.log(`shop: all checks pass (${Shop.ITEMS.length} things, ${Shop.ITEMS.reduce((a, i) => a + i.price, 0)} stars for everything)`);

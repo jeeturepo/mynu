@@ -48,4 +48,12 @@ got.kids.forEach(Shop.upgrade); Move.merge(there, got, () => ({})); there.kids.f
 const m = there.kids[0]; assert.equal(m.spent, 3); assert.equal(m.pots[3].s, 'sunseed'); assert.equal(m.vase, 1);
 const evil = Move.read(JSON.stringify({kind: 'mynu-garden', v: 1, kids: [{id: 'z1', age: 5, pots: [{s: '<x>', d: 1}, 7, {s: 'rose', d: -1}], gday: -3, visitor: 'dragon<', met: ['ok', 5]}]}), GAMES, ['en'], '');
 Garden.upgrade(evil.kids[0]); assert.deepEqual(evil.kids[0].pots, [null, null, null, null, null, null]); assert.equal(evil.kids[0].gday, 0); assert.ok(!evil.kids[0].visitor); assert.deepEqual(evil.kids[0].met, []);
+// a full sticker book from before counts from now; the vase keeps the last flowers picked
+{ const all = Object.values(win.STICKERS).flat(); const full = Garden.upgrade({stars: 990, stickers: all}); assert.equal(full.packGiven, 99 - all.length); assert.equal(full.packets, 0);
+  const part = Garden.upgrade({stars: 990, stickers: all.slice(1)}); assert.equal(part.packGiven, 0, 'a book not yet full still gives stickers');
+  const v = Garden.upgrade(Shop.upgrade({stars: 9})); Garden.newDay(v, 'a', 1, []); Garden.plant(v, 'rose'); for (let d = 1; d <= 3; d++) Garden.newDay(v, 'a' + d, 1 + d, []);
+  assert.ok(Garden.pick(v, 0)); assert.deepEqual(v.vaseF, ['rose']); }
+// a file from before seed packets, with a full sticker book, doesn't bring a flood of packets
+{ const all = Object.values(win.STICKERS).flat(); const f = Move.read(JSON.stringify({kind: 'mynu-garden', v: 1, kids: [{id: 'k5', age: 8, stars: 900, stickers: all}]}), GAMES, ['en'], '');
+  assert.equal(f.kids[0].packGiven, undefined); Garden.upgrade(f.kids[0]); assert.equal(f.kids[0].packGiven, 90 - all.length); }
 console.log('garden: all checks pass');

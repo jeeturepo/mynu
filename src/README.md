@@ -12,7 +12,7 @@ Names, stars and progress are kept on that phone only. Deleting the icon deletes
 
 ## Grown-ups
 
-Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset. To move everything to another phone, tap "Move to another phone" in the grown-ups area, save the file, and open it on the other phone. The guide can be opened again from there too.
+Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. The game picks the most natural voice on the phone by itself; grown-ups can choose another for English and for Hindi and hear it first, and a tip there explains how to download a better free voice on iPhone or Android. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset. To move everything to another phone, tap "Move to another phone" in the grown-ups area, save the file, and open it on the other phone. The guide can be opened again from there too.
 
 ## Change it
 
@@ -24,6 +24,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 - Rebuild after any change: `python3 build.py`
 - Check every game and level in both languages: `node test/content.mjs`
 - Check moving to another phone: `node test/move.mjs`
+- Check how a voice is chosen (made-up iPhone and Android voice lists): `node test/voice.mjs`
 - Check the shop (prices, carrying stars over, giving back, moving phones): `node test/shop.mjs`
 - Check the garden between visits (seeds growing a stage a day, visitors, the vase, moving phones): `node test/garden.mjs`
 - See what each age sees first, and how varied each level is: `node test/report.mjs` and `node test/report.mjs variety`

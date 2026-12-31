@@ -1,0 +1,44 @@
+// Checks how the game picks a voice, with made-up voice lists like an iPhone's and an Android phone's.
+// node test/voice.mjs
+import fs from 'fs';
+const code = fs.readFileSync(new URL('../shell/speech.js', import.meta.url), 'utf8');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
+function phone(list) {
+  const said = [], g = {voices: list.map(v => ({localService: true, ...v, voiceURI: v.voiceURI || v.name}))};
+  g.speechSynthesis = {getVoices: () => g.voices, speaking: false, pending: false, cancel() {}, resume() {}, addEventListener() {},
+    speak(u) { said.push(u); setTimeout(() => (u.voice && !u.voice.localService && g.offline ? u.onerror?.({error: 'network'}) : u.onend?.()), 0); }};
+  g.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  g.window = g; g.addEventListener = () => {};
+  new Function(...Object.keys(g), code + '\nreturn window.Voice;').call(g, ...Object.values(g));
+  return {V: g.window.Voice, said, g};
+}
+const EN = ['en-IN', 'en-GB', 'en-US', 'en'], HI = ['hi-IN', 'hi'];
+// an iPhone with a plain Indian English voice, a downloaded Enhanced one, a Premium American one and the joke voices
+const ios = phone([{name: 'Rishi', lang: 'en-IN', voiceURI: 'com.apple.voice.compact.en-IN.Rishi'}, {name: 'Bubbles', lang: 'en-US', voiceURI: 'com.apple.speech.synthesis.voice.Bubbles'},
+  {name: 'Zoe (Premium)', lang: 'en-US', voiceURI: 'com.apple.voice.premium.en-US.Zoe'}, {name: 'Isha (Enhanced)', lang: 'en-IN', voiceURI: 'com.apple.voice.enhanced.en-IN.Isha'},
+  {name: 'Lekha', lang: 'hi-IN', voiceURI: 'com.apple.voice.compact.hi-IN.Lekha'}, {name: 'Lekha (Enhanced)', lang: 'hi-IN', voiceURI: 'com.apple.voice.enhanced.hi-IN.Lekha'}, {name: 'Grandma (English (US))', lang: 'en-US'}]);
+ok(ios.V.voiceFor(EN).name === 'Isha (Enhanced)', 'iPhone: Enhanced Indian English voice first, got ' + ios.V.voiceFor(EN).name);
+ok(ios.V.voiceFor(HI).name === 'Lekha (Enhanced)', 'iPhone: Enhanced Hindi voice first');
+ok(ios.V.voiceFor(['en-US', 'en-GB', 'en']).name === 'Zoe (Premium)', 'iPhone in the US: Premium American voice');
+const L = ios.V.list(EN); ok(L.at(-1).q === 0 || L.slice(-2).every(v => v.q === 0), 'joke and old voices last: ' + L.map(v => v.name).join(', '));
+ok(ios.V.best(EN).q === 3, 'best voice marked natural');
+// a grown-up's pick wins, per language, and an unknown pick falls back to the best
+ios.V.set({pick: {en: 'com.apple.voice.premium.en-US.Zoe'}});
+ok(ios.V.voiceFor(EN).name === 'Zoe (Premium)', 'picked voice used');
+ok(ios.V.voiceFor(HI).name === 'Lekha (Enhanced)', 'a pick for English leaves Hindi alone');
+ios.V.set({pick: {en: 'gone'}}); ok(ios.V.voiceFor(EN).name === 'Isha (Enhanced)', 'a pick no longer on the phone falls back');
+await new Promise(r => ios.V.say('Hello', EN, r)); ok(ios.said.at(-1).pitch === 1.05, 'natural voices are raised less');
+// an Android phone: an offline voice before one that needs the internet; a picked online voice falls back when offline
+const and = phone([{name: 'English (India) network', lang: 'en-IN', voiceURI: 'en-in-x-ene-network', localService: false}, {name: 'English (India)', lang: 'en-IN', voiceURI: 'en-in-x-ena-local'},
+  {name: 'Hindi (India)', lang: 'hi_IN', voiceURI: 'hi-in-x-hia-local'}]);
+ok(and.V.voiceFor(EN).voiceURI === 'en-in-x-ena-local', 'Android: offline voice first');
+ok(and.V.voiceFor(HI).voiceURI === 'hi-in-x-hia-local', 'Android: hi_IN written with an underscore still found');
+and.V.set({pick: {en: 'en-in-x-ene-network'}}); and.g.offline = true;
+let ended = 0; await new Promise(r => and.V.say('Hello', EN, () => { ended++; r(); }));
+ok(and.said.length === 2 && and.said[1].voice.voiceURI === 'en-in-x-ena-local' && ended === 1, 'offline: a picked online voice says it again with the offline voice, once');
+// a phone that lists no voices still speaks by language
+const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
+// a phone with English only
+const enOnly = phone([{name: 'Samantha', lang: 'en-US'}]); ok(!enOnly.V.has(HI) && enOnly.V.has(EN), 'no Hindi voice is reported');
+console.log(fails ? `voice: ${fails} problems` : 'voice: all checks pass');
+process.exit(fails ? 1 : 0);

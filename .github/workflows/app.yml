@@ -23,17 +23,17 @@ jobs:
       - name: Prepare the game for the app
         working-directory: app
         run: npm ci && node prepare.mjs && npx cap sync android
-      - name: Upload key (only if the secrets are set)
-        env: {KEYSTORE_B64: '${{ secrets.MYNU_KEYSTORE_B64 }}'}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "MYNU_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; fi
-      - name: Build
+      # The upload key is written, used and deleted inside this one step, so no later step (the emulator or the upload) can read it
+      - name: Build (signed with the upload key only if the secrets are set)
         working-directory: app/android
         env:
+          KEYSTORE_B64: '${{ secrets.MYNU_KEYSTORE_B64 }}'
           MYNU_KEYSTORE_PASSWORD: '${{ secrets.MYNU_KEYSTORE_PASSWORD }}'
           MYNU_KEY_ALIAS: '${{ secrets.MYNU_KEY_ALIAS }}'
           MYNU_KEY_PASSWORD: '${{ secrets.MYNU_KEY_PASSWORD }}'
-        run: ./gradlew --no-daemon assembleDebug assembleReleaseCheck bundleRelease
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then export MYNU_KEYSTORE="$RUNNER_TEMP/upload.jks"; trap 'rm -f "$MYNU_KEYSTORE"' EXIT; echo "$KEYSTORE_B64" | base64 -d > "$MYNU_KEYSTORE"; fi
+          ./gradlew --no-daemon assembleDebug assembleReleaseCheck bundleRelease
       - name: Let the emulator use the machine's hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -70,7 +70,7 @@ jobs:
       - name: App Store screenshots, drawn by Safari's engine so they look as on an iPhone
         working-directory: app
         run: |
-          npm i --no-save playwright
+          npm i --no-save playwright@1.66.1
           npx playwright install webkit
           ENGINE=webkit node store/shots.cjs test/out/app-store-screenshots iphone,ipad
       - uses: actions/upload-artifact@v5

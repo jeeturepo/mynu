@@ -25,6 +25,10 @@ m = re.search(r'"version": "(\w+)", "date": "([\d-]+)"', PREV)
 date = m.group(2) if m and m.group(1) == version else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 (out / "config.js").write_text("// Made by build.py.\nwindow.CONFIG = " + json.dumps({"version": version, "date": date, "home": HOME, "old": OLD}) + ";\n")
 (out / ".nojekyll").write_text("")
+# The page's security policy lets the game ask its own address for config.js (the old address does this before it hands over)
+index = out / "index.html"
+home_origin = "/".join(HOME.split("/")[:3])
+index.write_text(index.read_text().replace("connect-src 'self';", f"connect-src 'self' {home_origin};", 1))
 # GitHub Pages serves the site at its own address: the CNAME file names it (only for the real site, not test copies)
 if "--out" not in args and "--preview" not in args and HOME.startswith("https://"):
     (out / "CNAME").write_text(HOME.split("/")[2] + "\n")

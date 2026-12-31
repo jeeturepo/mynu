@@ -25,7 +25,7 @@ const xv = (h, vars) => { const s = strip(h).replace(/ = \?$/, '').replace(/−/
   .replace(/(\d)\(/g, '$1*(').replace(/(\d|\))([a-z])/g, '$1*$2').replace(/\b([a-z])\b/g, m => `(${vars[m] ?? vars._})`);
   try { return Function(`return (${s})`)(); } catch { return NaN; } };
 const same = (a, b) => [2, 5, -3, 7].every(v => close(xv(a, {_: v}), xv(b, {_: v})));
-const PH = [[/^(\d+) more than (\w)$/, (k, L, n) => n + +k], [/^(\d+) less than (\w)$/, (k, L, n) => n - k], [/^(\w) taken away from (\d+)$/, (L, k, n) => k - n],
+const PH = [[/^(\d+) more than (\w)$/, (k, L, n) => n + +k], [/^(\d+) less than (\w)$/, (k, L, n) => n - k], [/^(\w) (?:taken away|subtracted) from (\d+)$/, (L, k, n) => k - n],
   [/^(\d+) times (\w)$/, (k, L, n) => k * n], [/^(\w) divided by (\d+)$/, (L, k, n) => n / k], [/^(\d+) more than (\d+) times (\w)$/, (k, j, L, n) => j * n + +k],
   [/^(\d+) times the sum of (\w) and (\d+)$/, (j, L, k, n) => j * (n + +k)], [/^(\d+) less than (\d+) times (\w)$/, (k, j, L, n) => j * n - k]];
 // for each kind of question: is this choice right?
@@ -50,7 +50,7 @@ const judge = (q) => {
   if (/green part/.test(t)) return v => close(v, cells('#3aa66a') / 10);
   if (/blue part/.test(t)) return v => close(v, cells('#1e6fe0') / 100);
   if (/which digit is in the (\w+) place/.test(t)) { const x = n[0], p = t.match(/the (\w+) place/)[1], d = Math.round(x * 100); return v => v === {ones: Math.floor(d / 100) % 10, tenths: Math.floor(d / 10) % 10, hundredths: d % 10}[p]; }
-  if (/the biggest\?/.test(t)) { const vs = q.choices.map(c => ev(c.html)); return v => v === Math.max(...vs); }
+  if (/the (biggest|greatest|largest)\?/.test(t)) { const vs = q.choices.map(c => ev(c.html)); return v => v === Math.max(...vs); }
   if (/the smallest\?/.test(t)) { const vs = q.choices.map(c => ev(c.html)); return v => v === Math.min(...vs); }
   if (/nearest whole number/.test(t)) return v => v === Math.round(n[0]);
   if (/one decimal place|nearest tenth/.test(t)) return v => close(v, Math.round(n[0] * 10) / 10);
@@ -78,8 +78,8 @@ const judge = (q) => {
   if (/degrees warmer/.test(t)) { const [, lo, hi] = t.match(/was (−?\d+)°.*was (−?\d+)°/); return v => v === sn(hi) - sn(lo); }
   if (/^If [a-z] = /.test(t)) { const vars = {}; for (const [, L, x] of t.matchAll(/([a-z]) = (−?\d+)/g)) vars[L] = sn(x); return v => v === xv(sh, vars); }
   if (/^Which expression means/.test(t)) { const ph = t.match(/"(.+)"/)[1]; for (const [re, f] of PH) { const m = ph.match(re); if (m) return (v, h) => [3, 7, 10].every(n => close(xv(h, {_: n}), f(...m.slice(1), n))); } return null; }
-  if (/^Simplify|^Multiply out/.test(t)) return (v, h) => same(h, sh);
-  if (/^Solve it/.test(t)) { const [l, r] = strip(sh).split(' = '); return v => close(xv(l, {_: v}), xv(r, {_: v})); }
+  if (/^Simplify|^Multiply out|^Expand/.test(t)) return (v, h) => same(h, sh);
+  if (/^Find the value of/.test(t)) { const [l, r] = strip(sh).split(' = '); return v => close(xv(l, {_: v}), xv(r, {_: v})); }
   if (/I think of a number/.test(t)) { const [a, b, n2] = nums(t), add = /then add/.test(t); return v => v * a + (add ? b : -b) === n2; }
   if (/nth term/.test(t)) { const list = strip(sh).replace(', …', '').split(', ').map(sn); return (v, h) => list.every((x, i) => close(xv(h, {_: i + 1}), x)); }
   if (sh && Number.isFinite(e)) return v => close(v, e);

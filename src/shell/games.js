@@ -161,7 +161,7 @@ window.GAMES = [
     return {text: fill(c.t.hearLetter, {l: '🔊'}), say: fill(c.t.hearLetter, {l: ls}), cols: 4, right: ls,
       choices: shuffle([[letter], ...others(3)].map(([x]) => ({html: x, ok: x === letter, label: x, cls: 'txt'})))};
   }},
-{id: 'patterns', icon: '🔁', age: [3, 10], levels: 7, start: a => byAge(a, [4, 5, 6, 7, 8, 10.5]),
+{id: 'patterns', icon: '🔁', age: [3, 11], levels: 7, start: a => byAge(a, [4, 5, 6, 7, 8, 10.5]),
   make(l, c) {
     if (l === 7) { // growing by one more each time, or doubling
       const kind = rnd(4), seq = [];
@@ -264,7 +264,7 @@ window.GAMES = [
     return {text: fill(c.t.twoItems, {x: c.O(x), y: c.O(y), p, q}), show: `<div class="show one">${pic(x)}<span class="price">${c.lang.sym}${p}</span>${pic(y)}<span class="price">${c.lang.sym}${q}</span></div>`,
       cols: 3, right: fill(c.t.rupees, {n: p + q}), choices: numChoices(p + q, near(p + q, 3, 10, 2, [p + q + 10, p + q - 10]), v => c.lang.sym + v)};
   }},
-{id: 'tables', icon: '✖️', age: [7, 10], levels: 8, start: a => byAge(a, [7.5, 8, 9, 9.5, 10, 10]),
+{id: 'tables', icon: '✖️', age: [7, 13], levels: 8, start: a => byAge(a, [7.5, 8, 9, 9.5, 10, 10]),
   make(l, c) {
     if (l === 8) { // two digits times one digit: 23 × 4
       const a = 11 + rnd(39), b = 2 + rnd(8), right = a * b;
@@ -282,7 +282,7 @@ window.GAMES = [
     return {text: `${a} × ${b} = ?`, say: fill(c.t.times, {a, b}), show: l <= 3 ? dots(b, a) : '', aid: l > 3 ? dots(b, a) : '', cols: 3, right: String(a * b),
       choices: numChoices(a * b, near(a * b, 3, a, 0, [a + b, a * (b + 1), a * (b - 1), a * b + 1]))};
   }},
-{id: 'bignum', icon: '🔢', age: [6, 10], levels: 6, start: a => byAge(a, [7, 8, 8.5, 9.5, 10.5]),
+{id: 'bignum', icon: '🔢', age: [6, 13], levels: 6, start: a => byAge(a, [7, 8, 8.5, 9.5, 10.5]),
   make(l, c) {
     if (l <= 2) {
       const n = l === 1 ? 10 + rnd(90) : 100 + rnd(400);
@@ -311,7 +311,7 @@ window.GAMES = [
       show: `<div class="letter num">${num(n)}</div>`,
       choices: shuffle([c.lang.places[pos], ...others]).map(p => ({html: p, ok: p === c.lang.places[pos], label: p, cls: 'txt small'}))};
   }},
-{id: 'fractions', icon: '🫓', age: [7, 10], levels: 5, start: a => byAge(a, [8, 9, 9.5, 10.5]),
+{id: 'fractions', icon: '🫓', age: [7, 13], levels: 5, start: a => byAge(a, [8, 9, 9.5, 10.5]),
   make(l, c) {
     const fr = (n, d) => ({html: frac(n, d), label: c.lang.fraction(n, d), cls: 'txt'});
     // Two wrong fractions: proper, different from each other, not equal to the right one, with a denominator we can say
@@ -356,5 +356,5 @@ window.GAMES = [
       choices: shuffle([...opts.keys()]).map(k => ({html: k, ok: k === hhmm(h, m), label: c.lang.time(...opts.get(k)), cls: 'txt'}))};
   }},
 ];
-window.GAME_HELPERS = {pic, shuffle, pick, fill, roti, clockFace, shape, near};
+window.GAME_HELPERS = {pic, shuffle, pick, fill, roti, clockFace, shape, near, priceOf};
 }

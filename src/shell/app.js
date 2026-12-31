@@ -43,6 +43,10 @@ const lang = () => LL(kid()?.lang);
 const T = () => lang().t, P = () => T().p;
 const W = id => lang().words[id] || LANGS.en.words[id] || id;
 const ctx = () => { window.NUM_LOCALE = lang().numLocale; window.FOOD = lang().food; return {lang: lang(), t: T(), W, O: id => lang().oblique?.[id] || W(id), kid: kid(), region: REGIONS[region()]}; };
+// children from 10 hear praise that suits their age
+const up10 = () => kid()?.age >= 10, praiseFor = () => (up10() && T().praiseUp) || T().praise, againFor = () => (up10() && T().againUp) || T().again;
+// a line for children from 10 where there is one (up10 in lang/xx-up.js), otherwise the usual line
+const T10 = key => (up10() && T().up10?.[key]) || T()[key];
 const speak = (text, then) => Voice.say(text, lang().voice, then);
 const speakEn = (text, then) => Voice.say(text, LL('en').voice, then);
 // inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
@@ -268,9 +272,11 @@ function who(fromHome) {
 }
 
 /* ---------- home ---------- */
+// games for older children name the topic of each level: "Level 6 · Squares and cubes"
+const topicOf = (g, n) => { const u = T().up, t = g.up && u && (u['topics' + region()]?.[g.id]?.[n] || u.topics?.[g.id]?.[n - 1]); return t ? ' · ' + t : ''; };
 const fits = (k, g) => k.age >= g.age[0] && k.age <= g.age[1];
 function mynuPick(k) { // a different game each day, from the ones that fit
-  const fit = GAMES.filter(g => fits(k, g)), d = new Date();
+  const all = GAMES.filter(g => fits(k, g)), up = all.filter(g => g.up), fit = k.age >= 11 && up.length ? up : all, d = new Date(); // from 11, one of the games made for their age
   return fit[(d.getDate() + d.getMonth() * 31 + k.id.length) % fit.length];
 }
 const visitorEm = id => { const e = Garden.visitor(id)?.em; return e && EMOJI_OK(e) ? e : '🦋'; }; // one this phone can't draw shows as a butterfly
@@ -283,15 +289,15 @@ function home() {
   if (dayOver(k)) return dayDone();
   if (sittingDone(k)) return rest();
   if (k.set.meal && k.set.mealStep === 3) return talkCards();
-  const fit = GAMES.filter(g => fits(k, g)), others = GAMES.filter(g => !fits(k, g)), star = mynuPick(k);
+  const fit = GAMES.filter(g => fits(k, g)).sort((a, b) => (k.age >= 11 && !!b.up) - (k.age >= 11 && !!a.up)), others = GAMES.filter(g => !fits(k, g)), star = mynuPick(k); // from 11, the games made for their age come first
   // children see the best level they have reached, never a drop; under 6 they see no levels
-  const tile = g => `<button class="tile" data-g="${g.id}"><span class="em">${g.icon}</span><b>${esc(T().games[g.id])}</b>${k.set.scores && k.age >= 6 && k.games[g.id] ? `<small>${esc(fill(T().level, {n: k.games[g.id].best || k.games[g.id].lvl}))}</small>` : ''}</button>`;
+  const tile = g => `<button class="tile" data-g="${g.id}"><span class="em">${g.icon}</span><b>${esc(T().games[g.id])}</b>${k.set.scores && k.age >= 6 && k.games[g.id] ? `<small>${esc(fill(T().level, {n: k.games[g.id].best || k.games[g.id].lvl}) + topicOf(g, k.games[g.id].best || k.games[g.id].lvl))}</small>` : ''}</button>`;
   const hello = k.name ? fill(T().hello, {name: k.name}) : T().helloNoName, soon = endSoon(k);
   const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${k.av}<small>⇄</small></button>` : `<span class="me">${k.av}</span>`;
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
-    <h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>${wishBar(k)}
+    ${fit.some(g => g !== star) ? `<h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>` : ''}${wishBar(k)}
     <h2>${esc(T().free)}</h2><div class="tiles">
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
@@ -300,7 +306,7 @@ function home() {
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
       <button class="tile" data-f="shop"><span class="em">🛍️</span><b>${esc(T().shop.title)}</b></button>` : ''}
     </div>
-    <h2>${esc(T().allGames)}</h2><div class="tiles small">${others.map(tile).join('')}</div></section>`);
+    <h2>${esc(T10('allGames'))}</h2><div class="tiles small">${others.map(tile).join('')}</div></section>`);
   // a wish the child has saved enough for is said once, never bought by itself
   const w = wishItem(k), enough = w && Shop.wallet(k) >= w.price && k.wishSaid !== k.wish ? ' ' + fill(T().gard.enough, {thing: itemName(w.id)}) : '';
   if (enough) { k.wishSaid = k.wish; save(); }
@@ -347,9 +353,9 @@ function playRound(g) {
   const ask = q => {
     const say = q.say || q.text;
     show(`<section class="screen play ${g.id}">${bar(homeBtn + dotsHtml(), `${starCount()}<button class="round" id="again" aria-label="Say it again">🔊</button>`)}
-      <div class="ask">${mynu('small')}<p class="bubble">${esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" hidden>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
+      <div class="ask">${mynu('small')}<p class="bubble">${esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" ${q.readNow ? '' : 'hidden'}>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
     inRound = true; window.__mynuQ = q; // lets the tests see the question
-    const intro = placing && n === 1 ? (rechecking ? T().eng.recheckStart : T().eng.checkStart) + ' ' : '';
+    const intro = placing && n === 1 ? (rechecking ? T().eng.recheckStart : T().eng.checkStart) + ' ' : g.up && n === 1 && !state.plays ? T().up.paper + ' ' : '';
     $('#again').onclick = () => speakBoth(say, q.sayEn); $('.ask .mynu').onclick = () => speakBoth(say, q.sayEn);
     speakBoth(intro + say, q.sayEn);
     // read-along: tap any English word to hear it; "Read to me" reads the whole story slowly
@@ -358,14 +364,15 @@ function playRound(g) {
     $('#readme')?.addEventListener('click', () => { helped = true; speakEn(q.story); });
     let misses = 0;
     const right = () => { lastOk = !misses; if (!misses && !helped) strong++; if (!misses) { got++; if (ks().scores && (k.age <= g.age[1] || got === 1) && (!placing || got <= 5)) { k.stars++; save(); popStar(); } } Voice.yay(); // a game for younger children gives one star a round; a reading check at most 5
-      if (q.rightEn) speakEn(q.right, () => speakIn(pick(T().praise))); else speakIn([q.right, pick(T().praise)].filter(Boolean).join('. '));
+      const praise = misses && up10() ? T().ackUp : praiseFor(); // after a mistake, older children hear a plain "that's the one", not big praise
+      if (q.rightEn) speakEn(q.right, () => speakIn(pick(praise))); else speakIn([q.right, pick(praise)].filter(Boolean).join('. '));
       later(next, ks().meal ? 2600 : 1900); };
     // a mistake costs nothing: a soft sound, "look again", then help
     const wrong = btn => {
       misses++; Voice.soft(); if (btn) { btn.classList.add('no'); btn.disabled = true; }
       if (misses === 1 && q.aid) $('#aid').innerHTML = q.aid;
       if (misses === 1 && $('#readme')) $('#readme').hidden = false;
-      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T().hint, () => speakEn(q.right)) : speakIn(T().hint + ' ' + q.right); else speakIn(pick(T().again));
+      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T10('hint'), () => speakEn(q.right)) : speakIn(T10('hint') + ' ' + q.right); else speakIn(misses === 1 && q.aid && up10() ? T().againTipUp : pick(againFor()));
       return misses;
     };
     if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speakIn(String($$('.ct.done').length)); });
@@ -472,7 +479,7 @@ function roundDone(g, got, total, before, extra = {}) {
   const last = sittingDone(k) || dayOver(k) ? ' ' + T().lastGame : '', won = k.stars - before; // stars given this round, which can be fewer than right answers
   // children see only their best step: a climb is news, a quiet step down never shows
   const step = g.stepName && !unplaced && (extra.lower ? T().eng.keepClimbing : extra.placedAt ? fill(T().eng.checkDone, {l: g.stepName(ctx(), st.best)}) : st.best > (extra.bestBefore ?? st.best) ? fill(T().eng.climbed, {l: g.stepName(ctx(), st.best)}) : '');
-  const words = (step ? step + ' ' : '') + (scores && g.id !== 'explore' && !extra.placedAt ? (won === 1 ? T().starsGot1 : won ? fill(T().starsGot, {n: won}) : T().starsGot0) + ' ' + T().roundDone : T().roundDone) + last;
+  const words = (step ? step + ' ' : '') + (scores && g.id !== 'explore' && !extra.placedAt ? (won === 1 ? T().starsGot1 : won ? fill(T().starsGot, {n: won}) : T10('starsGot0')) + ' ' + T10('roundDone') : T10('roundDone')) + last;
   // the ladder names the steps up to the next one; higher steps are stars, so siblings have less to compare
   const ladder = g.stepName && step ? `<div class="ladder">${Array.from({length: g.levels}, (_, i) => g.levels - i).map(l => `<div class="${l === st.best ? 'on' : l < st.best ? 'past' : ''}">${l === st.best ? '🐦 ' : ''}${l <= st.best + 1 ? esc(g.stepName(ctx(), l)) : '🌟'}</div>`).join('')}</div>` : '';
   show(`<section class="screen done">${bar('<span></span>', leaves())}${mynu('hop')}<p class="bubble">${esc(words)}</p>
@@ -780,10 +787,10 @@ function rest() {
   // once a minute, quietly: when the break is over, show a silent "Mynu is awake" screen that waits for a tap
   const check = setInterval(() => { if (!$('.calm.resting')) return clearInterval(check); if (!sittingDone(k) && !dayOver(k)) { clearInterval(check); awake(); return; }
     const w = whenText(k); $('.when').textContent = '⏳ ' + w.child; const g = $('.grownwhen'); if (g) g.textContent = w.grown; }, 60000);
-  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().sessionDone)}</p>
-    ${k.set.breaks ? `<p class="bubble soft">${esc(T().stretch)}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
+  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T10('sessionDone'))}</p>
+    ${k.set.breaks ? `<p class="bubble soft">${esc(T10('stretch'))}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
   // Mynu's sleepy words first, in her own voice every time; then when play can start again, which has numbers
-  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission, () => speak(whenText(k).child)), 900);
+  Voice.lullaby(); later(() => speak(T10('sessionDone') + (k.set.breaks ? ' ' + T10('stretch') : '') + ' ' + mission, () => speak(whenText(k).child)), 900);
   wireLock(rest); applyUpdate(); holdButton($('#unlock'), () => unlock(rest));
 }
 function awake() {
@@ -895,7 +902,7 @@ function parent(first) {
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];
 function editKid(k, isNew) {
-  const pp = P(), ages = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10];
+  const pp = P(), ages = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   show(`<form class="screen grown">${bar(`<button type="button" class="round" id="out">←</button>`)}<h1>${esc(isNew ? pp.addKid : k.name || pp.kids)}</h1><div class="panel">
     <label for="nm">${esc(pp.name)}</label><input id="nm" maxlength="16" autocomplete="off" value="${esc(k.name)}">
     <p>${esc(pp.age)}</p><div class="row wrap" id="age">${ages.map(a => `<button type="button" class="pill${a === k.age ? ' on' : ''}" data-a="${a}">${a}</button>`).join('')}</div>

@@ -1,7 +1,8 @@
 // Checks the real Android app on an emulator (run by .github/workflows/app.yml after the debug build is installed and opened).
 // It talks to the app's web view over Chrome's debugging port and reports each result as a GitHub notice or error.
 //   adb forward tcp:9222 localabstract:webview_devtools_remote_PID && node test/device.mjs
-const say = (ok, what) => console.log(`::${ok ? 'notice' : 'error'} title=Android app::${ok ? 'ok' : 'FAIL'} ${what}`);
+const build = process.argv[2] || 'debug';
+const say = (ok, what) => console.log(`::${ok ? 'notice' : 'error'} title=Android ${build}::${ok ? 'ok' : 'FAIL'} ${what}`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pages = [];
 for (let i = 0; i < 30 && !pages.length; i++) { try { pages = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(p => p.type === 'page'); } catch {} if (!pages.length) await sleep(1000); }

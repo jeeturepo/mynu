@@ -212,7 +212,7 @@ function moveScreen(back, pp = P()) {
   };
 }
 function forgotPin(then, back) {
-  if (db.pinAsk && Date.now() >= db.pinAsk) return setPin(then, true); // asked yesterday or earlier: choose the new PIN now
+  if (db.pinAsk && Date.now() >= db.pinAsk) return adultCheck(then, back); // asked yesterday or earlier: a grown-up's sum, then the new PIN
   if (db.pinAsk) {
     show(`<div class="screen door">${bar(`<button class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
       <div class="panel"><p>${esc(P().resetWaiting)}</p><button class="quiet" id="cancel">${esc(P().resetCancel)}</button></div></div>`, 'blue');
@@ -229,6 +229,15 @@ function forgotPin(then, back) {
   $('form').onsubmit = e => { e.preventDefault(); if ($('#cf').value.trim().toUpperCase() !== 'RESET') { $('.oops').textContent = P().typeReset; return; }
     // a forgotten PIN is rarely urgent, and waiting until morning gives a child no reason to try for more play now
     db.pinAsk = resetAt(); flushSave(); forgotPin(then, back); };
+}
+// An adult-level task before a new PIN, as the app stores ask of a parental gate: a sum written in words, answered in numbers
+function adultCheck(then, back, wrong = false) {
+  const r = (lo, n) => lo + Math.floor(Math.random() * n), a = r(12, 8), b = r(3, 7), c = r(11, 29), L = lang(), w = n => (L.numberWords || LANGS.en.numberWords)(n);
+  show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
+    <div class="panel"><label for="ac">${esc(fill(P().adultCheck, {a: w(a), b: w(b), c: w(c)}))}</label><input id="ac" inputmode="numeric" autocomplete="off" autocorrect="off">
+    <p class="oops" role="alert">${wrong ? esc(P().adultWrong) : ''}</p><button class="big">${esc(P().resetPin)}</button></div></form>`, 'blue');
+  $('#no').onclick = () => grownUpGate(then, back);
+  $('form').onsubmit = e => { e.preventDefault(); +$('#ac').value.trim() === a * b + c ? setPin(then, true) : adultCheck(then, back, true); };
 }
 function setPin(then, reset = false) {
   show(`<form class="screen door"><h1>${esc(P().gateTitle)}</h1><div class="panel"><label for="pin">${esc(P().newPin)}</label>

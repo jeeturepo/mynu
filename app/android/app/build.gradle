@@ -41,6 +41,13 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // The release build as Google Play gets it (shrunk the same way), signed with the debug key so the CI emulator can install and inspect it.
+        releaseCheck {
+            initWith release
+            signingConfig signingConfigs.debug
+            debuggable true
+            matchingFallbacks = ['release']
+        }
     }
 }
 

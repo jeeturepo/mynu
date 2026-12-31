@@ -81,7 +81,7 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
       await pg.goto(`${base}/${name}-${i}.html`);
       const fr = async () => { for (let n = 0; n < 100; n++) { const f = pg.frames().find(f => f.url().includes('/game/')); if (f && await f.evaluate(() => !!window.__mynu?.db).catch(() => false)) return f; await sleep(100); } throw new Error('game did not start'); };
       const f = await fr();
-      await f.evaluate(() => { const k = window.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 8, sitMax: 999, daily: 0, auto: false, breaks: false}); k.sit = {done: 0, at: 0, start: 0}; });
+      await f.evaluate(() => { const k = window.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 4, sitMax: 20, daily: 60, auto: false, breaks: true}); k.sit = {done: 0, at: 0, start: 0}; k.today = {d: '', ms: 0}; });
       await f.evaluate(`(${s.go})(window)`); await sleep(300);
       if (s.tap) { await f.click(s.tap).catch(() => {}); await sleep(900); }
       await sleep(700);
@@ -93,8 +93,8 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
   if (pick.includes('feature')) {
     const pg = await open({w: 1024, h: 500, scale: 1});
     pages['/feature.html'] = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1024px;height:500px;overflow:hidden;font-family:system-ui,Roboto,"Noto Sans",sans-serif}
-      body{background:linear-gradient(#bfe8ff 0,#d9f2ff 70%,#3aa66a 70.2%,#2f8f5a);display:flex;align-items:center;gap:40px;padding:0 70px;box-sizing:border-box}
-      img{width:300px;height:300px;border-radius:66px;box-shadow:0 14px 30px #0003} h1{margin:0;font-size:76px;color:#1f3a2c;line-height:1} p{margin:14px 0 0;font-size:32px;color:#21313a;line-height:1.25}</style></head>
+      body{background:linear-gradient(#bfe8ff 0,#d9f2ff 80%,#3aa66a 80.2%,#2f8f5a);display:flex;align-items:center;gap:40px;padding:0 70px;box-sizing:border-box}
+      img{width:280px;height:280px;border-radius:62px;box-shadow:0 14px 30px #0003} h1{margin:0;font-size:68px;color:#1f3a2c;line-height:1;white-space:nowrap} p{margin:16px 0 0;font-size:30px;color:#21313a;line-height:1.3}</style></head>
       <body><img src="/game/icon-512.png"><div><h1>Mynu's Garden</h1><p>Learning games for ages 1½ to 10,<br>in English and Hindi</p></div></body></html>`;
     await pg.goto(base + '/feature.html'); await sleep(400);
     await pg.screenshot({path: path.join(out, 'android-feature-graphic.png')}); await pg.close();

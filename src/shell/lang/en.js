@@ -232,7 +232,7 @@
         ['📶', 'Works without internet', "Open it once while online and it keeps working offline. To put it on the home screen: on iPhone tap Share, then Add to Home Screen; on Android tap the ⋮ menu, then Install app. When there's a new version, an ✨ Update button appears."],
         ['📲', 'Moving to another phone', 'In the grown-ups area, tap Move to another phone. You save one file here and open it on the other phone. Children, stars and progress all go with it.'],
       ],
-      privacy: 'Privacy', guideNext: 'Next', guideSkip: 'Skip', guideStart: "Let's set up", guideShow: "How Mynu's Garden works", guideHere: 'Started on another phone? Bring everything here',
+      privacy: 'Privacy', adultCheck: 'To choose a new PIN, type the answer in numbers: {a} times {b}, plus {c}.', adultWrong: "That isn't right. Here is a new one.", guideNext: 'Next', guideSkip: 'Skip', guideStart: "Let's set up", guideShow: "How Mynu's Garden works", guideHere: 'Started on another phone? Bring everything here',
       move: 'Move to another phone', moveIntro: 'You save a file on one phone and open it on the other. Children, stars, progress, settings and the grown-up PIN go with it. Each phone then keeps its own copy.',
       moveFrom: 'On this phone', moveSave: "Save this phone's file", moveShare: 'Choose how to send it: AirDrop, WhatsApp to yourself, email or Files.', moveDownload: 'The file is in your Downloads. Send it to the other phone by email or chat.',
       moveTo: 'On the other phone', moveSteps: 'Open the game there, then the grown-ups area (or the welcome screen on a new phone), tap Move to another phone, then Open a file and pick the file.',

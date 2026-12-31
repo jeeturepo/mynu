@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const open = async platform => {
     const ctx = await browser.createBrowserContext(), pg = await ctx.newPage(), errors = [];
     pg.on('pageerror', e => errors.push(e.message));
-    await pg.evaluateOnNewDocument(p => { window.__platform = p; }, platform);
+    await pg.evaluateOnNewDocument(p => { window.__platform = p; if (window.name.startsWith('seed:')) { localStorage.setItem('mynu.v1', window.name.slice(5)); window.name = ''; } }, platform);
     await pg.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
     await pg.goto(url); await pg.waitForFunction(() => document.querySelector('#app .screen'), {timeout: 15000});
     return {pg, errors};
@@ -61,6 +61,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   calls = await pg.evaluate(() => window.__calls.filter(c => c[0] === 'TTS.speak').map(c => c[1].text));
   ok(calls.join() === 'a,b', 'android: a new word replaces the one being said: ' + calls.join());
 
+  await pg.evaluate(() => { window.__calls = []; Voice.say('வணக்கம்', ['ta-IN']); });
+  await sleep(150);
+  ok(!(await pg.evaluate(() => window.__calls)).some(c => c[0] === 'TTS.speak'), 'android: a language with only an online voice is not spoken');
+  ok(await pg.evaluate(() => speechSynthesis.getVoices().every(v => v.localService)), 'android: only voices on the phone are offered');
+  ok(await pg.evaluate(() => (__mynu.parent(false), document.querySelector('.grown .fine').textContent.includes('1.0 (1)'))), 'android: grown-ups area shows the app version');
+  ok(await pg.evaluate(() => LANGS.en.t.p.voiceHelp.startsWith('Settings, then Text-to-speech') && !/iPhone|AirDrop/.test(LANGS.en.t.p.voiceHelp + LANGS.en.t.p.moveShare + LANGS.hi.t.p.moveShare)), 'android: help names only Android steps');
+  ok(await pg.evaluate(() => { const a = document.createElement('a'); a.href = 'data:,x'; a.download = 'x.json'; document.body.append(a); const before = location.href; a.click(); a.remove(); return location.href === before; }), 'android: a failed share never opens a download page');
+  ok(await pg.evaluate(() => /couldn't be sent/.test(LANGS.en.t.p.moveDownload)), 'android: a failed share says so');
+
   // the move file goes to the share sheet
   await pg.evaluate(() => { window.__calls = []; });
   const shared = await pg.evaluate(async () => { await navigator.share({files: [new File(['{"a":1}'], 'mynu-garden.json', {type: 'application/json'})]}); return window.__calls; });
@@ -89,6 +98,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(await ios.pg.evaluate(() => typeof route === 'function' && (__mynu.parent(false), document.querySelector('#off').textContent === LANGS.en.t.p.saved) && navigator.standalone === true), 'iphone: app starts, works offline, no Home Screen note');
   ok(await ios.pg.evaluate(() => !String(speechSynthesis.speak).includes('TextToSpeech') && !window.speechSynthesis.getVoices.toString().includes('voices')), 'iphone: uses the web view\'s own speech');
   ok(await ios.pg.evaluate(() => !window.__listeners?.backButton), 'iphone: no back button handler');
+  ok(await ios.pg.evaluate(() => !/Android|Text-to-speech/.test(LANGS.en.t.p.voiceHelp + LANGS.en.t.p.moveShare + LANGS.hi.t.p.voiceHelp + LANGS.hi.t.p.moveShare)), 'iphone: help names only iPhone steps');
+  ok(await ios.pg.evaluate(() => !/Android|Google Play/.test(document.documentElement.innerHTML)), 'iphone: game screen names no other platform');
+  const priv = fs.readFileSync(path.join(www, 'privacy.html'), 'utf8');
+  ok(!/Android|Google Play|App Store|iPhone/.test(priv), 'privacy page names no platform or store');
+  // the PIN reset ends with a grown-up's sum written in words
+  await ios.pg.evaluate(() => { window.name = 'seed:' + JSON.stringify({v: 2, open: true, pin: 'x', pinAsk: Date.now() - 1000, guideSeen: true, now: 'k', set: {region: 'IN', regionPicked: true},
+    kids: [{id: 'k', name: 'A', age: 5, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], games: {}, today: {d: '', ms: 0}}]}); });
+  await ios.pg.reload(); await ios.pg.waitForFunction(() => document.querySelector('#lock'), {timeout: 15000});
+  const sum = await ios.pg.evaluate(async () => {
+    Math.random = () => 0;
+    document.querySelector('#lock').dispatchEvent(new PointerEvent('pointerdown')); await new Promise(r => setTimeout(r, 2300)); document.querySelector('#lock')?.dispatchEvent(new PointerEvent('pointerup'));
+    await new Promise(r => setTimeout(r, 200)); document.querySelector('#forgot')?.click(); await new Promise(r => setTimeout(r, 200));
+    const q = document.querySelector('label[for=ac]')?.textContent || '';
+    document.querySelector('#ac').value = '1'; document.querySelector('form').requestSubmit(); await new Promise(r => setTimeout(r, 100));
+    const wrong = document.querySelector('.oops')?.textContent || '', stillAsks = !!document.querySelector('#ac'), newPin = !!document.querySelector('#pin');
+    document.querySelector('#ac').value = '47'; document.querySelector('form').requestSubmit(); await new Promise(r => setTimeout(r, 100));
+    return {q, wrong, stillAsks, newPin, rightOpens: !!document.querySelector('#pin')};
+  });
+  ok(/times .* plus /.test(sum.q) && !/\d/.test(sum.q) && sum.stillAsks && !sum.newPin && /isn't right/.test(sum.wrong) && sum.rightOpens, 'pin reset: asks a sum in words, refuses a wrong answer, then lets the right one choose a PIN: ' + sum.q);
   ok(!ios.errors.length, 'iphone: no script errors ' + ios.errors.join(' | '));
 
   // ---------- the website stays as it was ----------

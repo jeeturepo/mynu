@@ -205,3 +205,42 @@ LANGS.en.t.up.sh = {
   pythSide: 'A right-angled triangle has a longest side of {h} {u} and one short side of {a} {u}. How long is the other short side?', pythSideRight: '{x} cm, because {x}² + {a}² = {h}².',
   pythSideTip: 'Square the longest side, take away the square of the short side, then find the square root.',
   sqcm: 'square centimetres', sqm: 'square metres', cucm: 'cubic centimetres', deg: 'degrees', say227: '22 over 7'};
+
+// Charts and chance (data.js)
+Object.assign(LANGS.en.t.games, {data: 'Charts and chance'});
+LANGS.en.t.up.topics.data = ['Bar charts', 'Averages', 'Chance', 'Charts', 'Averages and missing numbers', 'Chance and outcomes'];
+LANGS.en.t.up.dt = {
+  charts: [{title: 'Favourite fruit', titleUS: 'Favorite fruit', items: ['Mango', 'Apple', 'Banana', 'Grapes', 'Orange']}, {title: 'Pets at home', items: ['Dog', 'Cat', 'Fish', 'Parrot', 'Rabbit']},
+    {title: 'How we come to school', items: ['Walk', 'Bus', 'Car', 'Cycle', 'Auto'], itemsUS: ['Walk', 'Bus', 'Car', 'Bike', 'Train'], itemsGB: ['Walk', 'Bus', 'Car', 'Bike', 'Train']},
+    {title: 'Favourite subject', titleUS: 'Favorite subject', items: ['Maths', 'Art', 'Science', 'Music', 'English'], itemsUS: ['Math', 'Art', 'Science', 'Music', 'Reading']}],
+  sports: ['Cricket', 'Football', 'Chess', 'Kabaddi', 'Badminton'], sportsUS: ['Baseball', 'Soccer', 'Chess', 'Basketball', 'Tennis'], sportsGB: ['Football', 'Cricket', 'Chess', 'Rugby', 'Tennis'],
+  most: 'The chart shows what children in a class picked. Which got the most?', least: 'The chart shows what children in a class picked. Which got the fewest?', isRight: 'It is {x}.',
+  barTip: 'Look for the tallest bar for the most, and the shortest bar for the fewest.', howMore: 'How many more children picked {a} than {b}?', moreRight: '{n} more picked {a} than {b}.',
+  diffTip: 'Read the top of each bar against the scale, then take the smaller number away from the bigger one.', howMany: 'How many children picked {a}?', readTip: 'Follow the top of the bar across to the scale. Check how much each line on the scale stands for.',
+  total: 'How many children answered altogether?', totalTip: 'Read every bar and add them all up.',
+  mean: 'What is the mean (average) of these numbers?', meanRight: '{x}: they add up to {s}, and {s} ÷ {n} = {x}.', meanTip: 'Add all the numbers, then divide by how many numbers there are.',
+  median: 'What is the median of these numbers?', medianRight: '{x}: in order they are {list}, and {x} is in the middle.', medianTip: 'Put the numbers in order first, from smallest to biggest. The median is the one in the middle.',
+  mode: 'What is the mode of these numbers?', modeRight: '{x}: it comes up most often.', modeTip: 'Count how many times each number appears. The mode is the one that comes up most often.',
+  range: 'What is the range of these numbers?', rangeRight: '{x}: {hi} − {lo}.', rangeTip: 'The range is the biggest number take away the smallest.',
+  missing: 'The mean of {n} test marks is {m}. All but the last one are {list}. What is the last mark?', missingUS: 'The mean of {n} test scores is {m}. All but the last one are {list}. What is the last score?', missingRight: '{x}: all of them must add up to {t}.',
+  missingTip: 'The mean times how many there are gives the total. Take away the ones you know.',
+  wordQ: 'A bag has {r} and {b}. You pick one without looking. How likely is it to be red?',
+  wordQNone: 'A bag has {b} and no red ones. You pick one without looking. How likely is it to be red?', wordQAll: 'A bag has {r} and no blue ones. You pick one without looking. How likely is it to be red?',
+  words: {impossible: 'impossible', unlikely: 'unlikely', even: 'an even chance', likely: 'likely', certain: 'certain'},
+  wordRights: {impossible: 'It is impossible.', unlikely: 'It is unlikely.', even: 'It is an even chance.', likely: 'It is likely.', certain: 'It is certain.'},
+  wordTip: 'Compare the red counters with all the counters: none, less than half, half, more than half, or all of them.',
+  fracQ: 'A bag has {r} and {b}. You pick one without looking. What is the probability that it is {c}?',
+  fracQ3: 'A bag has {r}, {b} and {y}. You pick one without looking. What is the probability that it is {c}?', red: 'red', blue: 'blue', cnt: {red: ['red counter', 'red counters'], blue: ['blue counter', 'blue counters'], yellow: ['yellow counter', 'yellow counters']},
+  fracRight: '{f}: {n} out of {t}.', fracTip: 'Probability = the number of ways it can happen ÷ the number of things it could be. Count all the counters, not just the other colour. Then write the fraction in its simplest form.',
+  fracTipUS: 'Probability = the number of ways it can happen ÷ the number of things it could be. Count all the counters, not just the other color. Then write the fraction in its simplest form.',
+  dice: {even: 'You roll a die numbered 1 to 6. What is the probability of an even number?', over: 'You roll a die numbered 1 to 6. What is the probability of a number bigger than {k}?',
+    six: 'You roll a die numbered 1 to 6. What is the probability of a 6?', prime: 'You roll a die numbered 1 to 6. What is the probability of a prime number (2, 3 or 5)?'},
+  diceTip: 'A die has 6 numbers. Count how many of them fit, put that over 6, then write it in its simplest form.',
+  coinDice: 'You toss a coin and roll a die numbered 1 to 6. How many different results can you get?', coinDiceRight: '12: 2 sides of the coin with each of 6 numbers.',
+  headSix: 'You toss a coin and roll a die numbered 1 to 6. What is the probability of a head and a 6?', tailEven: 'You toss a coin and roll a die numbered 1 to 6. What is the probability of a tail and an even number?',
+  twoHeads: 'You toss two coins. What is the probability that both land heads?', oneHead: 'You toss two coins. What is the probability of at least one head?', headTail: 'You toss two coins. What is the probability of one head and one tail?',
+  coinsRight: '{f}: the results are heads-heads, heads-tails, tails-heads and tails-tails, and {n} out of the 4 fit.', coinDieRight: '{f}: {n} out of the 12 results.',
+  pairTip: 'List every result, or multiply: each result of the first thing can go with each result of the second. Then count the ones that fit.',
+  pieQ: 'The pie chart shows the favourite sport of {t} children. How many chose {s}?', pieQUS: 'The pie chart shows the favorite sport of {t} children. How many chose {s}?', pieRight: '{x}: {s} is {f} of the circle, and {f} of {t} is {x}.',
+  pieTip: 'Count the equal parts: what fraction of the circle is the slice (a half, a quarter, an eighth)? Then find that fraction of the total.',
+  pieTipIN: 'Count the equal parts: what fraction of the circle is the slice (a half, a fourth, an eighth)? Then find that fraction of the total.', outOf: '{n} out of {d}'};

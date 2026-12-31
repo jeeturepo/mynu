@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js', 'data.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, REGIONS, localize} = win;
 let bad = 0, made = 0; const fail = m => { if (bad++ < 30) console.log('✗', m); };
 const strip = h => h.replace(/<b>(\d+)<\/b><b>(\d+)<\/b>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/(\d),(\d)/g, '$1$2').trim();
@@ -108,6 +108,22 @@ const judge = (q) => {
   if (/angles of a regular/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180 / k; }
   if (/short sides of/.test(t)) return (v, h) => gv(h) === Math.hypot(n[0], n[1]);
   if (/longest side of/.test(t)) return (v, h) => gv(h) === Math.sqrt(n[0] ** 2 - n[1] ** 2);
+  if (/data-bars=/.test(sh)) { const bars = Object.fromEntries(sh.match(/data-bars="([^"]+)"/)[1].split(';').map(x => x.split(':')).map(([a, b]) => [a, +b])), vs = Object.values(bars);
+    if (/got the most/.test(t)) return (v, h) => bars[strip(h)] === Math.max(...vs);
+    if (/got the fewest/.test(t)) return (v, h) => bars[strip(h)] === Math.min(...vs);
+    if (/How many more children picked/.test(t)) { const [, a, b] = t.match(/picked (\S+) than (\S+)\?/); return v => close(v, bars[a] - bars[b]); }
+    if (/How many children picked/.test(t)) { const a = t.match(/picked (\S+)\?/)[1]; return v => close(v, bars[a]); }
+    if (/answered altogether/.test(t)) return v => close(v, vs.reduce((x, y) => x + y, 0));
+    return null; }
+  if (/^What is the (mean|median|mode|range)/.test(t)) { const xs = strip(sh).split(', ').map(Number), s = [...xs].sort((a, b) => a - b), k = t.match(/the (mean|median|mode|range)/)[1];
+    const cnt = x => xs.filter(y => y === x).length, f = {mean: xs.reduce((a, b) => a + b, 0) / xs.length, median: s[s.length >> 1], range: s[s.length - 1] - s[0], mode: xs.find(x => cnt(x) === Math.max(...xs.map(cnt)))}[k]; return v => close(v, f); }
+  if (/The mean of \d+ test (marks|scores)/.test(t)) { const [cnt, m, ...xs] = n; return v => v === cnt * m - xs.reduce((a, b) => a + b, 0); }
+  if (/How likely is it to be red/.test(t)) { const r = +(t.match(/(\d+) red/)?.[1] || 0), b = +(t.match(/(\d+) blue/)?.[1] || 0), k = r === 0 ? 'impossible' : r === r + b ? 'certain' : 2 * r < r + b ? 'unlikely' : 2 * r === r + b ? 'even' : 'likely'; return (v, h) => strip(h).replace('an ', '').startsWith(k === 'even' ? 'even' : k); }
+  if (/probability that it is (red|blue)/.test(t)) { const r = +(t.match(/(\d+) red/)?.[1] || 0), b = +(t.match(/(\d+) blue/)?.[1] || 0), y = +(t.match(/(\d+) yellow/)?.[1] || 0), want = /it is red/.test(t) ? r : b; return v => close(v, want / (r + b + y)); }
+  if (/toss a coin and roll a die/.test(t)) { if (/How many different/.test(t)) return v => v === 12; return v => close(v, /head and a 6/.test(t) ? 1 / 12 : 3 / 12); }
+  if (/toss two coins/.test(t)) return v => close(v, /both land heads/.test(t) ? 1 / 4 : /at least one head/.test(t) ? 3 / 4 : 1 / 2);
+  if (/roll a die numbered 1 to 6. What is the probability/.test(t)) { const p = /even/.test(t) ? 3 : /prime/.test(t) ? 3 : /of a 6/.test(t) ? 1 : 6 - n[2]; return v => close(v, p / 6); }
+  if (/pie chart shows/.test(t)) { const parts = sh.match(/data-parts="([\d,]+)"/)[1].split(',').map(Number), names = [...sh.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map(m => m[1]), who = t.match(/chose (\S+)\?/)[1], i = names.indexOf(who); return v => v === n[0] * parts[i] / parts.reduce((a, b) => a + b, 0); }
   if (sh && Number.isFinite(e)) return v => close(v, e);
   return null;
 };

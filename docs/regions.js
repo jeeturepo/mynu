@@ -29,13 +29,15 @@ window.REGIONS = {
 };
 window.REGION_ORDER = ['IN', 'US', 'GB', 'AE'];
 
-// A first guess from the phone's settings: its language tag, then its time zone. India if nothing fits.
+// A first guess from the phone's settings, with no internet and nothing sent anywhere. The time zone comes first: many phones
+// in India are set to "English (US)", so the language tag alone picked the US. The language tag only helps when the zone says nothing.
 window.guessRegion = (langs = [], zone = '') => {
-  for (const l of langs) { const r = String(l).split('-')[1]?.toUpperCase(); if (r === 'UK') return 'GB'; if (REGIONS[r]) return r; }
   if (/Kolkata|Calcutta/.test(zone)) return 'IN';
-  if (/Dubai|Muscat/.test(zone)) return 'AE';
-  if (/London|Belfast/.test(zone)) return 'GB';
-  if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana)|^US\//.test(zone)) return 'US';
+  if (/Dubai/.test(zone)) return 'AE';
+  if (/London|Belfast|Jersey|Guernsey|Isle_of_Man/.test(zone)) return 'GB';
+  if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana|Kentucky|North_Dakota|Juneau|Sitka|Nome|Adak|Menominee|Metlakatla|Yakutat)|^Pacific\/Honolulu|^US\//.test(zone)) return 'US';
+  if (zone) return 'IN'; // another time zone: India's content is the reference until a grown-up picks
+  for (const l of langs) { const r = String(l).split('-')[1]?.toUpperCase(); if (r === 'UK') return 'GB'; if (REGIONS[r]) return r; }
   return 'IN';
 };
 

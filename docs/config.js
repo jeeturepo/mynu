@@ -1,2 +1,2 @@
 // Made by build.py.
-window.CONFIG = {"version": "c872c986"};
+window.CONFIG = {"version": "5be43434"};

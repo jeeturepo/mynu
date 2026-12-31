@@ -33,7 +33,8 @@ applySettings();
 
 /* ---------- words ---------- */
 // a language made to fit this phone's region (money, names, numbers), guessed from the phone's settings until a grown-up picks one
-const region = () => REGIONS[db.set.region] ? db.set.region : (db.set.region = guessRegion(navigator.languages || [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone || ''));
+let guessed; // until a grown-up picks a region, it follows the phone's time zone (an older guess from the phone's language may have been wrong)
+const region = () => db.set.regionPicked && REGIONS[db.set.region] ? db.set.region : (db.set.region = guessed ||= guessRegion(navigator.languages || [navigator.language], Intl.DateTimeFormat().resolvedOptions().timeZone || ''));
 const LL = code => localize(LANGS[code] || LANGS.en, region());
 const lang = () => LL(kid()?.lang);
 const T = () => lang().t, P = () => T().p;
@@ -48,12 +49,14 @@ const speakBoth = (text, en, then) => en ? speak(text, () => speakEn(en, then)) 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 let counting = false, inRound = false, freePlay = null, lastTick = Date.now();
 const minutesToday = k => k.today.d === today() ? Math.round(k.today.ms / 60000) : 0;
-const dayLeft = k => k.set.daily > 0 ? k.set.daily - (k.today.d === today() ? k.today.ms / 60000 : 0) : Infinity;
-const sitLeft = k => k.sit.start ? k.set.sitMax - (Date.now() - k.sit.start) / 60000 : k.set.sitMax;
+const extraToday = k => k.extra?.d === today() ? k.extra.min : 0; // minutes a grown-up added today from the break screen
+const dayLeft = k => k.set.daily > 0 ? k.set.daily + extraToday(k) - (k.today.d === today() ? k.today.ms / 60000 : 0) : Infinity;
+const sitMax = k => k.sit.max || k.set.sitMax;
+const sitLeft = k => k.sit.start ? sitMax(k) - (Date.now() - k.sit.start) / 60000 : sitMax(k);
 const dayOver = k => dayLeft(k) <= 0;
 function sittingDone(k = kid()) {
   // minutes that ran out while the app was closed: the break counts from when they ran out
-  if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + k.set.sitMax * 60000); }
+  if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + sitMax(k) * 60000); }
   // after a long enough break, a new sitting may start by itself (a grown-up can switch this off)
   if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > BREAK_MIN * 60000) k.sit = {done: 0, at: 0, start: 0};
   return k.sit.done >= k.set.rounds || (k.sit.start > 0 && sitLeft(k) <= 0);
@@ -146,7 +149,13 @@ function grownUpGate(then, back) {
   $('#no').onclick = back || home;
   $('#forgot').onclick = () => forgotPin(then, back);
   if (db.pinAsk) $('.panel').insertAdjacentHTML('afterbegin', `<p class="bubble soft">${esc(P().resetAsked)}</p>`);
-  $('form').onsubmit = async e => { e.preventDefault(); if (await pinOk($('#pw').value)) then(); else { $('.oops').textContent = P().wrong; $('#pw').select(); } };
+  const waiting = () => (db.pinWait || 0) > Date.now();
+  if (waiting()) { $('.oops').textContent = P().pinWait; $('.panel .big').disabled = true; }
+  $('form').onsubmit = async e => { e.preventDefault(); if (waiting()) return;
+    if (await pinOk($('#pw').value)) { db.pinMiss = 0; then(); return; }
+    // three wrong PINs in a row: the gate waits 5 minutes, so guessing takes too long to be worth it
+    db.pinMiss = (db.pinMiss || 0) + 1; if (db.pinMiss >= 3) { db.pinMiss = 0; db.pinWait = Date.now() + 5 * 60000; $('.panel .big').disabled = true; later(() => grownUpGate(then, back), 5 * 60000 + 500); }
+    flushSave(); $('.oops').textContent = waiting() ? P().pinWait : P().wrong; $('#pw').value = ''; $('#pw').focus(); };
 }
 const resetAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
 /* ---------- the guide for grown-ups ---------- */
@@ -164,7 +173,7 @@ function guide(back, at = 0) {
   const done = () => { db.guideSeen = true; flushSave(); (back || route)(); };
   $('#no')?.addEventListener('click', back);
   $('#gl').onclick = () => { guideLang = other; guide(back, at); };
-  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; flushSave(); guide(back, at); });
+  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; flushSave(); guide(back, at); });
   $('#next').onclick = () => last ? done() : guide(back, at + 1);
   $('#skip')?.addEventListener('click', done);
   $('#bring')?.addEventListener('click', () => { db.guideSeen = true; flushSave(); moveScreen(() => guide(back, at), LL(guideLang).t.p); });
@@ -666,28 +675,71 @@ function talkCards() { // step 3: no games, just things to talk about at the tab
 }
 
 /* ---------- endings: Mynu ends the play, not the grown-up ---------- */
+// When can this child play again? 'tomorrow', 'grownup' (no next sitting starts by itself) or a time in ms
+function opensAt(k) {
+  if (dayOver(k)) return 'tomorrow';
+  if (!k.set.autoNext) return 'grownup';
+  const at = k.sit.at + BREAK_MIN * 60000; // the next sitting starts by itself after the break
+  return dayLeft(k) < 3 ? 'tomorrow' : at;
+}
+const clockTime = ms => new Date(ms).toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'});
+function whenText(k) {
+  const at = opensAt(k), t = T(), pp = P();
+  if (at === 'tomorrow') return {child: t.playAgainTomorrow, grown: k.set.daily ? fill(pp.opensTomorrow, {n: k.set.daily + extraToday(k)}) : ''};
+  if (at === 'grownup') return {child: t.playAgainGrownup, grown: pp.opensGrownup};
+  // rounded to 5 minutes, so it reads as "about" and isn't a clock to watch
+  const min = Math.max(0, Math.ceil((at - Date.now()) / 60000)), n = Math.max(5, Math.ceil(min / 5) * 5);
+  return {child: min <= 2 ? t.playAgainSoon : fill(t.playAgainIn, {n}), grown: fill(pp.opensAt, {t: clockTime(at)})};
+}
+const whenHtml = k => { const w = whenText(k); return `<p class="bubble soft when">⏳ ${esc(w.child)}</p>${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button>`; };
+// Behind the PIN: more time for this child, today only, noted in the grown-ups area
+function unlock(back) {
+  const k = kid(); if (!k) return back();
+  grownUpGate(() => {
+    const pp = P(), over = dayOver(k);
+    show(`<section class="screen door">${bar(`<button class="round" id="no" aria-label="${esc(pp.back)}">←</button>`, '')}<h1>${esc(fill(pp.unlockTitle, {name: k.name || k.av}))}</h1>
+      <div class="panel"><div class="row wrap"><button class="big" data-more="15">${esc(pp.add15)}</button><button class="big" data-more="30">${esc(pp.add30)}</button>
+      ${!over && opensAt(k) !== 'tomorrow' ? `<button class="pill" id="endb">${esc(pp.endBreak)}</button>` : ''}</div><p class="fine">${esc(pp.unlockNote)}</p></div></section>`, 'blue');
+    const log = what => { (k.unlocks ||= []).push({at: Date.now(), what}); if (k.unlocks.length > 20) k.unlocks.splice(0, k.unlocks.length - 20); };
+    const go = () => { flushSave(); applySettings(); home(); };
+    $('#no').onclick = back;
+    $$('[data-more]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.more;
+      // the day's limit grows by n, and a short sitting of n minutes starts now
+      if (k.set.daily > 0) k.extra = {d: today(), min: extraToday(k) + n};
+      k.sit = {done: 0, at: 0, start: Date.now(), max: n}; log('+' + n); go();
+    });
+    $('#endb')?.addEventListener('click', () => { k.sit = {done: 0, at: 0, start: 0}; log('end'); go(); });
+  }, back);
+}
+
 function rest() {
   const k = kid(); if (k.set.meal) { k.set.meal = false; save(); applySettings(); } // mealtime mode ends with the sitting
   const mission = pick(T().missions);
   // once a minute, quietly: when the break is over, show a silent "Mynu is awake" screen that waits for a tap
-  const check = setInterval(() => { if (!$('.calm.resting')) return clearInterval(check); if (!sittingDone(k) && !dayOver(k)) { clearInterval(check); awake(); } }, 60000);
+  const check = setInterval(() => { if (!$('.calm.resting')) return clearInterval(check); if (!sittingDone(k) && !dayOver(k)) { clearInterval(check); awake(); return; }
+    const w = whenText(k); $('.when').textContent = '⏳ ' + w.child; const g = $('.grownwhen'); if (g) g.textContent = w.grown; }, 60000);
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().sessionDone)}</p>
-    ${k.set.breaks ? `<p class="bubble soft">${esc(T().stretch)}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p><div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
-  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission), 900);
-  wireLock(rest); applyUpdate();
+    ${k.set.breaks ? `<p class="bubble soft">${esc(T().stretch)}</p>` : ''}<p class="bubble soft mission">🔎 ${esc(mission)}</p>${whenHtml(k)}<div class="grow"></div></section>`.replace('screen calm', 'screen calm resting'), 'night');
+  Voice.lullaby(); later(() => speak(T().sessionDone + (k.set.breaks ? ' ' + T().stretch : '') + ' ' + mission + ' ' + whenText(k).child), 900);
+  wireLock(rest); applyUpdate(); holdButton($('#unlock'), () => unlock(rest));
 }
 function awake() {
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<button class="eat" id="wake" aria-label="Mynu">${mynu()}</button><p class="bubble">${esc(T().awake)}</p></section>`, 'blue');
   wireLock(awake); $('#wake').onclick = home; // no sound: the child comes back only if they want to
 }
 function dayDone() {
-  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone)}</p></section>`, 'night');
-  later(() => speak(T().dayDone), 600); wireLock(dayDone); applyUpdate();
+  const k = kid(), w = whenText(k);
+  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone)}</p>
+    ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
+  later(() => speak(T().dayDone), 600); wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
 }
 
 /* ---------- grown-ups ---------- */
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+const unlockLog = (c, pp) => { const list = (c.unlocks || []).filter(u => new Date(u.at).toDateString() === new Date().toDateString());
+  return list.length ? `<p class="fine">🔓 ${esc(fill(pp.unlockLog, {list: list.map(u => `${u.what === 'end' ? pp.endBreak : fill(pp.minPlus, {n: u.what.slice(1)})} (${clockTime(u.at)})`).join(', ')}))}</p>` : ''; };
 function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
@@ -703,7 +755,7 @@ function parent(first) {
     <div class="panel"><h2>${esc(pp.kids)}</h2>
       ${db.kids.map(c => `<div class="kidrow"><div class="row"><button type="button" class="pill${c === k ? ' on' : ''}" data-pick="${c.id}">${c.av} ${esc(c.name || '…')} · ${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</button>
         <button type="button" class="pill" data-edit="${c.id}" aria-label="Edit">✏️</button>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}">▶ ${esc(fill(pp.switchTo, {name: c.name || c.av}))}</button>` : ''}</div>
-        <details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p><ul>${progress(c)}</ul></details></div>`).join('')}
+        <details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details></div>`).join('')}
       <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
     ${k ? `<div class="panel"><h2>${esc(pp.playTime)}</h2><p class="fine">${esc(fill(pp.perKid, {name: k.name || k.av}))} ${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
       ${k.age < 2 ? `<p class="bubble soft">${esc(pp.under2)}</p>` : ''}
@@ -739,7 +791,7 @@ function parent(first) {
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });
   $('#end')?.addEventListener('click', () => { kid().sit.done = ks().rounds; kid().sit.at = Date.now(); save(); rest(); });
   $('#off').onclick = offClick;
-  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; save(); again(); });
+  $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
 }

@@ -99,12 +99,10 @@ const APP_WORDS = {
   en: {guide: ['📶', 'Works without internet', 'Everything is inside the app, so it works with no internet at all. New games and fixes arrive as app updates.'],
     moveNewer: 'That file is from a newer version. Update the app on this phone, then try once more.',
     moveDownload: "The file couldn't be sent. Please try again.",
-    voiceHelp: android ? 'Settings, then Text-to-speech, then install the voice.' : 'Settings, Accessibility, Spoken Content, Voices.',
     moveShare: android ? 'Choose how to send it: WhatsApp to yourself, email, Drive or Files.' : 'Choose how to send it: AirDrop, WhatsApp to yourself, email or Files.'},
   hi: {guide: ['📶', 'बिना इंटरनेट के चलता है', 'सब कुछ ऐप के अंदर है, इसलिए यह बिना इंटरनेट के भी चलता है। नए खेल और सुधार ऐप अपडेट से आते हैं।'],
     moveNewer: 'यह फ़ाइल नए संस्करण की है। इस फ़ोन पर ऐप अपडेट करें, फिर दोबारा कोशिश करें।',
     moveDownload: 'फ़ाइल नहीं भेजी जा सकी। कृपया फिर से कोशिश करें।',
-    voiceHelp: android ? 'Settings, फिर Text-to-speech, फिर आवाज़ डाउनलोड करें।' : 'Settings, Accessibility, Spoken Content, Voices.',
     moveShare: android ? 'भेजने का तरीका चुनें: अपने आप को WhatsApp, ईमेल, Drive या Files।' : 'भेजने का तरीका चुनें: AirDrop, अपने आप को WhatsApp, ईमेल या Files।'},
 };
 function appWords() {
@@ -112,7 +110,7 @@ function appWords() {
     const p = window.LANGS?.[code]?.t?.p; if (!p) continue;
     const i = (p.guide || []).findIndex(c => c[0] === w.guide[0]);
     if (i >= 0) p.guide[i] = w.guide;
-    for (const k of ['moveNewer', 'moveDownload', 'voiceHelp', 'moveShare']) if (p[k]) p[k] = w[k];
+    for (const k of ['moveNewer', 'moveDownload', 'moveShare']) if (p[k]) p[k] = w[k];
   }
 }
 

@@ -3,13 +3,13 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, REGIONS, localize} = win;
 let bad = 0, made = 0; const fail = m => { if (bad++ < 30) console.log('✗', m); };
 const strip = h => h.replace(/<b>(\d+)<\/b><b>(\d+)<\/b>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/(\d),(\d)/g, '$1$2').trim();
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 // works out a number, sum or power as written on screen: "2⁵", "1/8", "4.5 × 10⁴", "(8 + 4) × 3", "√144", "∛27", "₹1,100", "45%"
-const ev = h => { const s = strip(h).replace(/AED|[₹$£%]/g, '').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '**(' + [...m].map(d => d === '⁻' ? '-' : SUP.indexOf(d)).join('') + ')')
+const ev = h => { const s = strip(h).replace(/AED|°[CF]|[₹$£%]/g, '').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '**(' + [...m].map(d => d === '⁻' ? '-' : SUP.indexOf(d)).join('') + ')')
   .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√(\d+)/g, 'Math.sqrt($1)').replace(/∛(\d+)/g, 'Math.cbrt($1)').replace(/ = \?$/, '');
   try { return Function(`return (${s})`)(); } catch { return NaN; } };
 const val = ev;
@@ -18,6 +18,16 @@ const near = close;
 const factors = n => { const f = []; for (let i = 1; i <= n; i++) if (n % i === 0) f.push(i); return f; };
 const prime = n => factors(n).length === 2, gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
 const nums = s => (s.replace(/(\d),(\d)/g, '$1$2').match(/\d+(\.\d+)?/g) || []).map(Number);
+
+// Mystery numbers: an expression with letters, worked out for given values ("3x + 2", "x²", "3(x − 4)")
+const sn = t => Number(t.replace('−', '-'));
+const xv = (h, vars) => { const s = strip(h).replace(/ = \?$/, '').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/([a-z])²/g, '($1)**2')
+  .replace(/(\d)\(/g, '$1*(').replace(/(\d|\))([a-z])/g, '$1*$2').replace(/\b([a-z])\b/g, m => `(${vars[m] ?? vars._})`);
+  try { return Function(`return (${s})`)(); } catch { return NaN; } };
+const same = (a, b) => [2, 5, -3, 7].every(v => close(xv(a, {_: v}), xv(b, {_: v})));
+const PH = [[/^(\d+) more than (\w)$/, (k, L, n) => n + +k], [/^(\d+) less than (\w)$/, (k, L, n) => n - k], [/^(\w) taken away from (\d+)$/, (L, k, n) => k - n],
+  [/^(\d+) times (\w)$/, (k, L, n) => k * n], [/^(\w) divided by (\d+)$/, (L, k, n) => n / k], [/^(\d+) more than (\d+) times (\w)$/, (k, j, L, n) => j * n + +k],
+  [/^(\d+) times the sum of (\w) and (\d+)$/, (j, L, k, n) => j * (n + +k)], [/^(\d+) less than (\d+) times (\w)$/, (k, j, L, n) => j * n - k]];
 // for each kind of question: is this choice right?
 const judge = (q) => {
   const t = q.text, n = nums(t), sh = q.show || '', e = sh ? ev(sh) : NaN, fs = sh.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/), cells = col => (sh.match(new RegExp(`fill="${col}"`, 'g')) || []).length;
@@ -61,6 +71,17 @@ const judge = (q) => {
   if (/simple interest/.test(t)) return v => v === n[0] * n[1] * n[2] / 100;
   if (/compound interest/.test(t)) { const A = n[0] * (1 + n[1] / 100) ** 2; return v => close(v, /How much interest/.test(t) ? A - n[0] : A); }
   if (/What percent(age)? of \d+ is/.test(t)) return v => close(v, n[1] / n[0] * 100);
+  if (/coldest\?/.test(t)) { const vs = q.choices.map(c => ev(c.html)); return v => v === Math.min(...vs); }
+  if (/warmest\?/.test(t)) { const vs = q.choices.map(c => ev(c.html)); return v => v === Math.max(...vs); }
+  if (/temperature falls by/.test(t)) { const [, a, b] = t.match(/It is (−?\d+)°.*falls by (\d+)/); return v => v === sn(a) - b; }
+  if (/temperature rises by/.test(t)) { const [, a, b] = t.match(/It is (−?\d+)°.*rises by (\d+)/); return v => v === sn(a) + +b; }
+  if (/degrees warmer/.test(t)) { const [, lo, hi] = t.match(/was (−?\d+)°.*was (−?\d+)°/); return v => v === sn(hi) - sn(lo); }
+  if (/^If [a-z] = /.test(t)) { const vars = {}; for (const [, L, x] of t.matchAll(/([a-z]) = (−?\d+)/g)) vars[L] = sn(x); return v => v === xv(sh, vars); }
+  if (/^Which expression means/.test(t)) { const ph = t.match(/"(.+)"/)[1]; for (const [re, f] of PH) { const m = ph.match(re); if (m) return (v, h) => [3, 7, 10].every(n => close(xv(h, {_: n}), f(...m.slice(1), n))); } return null; }
+  if (/^Simplify|^Multiply out/.test(t)) return (v, h) => same(h, sh);
+  if (/^Solve it/.test(t)) { const [l, r] = strip(sh).split(' = '); return v => close(xv(l, {_: v}), xv(r, {_: v})); }
+  if (/I think of a number/.test(t)) { const [a, b, n2] = nums(t), add = /then add/.test(t); return v => v * a + (add ? b : -b) === n2; }
+  if (/nth term/.test(t)) { const list = strip(sh).replace(', …', '').split(', ').map(sn); return (v, h) => list.every((x, i) => close(xv(h, {_: i + 1}), x)); }
   if (sh && Number.isFinite(e)) return v => close(v, e);
   return null;
 };

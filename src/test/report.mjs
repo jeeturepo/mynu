@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'games.js', 'english.js', 'older.js', 'wordpower.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS} = win, L = LANGS.en, W = id => L.words[id] || id, ctx = {lang: L, t: L.t, W, O: W};
 const strip = s => String(s ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const key = q => JSON.stringify([q.text, strip(q.show), q.right, q.target, q.price, (q.choices || []).map(c => c.label).sort(), (q.items || []).map(x => x.id).sort()]);

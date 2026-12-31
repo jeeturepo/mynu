@@ -4,8 +4,7 @@ Everything to paste into App Store Connect and Google Play Console, with the ans
 Character counts are checked by `node store/check.mjs`. Screenshots: `store/shots.cjs` (see the end).
 
 Developer: **Jeetu Mirchandani**. Public support email: **mynu@jeetu.in** (both stores show it). Both are on the privacy page and the
-help page. Both pages go live with the next website deploy, and need to open before you submit:
-https://mynu.in/privacy.html and https://mynu.in/support.html.
+help page, which are live at https://mynu.in/privacy.html and https://mynu.in/support.html.
 
 ---
 
@@ -18,7 +17,7 @@ https://mynu.in/privacy.html and https://mynu.in/support.html.
 
 | Field | Text |
 | --- | --- |
-| App Store subtitle (30) | Learning games for little ones |
+| App Store subtitle (30) | Learning games, ages 1½ to 13 |
 | App Store promotional text (170) | 22 calm learning games, rhymes and stories for ages 1½ to 13, in English and Hindi. No ads, no purchases, no tracking, and no internet needed. |
 | Google Play short description (80) | Calm learning games for ages 1½ to 13 in English and Hindi. No ads, no tracking. |
 | App Store keywords (100) | toddler,preschool,kids,learning,phonics,counting,hindi,english,reading,maths,rhymes,stories,algebra |
@@ -43,7 +42,7 @@ REWARDS THAT DON'T PUSH
 Stars earned in the games buy things in Mynu's shop: hats for Mynu, seeds that grow a day at a time, and places to visit. Stars can never be bought, and nothing in the app costs money. Mynu's golden gifts come with time, not speed.
 
 SHORT, CALM SITTINGS
-Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. A grown-up can also set a bedtime, after which Mynu sleeps until morning. Play limits and breaks are already set for each age, and a grown-up can change them for each child. For children under 2, the game sets a short limit and asks a grown-up to play along. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals.
+Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. A grown-up can also set a bedtime: Mynu goes to sleep an hour before it and wakes at 6 am. Play limits and breaks are already set for each age, and a grown-up can change them for each child. For children under 2, the game sets a short limit and asks a grown-up to play along. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals.
 
 MADE FOR FAMILIES
 • Grown-up settings sit behind a 4-digit PIN that you choose
@@ -117,13 +116,13 @@ The app's Info.plist already says it uses no non-exempt encryption (`ITSAppUsesN
 ```
 Mynu's Garden is a learning game for children aged 1½ to 13. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Mynu's fixed lines (hello, the garden, the shop, rest) are recordings bundled in the app; questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
 
-Parental gate: on first launch a short guide is followed by the grown-up choosing a 4-digit PIN. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the "Tell another family" message, the privacy policy, play-time limits and all settings) is inside that area. The only links that leave the app are inside the grown-ups area: a mailto link to the developer (privacy page, help page and About screen); on the About screen, links to the developer's profile (jeetu.in) and to the project's write-up on GitHub, which open in the phone's browser; and on "Tell another family", a WhatsApp link (wa.me) and the phone's share sheet that send a fixed message with only the game's address (mynu.in), never anything about a child, and only when the grown-up sends it. There are no ads and no purchases. A forgotten PIN can only be replaced after holding a button for 10 seconds, typing RESET, waiting until 6 am the next day and answering a sum written in words.
+Parental gate: on first launch a short guide is followed by a sum written in words (for example "twelve times seven, plus twenty-six", answered in numbers), and then the grown-up chooses a 4-digit PIN. With a PIN set and no child added, the PIN is asked before the grown-ups area opens. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the "Tell another family" message, the privacy policy, play-time limits and all settings) is inside that area. The only links that leave the app are inside the grown-ups area: a mailto link to the developer (privacy page, help page and About screen); on the About screen, links to the developer's profile (jeetu.in, which opens his LinkedIn page) and to the project's write-up on GitHub, which open in the phone's browser; and on "Tell another family", a WhatsApp link (wa.me) and the phone's share sheet that send a fixed message with only the game's address (mynu.in), never anything about a child, and only when the grown-up sends it. There are no ads and no purchases. The game's code also holds a website-only step that moves visitors from the site's old address to mynu.in; it never runs in the app. A forgotten PIN can only be replaced after holding a button for 10 seconds, typing RESET, waiting until 6 am the next day and answering a sum written in words.
 
 "Mynu's shop" sells pretend items for stars the child earns by answering questions. Stars can't be bought. The "rupee shop" game teaches coin counting with pictures of money; nothing is sold.
 
 App features: Mynu's bundled recordings and the phone's text-to-speech read every question aloud (for children who can't read yet), with Hindi and English voices; progress is kept in the app's own storage per child; the iOS share sheet sends a progress file to another phone; play limits per child put the game to sleep after each sitting.
 
-To try it: open the app, tap Next through the short guide, tap "Let's set up", choose any PIN (for example 1234), add a child, then tap Done to play. To see the grown-ups area again, hold the lock icon for 2 seconds and type the PIN.
+To try it: open the app, tap Next through the short guide, tap "Let's set up", answer the sum, choose any PIN (for example 1234), add a child, then tap Done to play. To see the grown-ups area again, hold the lock icon for 2 seconds and type the PIN.
 ```
 
 ### Screenshots
@@ -146,7 +145,7 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 | App access | All functionality is available without special access. Add this note: "No login. On first open, choose any 4-digit PIN (for example 1234) when asked; the grown-ups area opens by holding the lock icon for 2 seconds and typing the PIN." |
 | Ads | No, my app does not contain ads |
 | Content rating | Category **Game** (or "All other app types" if it's not offered). Answer **No** to every question: violence, fear, sexuality, language, controlled substances, crude humour, gambling, user interaction, sharing location, digital purchases, unrestricted internet. Expected: IARC 3+, PEGI 3, ESRB Everyone. |
-| Target audience | Ages **5 and under**, **6–8** and **9–12**. The oldest games reach 13, but ticking 13–15 makes it a mixed-audience app with more questions and rules, so I suggest leaving it unticked. Choose "Yes, it is designed for children" / "only children" where asked. This puts the app under the Families policy. |
+| Target audience | Ages **5 and under**, **6–8**, **9–12** and **13–15**, since the oldest games are for 13. With children and 13-year-olds together, Play treats it as a mixed audience; with no ads, SDKs or data collected, the extra rules (a neutral age screen before ads or data collection) have nothing to apply to. Choose "Yes, it is designed for children" / "only children" where asked. This puts the app under the Families policy. |
 | Appeals to children | Yes |
 | Data safety | "Does your app collect or share any of the required user data types?" **No**. The form then skips encryption and deletion questions. Data safety section shows "No data collected" and "No data shared with third parties". |
 | Advertising ID | No, my app does not use advertising ID. (It doesn't declare the AD_ID permission and has no ads or analytics SDK.) |

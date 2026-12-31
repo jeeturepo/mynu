@@ -125,6 +125,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return {q, wrong, stillAsks, newPin, rightOpens: !!document.querySelector('#pin')};
   });
   ok(/times .* plus /.test(sum.q) && !/\d/.test(sum.q) && sum.stillAsks && !sum.newPin && /isn't right/.test(sum.wrong) && sum.rightOpens, 'pin reset: asks a sum in words, refuses a wrong answer, then lets the right one choose a PIN: ' + sum.q);
+  // the grown-ups area never opens without the PIN: with a PIN and no children, the PIN comes first
+  await ios.pg.evaluate(() => { window.name = 'seed:' + JSON.stringify({v: 2, open: true, pin: 'x', guideSeen: true, now: null, set: {region: 'IN', regionPicked: true}, kids: []}); });
+  await ios.pg.reload(); await ios.pg.waitForFunction(() => document.querySelector('#app .screen'), {timeout: 15000}); await sleep(300);
+  ok(await ios.pg.evaluate(() => !!document.querySelector('#pw') && !document.querySelector('#add')), 'gate: with a PIN and no children, the PIN is asked first');
+  // a new phone: a grown-up's sum, then the PIN, then straight into the grown-ups area
+  await ios.pg.evaluate(() => { window.name = 'seed:' + JSON.stringify({v: 2, open: true, guideSeen: true, now: null, set: {region: 'IN', regionPicked: true}, kids: []}); });
+  await ios.pg.reload(); await ios.pg.waitForFunction(() => document.querySelector('#app .screen'), {timeout: 15000}); await sleep(300);
+  const first = await ios.pg.evaluate(async () => {
+    Math.random = () => 0; if (!document.querySelector('#ac')) return {screen: document.querySelector('#app').innerText.slice(0, 200)}; const q = document.querySelector('label[for=ac]')?.textContent || '', noPinYet = !document.querySelector('#pin');
+    document.querySelector('#ac').value = '1'; document.querySelector('form').requestSubmit(); await new Promise(r => setTimeout(r, 150)); // wrong: a new sum, now with the known numbers
+    document.querySelector('#ac').value = '47'; document.querySelector('form').requestSubmit(); await new Promise(r => setTimeout(r, 150));
+    const askedPin = !!document.querySelector('#pin');
+    document.querySelector('#pin').value = '1234'; document.querySelector('form').requestSubmit(); await new Promise(r => setTimeout(r, 400));
+    return {q, noPinYet, askedPin, grown: !!document.querySelector('#add'), resets: __mynu.db().pinResets};
+  });
+  ok(/^For grown-ups/.test(first.q) && first.noPinYet && first.askedPin && first.grown && !first.resets, 'gate: a new phone asks a sum in words, then the PIN, then opens the grown-ups area: ' + (first.q || first.screen));
   ok(!ios.errors.length, 'iphone: no script errors ' + ios.errors.join(' | '));
 
   // ---------- the website stays as it was ----------

@@ -21,10 +21,10 @@ const TARGETS = {
 };
 const WORDS = {
   en: ['Learning games from 1½ to 13', 'Mynu says every question out loud', 'An English reading ladder, at the right level', 'Rhymes and stories, read aloud',
-    'Geometry, algebra and charts for 9 to 13', 'Learn to read in Hindi too', 'Stars they earn grow a garden', 'Short, calm sittings, then Mynu sleeps',
+    'Geometry and algebra for 9 to 13', 'Learn to read in Hindi too', 'Stars they earn grow a garden', 'Short, calm sittings, then Mynu sleeps',
     'Grown-ups set the limits, behind a PIN'],
-  hi: ['1½ से 13 साल तक के सीखने के खेल', 'मैनू हर सवाल बोलकर पूछता है', 'सही स्तर पर अंग्रेज़ी पढ़ने की सीढ़ी', 'कविताएँ और कहानियाँ, पढ़कर सुनाई गईं',
-    '9 से 13 के लिए ज्यामिति, बीजगणित और चार्ट', 'हिंदी पढ़ना भी सीखें', 'कमाए सितारों से बगीचा बढ़ता है', 'छोटी, शांत बैठकें, फिर मैनू सो जाता है',
+  hi: ['1½ से 13 साल तक के सीखने के खेल', 'मैनू हर सवाल बोलकर पूछती है', 'सही स्तर पर अंग्रेज़ी पढ़ने की सीढ़ी', 'कविताएँ और कहानियाँ, पढ़कर सुनाई गईं',
+    '9 से 13 के लिए ज्यामिति और बीजगणित', 'हिंदी पढ़ना भी सीखें', 'कमाए सितारों से बगीचा बढ़ता है', 'छोटी, शांत बैठकें, फिर मैनू सो जाती है',
     'सीमाएँ बड़े तय करते हैं, PIN के पीछे'],
 };
 // The screens, in store order. Each sets up the game inside the phone frame (w is the frame's window).
@@ -86,6 +86,8 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
       const fr = async () => { for (let n = 0; n < 100; n++) { const f = pg.frames().find(f => f.url().includes('/game/')); if (f && await f.evaluate(() => !!window.__mynu?.db).catch(() => false)) return f; await sleep(100); } throw new Error('game did not start'); };
       const f = await fr();
       await f.evaluate(() => { const k = window.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 4, sitMax: 20, daily: 60, auto: false, breaks: true}); k.sit = {done: 0, at: 0, start: 0}; k.today = {d: '', ms: 0}; });
+      // the same questions every time, so each store size shows the same screen (screen 5 gets a drawing)
+      await f.evaluate(seed => { let x = seed; Math.random = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; }, s.seed || 7);
       await f.evaluate(`(${s.go})(window)`); await sleep(300);
       if (s.tap) { await f.click(s.tap).catch(() => {}); await sleep(900); }
       await sleep(700);

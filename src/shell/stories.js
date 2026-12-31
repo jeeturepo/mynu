@@ -8,7 +8,7 @@
 // Pictures that pics.js doesn't have, with their names (also: a pics.js picture with a story's own name; alt: the picture for
 // phones that can't draw em). Only emoji that older phones draw; the game leaves out any a phone can't.
 const EXTRA = {
-  girl: {em: '👧', en: 'girl', hi: 'लड़की'}, dadi: {em: '👵', en: 'Dadi', hi: 'दादी'}, papa: {em: '👨', en: 'Papa', hi: 'पापा'},
+  girl: {em: '👧', en: 'girl', hi: 'लड़की', also: true}, dadi: {em: '👵', en: 'Dadi', hi: 'दादी'}, papa: {em: '👨', en: 'Papa', hi: 'पापा'},
   abbu: {em: '👨', en: 'Abbu', hi: 'अब्बू'}, amma: {em: '👩', en: 'Amma', hi: 'अम्मा'},
   door: {em: '🚪', en: 'door', hi: 'दरवाज़ा'}, cloud: {em: '☁️', en: 'cloud', hi: 'बादल'}, rain: {em: '🌧️', en: 'rain', hi: 'बारिश'},
   bowl: {em: '🥣', en: 'bowl', hi: 'कटोरी'}, slipper: {em: '🩴', alt: '👡', en: 'slipper', hi: 'चप्पल'}, hay: {em: '🌾', en: 'hay', hi: 'घास'},

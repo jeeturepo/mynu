@@ -217,7 +217,7 @@ function moveScreen(back, pp = P()) {
   };
 }
 function forgotPin(then, back) {
-  if (db.pinAsk && Date.now() >= db.pinAsk) return setPin(then, true); // asked yesterday or earlier: choose the new PIN now
+  if (db.pinAsk && Date.now() >= db.pinAsk) return adultCheck(then, back); // asked yesterday or earlier: a grown-up's sum, then the new PIN
   if (db.pinAsk) {
     show(`<div class="screen door">${bar(`<button class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
       <div class="panel"><p>${esc(P().resetWaiting)}</p><button class="quiet" id="cancel">${esc(P().resetCancel)}</button></div></div>`, 'blue');
@@ -234,6 +234,15 @@ function forgotPin(then, back) {
   $('form').onsubmit = e => { e.preventDefault(); if ($('#cf').value.trim().toUpperCase() !== 'RESET') { $('.oops').textContent = P().typeReset; return; }
     // a forgotten PIN is rarely urgent, and waiting until morning gives a child no reason to try for more play now
     db.pinAsk = resetAt(); flushSave(); forgotPin(then, back); };
+}
+// An adult-level task before a new PIN, as the app stores ask of a parental gate: a sum written in words, answered in numbers
+function adultCheck(then, back, wrong = false) {
+  const r = (lo, n) => lo + Math.floor(Math.random() * n), a = r(12, 8), b = r(3, 7), c = r(11, 29), L = lang(), w = n => (L.numberWords ? L : LANGS.en).numberWords(n);
+  show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
+    <div class="panel"><label for="ac">${esc(fill(P().adultCheck, {a: w(a), b: w(b), c: w(c)}))}</label><input id="ac" inputmode="numeric" autocomplete="off" autocorrect="off">
+    <p class="oops" role="alert">${wrong ? esc(P().adultWrong) : ''}</p><button class="big">${esc(P().resetPin)}</button></div></form>`, 'blue');
+  $('#no').onclick = () => grownUpGate(then, back);
+  $('form').onsubmit = e => { e.preventDefault(); +$('#ac').value.trim() === a * b + c ? setPin(then, true) : adultCheck(then, back, true); };
 }
 function setPin(then, reset = false) {
   show(`<form class="screen door"><h1>${esc(P().gateTitle)}</h1><div class="panel"><label for="pin">${esc(P().newPin)}</label>
@@ -853,7 +862,7 @@ function parent(first) {
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button></div></div>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
@@ -914,7 +923,8 @@ const settle = kind => { quiet = kind; if (moveReady) return handOver(); autoUpd
 function autoUpdate() { if (quiet && offline.s === 'update' && offline.reg?.waiting) setTimeout(() => { if (quiet) applyUpdate(); }, 300); }
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }
 function offClick() { if (offline.s === 'update') applyUpdate(); if (offline.s === 'failed') { showOff({s: 'saving', part: 0}); offline.retry?.(); } }
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+if (window.NATIVE_APP) offline.s = 'saved'; // the iPhone and Android apps carry every file inside them (see app/native/native.js)
+else if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const sw = navigator.serviceWorker; let had = !!sw.controller;
   sw.addEventListener('message', ({data}) => {
     if (data.t === 'saving' && !['failed', 'saved', 'update'].includes(offline.s)) showOff({s: 'saving', part: data.part});

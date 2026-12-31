@@ -12,13 +12,14 @@ Names, stars and progress are kept on that phone only. Deleting the icon deletes
 
 ## Grown-ups
 
-Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. The game picks the most natural voice on the phone by itself; grown-ups can choose another for English and for Hindi and hear it first, and a tip there explains how to download a better free voice on iPhone or Android. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day. Children and progress stay, and the grown-ups area lists every reset. To move everything to another phone, tap "Move to another phone" in the grown-ups area, save the file, and open it on the other phone. The guide can be opened again from there too.
+Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set from their age until you change them: rounds and minutes per sitting, minutes per day, breaks, stars, slow voice, mealtime mode and its step. The game picks the most natural voice on the phone by itself; grown-ups can choose another for English and for Hindi and hear it first, and a tip there explains how to download a better free voice on iPhone or Android. Children can switch to another child's profile by tapping their picture on the home screen; grown-ups can also use "Play as". If the PIN is forgotten, tap "Forgot the PIN?", hold the button for 10 seconds and type RESET; a new PIN can be chosen there after 6 am the next day, after answering a sum written in words. Children and progress stay, and the grown-ups area lists every reset. To move everything to another phone, tap "Move to another phone" in the grown-ups area, save the file, and open it on the other phone. The guide can be opened again from there too.
 
 ## Change it
 
 | Folder | What it holds |
 | --- | --- |
 | `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `../app/` | The iPhone and Android apps, built from this same `shell/` (see app/README.md) |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
 
 - Rebuild after any change: `python3 build.py`

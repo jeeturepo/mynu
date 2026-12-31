@@ -166,6 +166,7 @@ svg.clock{width:min(56vw,220px)}
 .night{--sky:#1d2346!important;--grass:#203b33!important;color:#f4f1ff}
 .night .bubble{background:#2c3466;color:#f4f1ff}
 .night .quiet{color:#f4f1ff}
+.night .pill{color:#21313a}
 .moon{font-size:56px}
 .grow{flex:1}
 .meal-pause .eat{display:flex;align-items:center;gap:8px}
@@ -291,3 +292,4 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .vrow{display:flex;flex-direction:column;gap:6px;text-align:left}
 .vrow .row{flex-wrap:nowrap}
 .vrow select{flex:1;min-width:0;max-width:100%;min-height:48px;font:inherit;font-size:16px;padding:8px 12px;border-radius:14px;border:2px solid #0002;background:#fff;color:inherit;text-overflow:ellipsis}
+a.pill{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}

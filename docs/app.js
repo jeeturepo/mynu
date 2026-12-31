@@ -57,6 +57,8 @@ function sayNames(text, codes) {
 }
 const speak = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then);
 const speakEn = (text, then) => Voice.say(sayNames(text, LL('en').voice), LL('en').voice, then);
+// emoji are for the eyes: phone voices read them out by name ("thumbs up sign"), so spoken lines leave them out
+const spoken = text => text.replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u20E3]/gu, '').replace(/\s+([,.!?।])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 // inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
 const speakIn = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then, true);
 // an instruction in the child's language, then the English to read or hear
@@ -92,6 +94,14 @@ setInterval(() => {
   lastTick = now;
 }, 1000);
 const endSoon = k => k.sit.done === k.set.rounds - 1 || sitLeft(k) < 4 ? T().lastOne : dayLeft(k) < 6 ? T().fewMinutes : '';
+// An honest "one last ...": shared by Rhyme time and Story time. lastSoon is true only when the next round is the sitting's last
+// (not for the day's "a few minutes"); promiseLast records that Mynu said so (on k.sit, so a new sitting clears it), and
+// the next round that counts calls endSit, which ends the sitting there and then.
+const lastSoon = () => endSoon(kid()) === T().lastOne;
+const promiseLast = () => { kid().sit.last = true; save(); };
+const promisedLast = () => !!kid().sit.last;
+const endSit = () => { const k = kid(); k.sit.done = k.set.rounds; k.sit.at = Date.now(); save(); };
+const lastHelpers = () => ({soon: lastSoon, promise: promiseLast, promised: promisedLast, endSit});
 
 /* ---------- Mynu, a mynah bird ---------- */
 const OUTFIT = {
@@ -234,6 +244,21 @@ function aboutScreen(back, code = kid()?.lang) {
 }
 
 /* ---------- moving to another phone: save a file here, open it there ---------- */
+// Telling another family: the message in either language, WhatsApp, the phone's share sheet or copy, and a QR code for mynu.in
+function shareScreen(back, lc = kid()?.lang === 'hi' ? 'hi' : 'en') {
+  const pp = P(), mp = LL(lc).t.p, msg = fill(mp.shareText, {url: Share.URL});
+  show(`<section class="screen grown">${bar(`<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, '')}<h1>${esc(pp.share)}</h1>
+    <div class="panel"><p>${esc(pp.shareIntro)}</p><div class="row wrap">${LANG_ORDER.map(c => `<button type="button" class="pill${c === lc ? ' on' : ''}" data-sl="${c}">${esc(LANGS[c].name)}</button>`).join('')}</div>
+      <p class="bubble soft sharemsg" id="msg" lang="${lc}">${esc(msg)}</p>
+      <div class="row wrap"><a class="big" id="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">💬 ${esc(pp.shareWa)}</a>
+      ${navigator.share ? `<button type="button" class="pill" id="sh">📤 ${esc(pp.shareMore)}</button>` : ''}<button type="button" class="pill" id="cp">📋 ${esc(pp.shareCopy)}</button></div></div>
+    <div class="panel"><h2>${esc(pp.shareQr)}</h2><div class="qr">${Share.QR.replace('QR code for mynu.in', esc(pp.shareQrLabel))}</div><p class="fine">${esc(pp.shareQrHelp)}</p></div></section>`, 'grownups');
+  $('#out').onclick = back;
+  $$('[data-sl]').forEach(b => b.onclick = () => shareScreen(back, b.dataset.sl));
+  $('#sh')?.addEventListener('click', () => navigator.share({text: msg}).catch(() => {}));
+  const pickText = () => { const r = document.createRange(); r.selectNodeContents($('#msg')); const s = getSelection(); s.empty?.(); s.addRange(r); }; // no clipboard: the message is selected to copy by hand
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(msg); $('#cp').textContent = '✓ ' + pp.shareCopied; } catch { pickText(); } };
+}
 function moveScreen(back, pp = P()) {
   flushSave();
   const shares = isIOS || /Android/.test(navigator.userAgent);
@@ -313,7 +338,9 @@ function who(fromHome) {
 /* ---------- home ---------- */
 // games for older children name the topic of each level: "Level 6 · Squares and cubes"
 const topicOf = (g, n) => { const u = T().up, t = g.up && u && (u['topics' + region()]?.[g.id]?.[n] || u.topics?.[g.id]?.[n - 1]); return t ? ' · ' + t : ''; };
-const fits = (k, g) => k.age >= g.age[0] && k.age <= g.age[1];
+const fits = (k, g) => k.age >= g.age[0] && k.age <= g.age[1] && (!g.langs || g.langs.includes(k.lang)); // langs: only for children of those languages (the Hindi ladder)
+// a ladder in the child's own language (the Hindi ladder for a Hindi child) comes just before the English ladder
+const ownFirst = list => { const own = list.filter(g => g.langs), rest = list.filter(g => !g.langs), i = rest.findIndex(g => g.id === 'english'); if (!own.length || i < 0) return list; rest.splice(i, 0, ...own); return rest; };
 function mynuPick(k) { // a different game each day, from the ones that fit
   const all = GAMES.filter(g => fits(k, g)), up = all.filter(g => g.up), fit = k.age >= 11 && up.length ? up : all, d = new Date(); // from 11, one of the games made for their age
   return fit[(d.getDate() + d.getMonth() * 31 + k.id.length) % fit.length];
@@ -336,10 +363,12 @@ function home() {
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
-    ${fit.some(g => g !== star) ? `<h2>${esc(T().forYou)}</h2><div class="tiles">${fit.filter(g => g !== star).map(tile).join('')}</div>` : ''}${wishBar(k)}
+    ${fit.some(g => g !== star) ? `<h2>${esc(T().forYou)}</h2><div class="tiles">${ownFirst(fit.filter(g => g !== star)).map(tile).join('')}</div>` : ''}${wishBar(k)}
     <h2>${esc(T().free)}</h2><div class="tiles">
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
+      <button class="tile" data-f="rhymes"><span class="em">👏</span><b>${esc(T().rhymes)}</b></button>
+      ${k.age < 7 ? `<button class="tile" data-f="stories"><span class="em">📖</span><b>${esc(T().stories)}</b></button>` : ''}
       <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${visitorEm(k.visitor)}</i>` : ''}</button>
       ${k.set.scores ? `<button class="tile" data-f="stickers"><span class="em">📒</span><b>${esc(T().stickers)}</b></button>
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
@@ -353,7 +382,7 @@ function home() {
   $('#wish')?.addEventListener('click', () => shopItem(k.wish));
   $('#swap')?.addEventListener('click', () => who(true));
   $$('[data-g]').forEach(b => b.onclick = () => playRound(GAMES.find(g => g.id === b.dataset.g)));
-  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
+  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, rhymes, stories, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
   $('.hero .mynu').onclick = () => { $('.hero .mynu').classList.add('hop'); later(() => $('.hero .mynu')?.classList.remove('hop'), 700); speak(soon || hello); };
 }
 
@@ -369,6 +398,8 @@ function playRound(g) {
   const placing = g.check && !state.placed && !shortOnTime, rechecking = placing && state.found > 0, pl = {lvl: 1, pass: {}, fail: {}, best: 0};
   if (g.check && !state.placed && shortOnTime && !state.found) state.lvl = startAt(k.age); // a child who was checked before keeps their practice step
   const needed = L => L === 1 && k.age >= 8 ? 2 : 3;
+  // a reading game speaks what is read in its own language's voice (g.read: English for the English ladder, Hindi for the Hindi ladder)
+  const speakR = (text, then) => Voice.say(text, LL(g.read || 'en').voice, then), both = (text, r, then) => r ? speak(text, () => speakR(r, then)) : speak(text, then);
   let strong = 0, helped = false; // a right answer after read-along help earns a star but doesn't count towards moving up
   const starsBefore = k.stars, lvlBefore = state.lvl, total = g.id === 'explore' ? 1 : placing ? 16 : QUESTIONS;
   const next = () => {
@@ -383,35 +414,35 @@ function playRound(g) {
       // a re-check never shows a lower step: the child keeps their best, and practice starts where they read now
       const found = Math.max(1, pl.best), prevBest = state.best || 0;
       state.placed = true; state.lvl = found; state.best = Math.max(prevBest, found); state.found = found;
-      return roundDone(g, got, n, starsBefore, {placedAt: found, lower: found < prevBest});
+      return roundDone(g, got, n, starsBefore, {placedAt: found, lower: found < prevBest, none: !pl.best}); // none: the child read nothing yet
     }
     n++; helped = false; const easy = !placing && !g.check && !state.plays && n <= 2 && state.lvl > 1;
-    ask(freshQ(g, placing ? pl.lvl : easy ? state.lvl - 1 : state.lvl, {...ctx(), placing}, state));
+    ask(freshQ(g, placing ? pl.lvl : easy ? state.lvl - 1 : state.lvl, {...ctx(), placing, n, left: total - n + 1}, state));
   };
   const dotsHtml = () => g.id === 'explore' || placing ? '' : `<div class="dots" aria-hidden="true">${Array.from({length: total}, (_, i) => `<i class="${i < n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
   const ask = q => {
     const say = q.say || q.text;
     show(`<section class="screen play ${g.id}">${bar(homeBtn + dotsHtml(), `${starCount()}<button class="round" id="again" aria-label="Say it again">🔊</button>`)}
-      <div class="ask">${mynu('small')}<p class="bubble">${q.html || esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" ${q.readNow ? '' : 'hidden'}>🔊 ${esc(T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
+      <div class="ask">${mynu('small')}<p class="bubble">${q.html || esc(q.text)}</p></div>${q.show || ''}${q.story && !placing ? `<button class="pill readme" id="readme" ${q.readNow ? '' : 'hidden'}>🔊 ${esc(q.readToMe || T().eng.readToMe)}</button>` : ''}<div class="aid" id="aid"></div><div class="answers" id="ans"></div></section>`);
     inRound = true; window.__mynuQ = q; // lets the tests see the question
     const intro = placing && n === 1 ? (rechecking ? T().eng.recheckStart : T().eng.checkStart) + ' ' : g.up && n === 1 && !state.plays ? T().up.paper + ' ' : '';
-    $('#again').onclick = () => speakBoth(say, q.sayEn); $('.ask .mynu').onclick = () => speakBoth(say, q.sayEn);
-    speakBoth(intro + say, q.sayEn);
-    // read-along: tap any English word to hear it; "Read to me" reads the whole story slowly
+    $('#again').onclick = () => both(say, q.sayEn); $('.ask .mynu').onclick = () => both(say, q.sayEn); $$('.hearit').forEach(b => b.onclick = () => both(say, q.sayEn)); // a big 🔊 in a question that is only heard
+    both(intro + say, q.sayEn);
+    // read-along: tap any word to read (English, or Hindi in the Hindi ladder) to hear it; "Read to me" reads the whole story or sentence
     // during the level check the child reads alone; in practice, tapping words is fine and "Read to me" appears after a first miss
-    if (!placing) $$('.rw').forEach(b => b.onclick = () => { b.classList.add('heard'); helped = true; speakEn(b.dataset.w || b.textContent); });
-    $('#readme')?.addEventListener('click', () => { helped = true; speakEn(q.story); });
+    if (!placing) $$('.rw').forEach(b => b.onclick = () => { b.classList.add('heard'); helped = true; speakR(b.dataset.w || b.textContent); });
+    $('#readme')?.addEventListener('click', () => { helped = true; speakR(q.story); });
     let misses = 0;
     const right = () => { lastOk = !misses; if (!misses && !helped) strong++; if (!misses) { got++; if (ks().scores && (k.age <= g.age[1] || got === 1) && (!placing || got <= 5)) { k.stars++; save(); popStar(); } } Voice.yay(); // a game for younger children gives one star a round; a reading check at most 5
       const praise = misses && up10() ? T().ackUp : praiseFor(); // after a mistake, older children hear a plain "that's the one", not big praise
-      if (q.rightEn) speakEn(q.right, () => speakIn(pick(praise))); else speakIn([q.right, pick(praise)].filter(Boolean).join('. '));
+      if (q.rightEn) speakR(q.right, () => speakIn(pick(praise))); else speakIn([q.right, pick(praise)].filter(Boolean).join('. '));
       later(next, ks().meal ? 2600 : 1900); };
     // a mistake costs nothing: a soft sound, "look again", then help
     const wrong = btn => {
       misses++; Voice.soft(); if (btn) { btn.classList.add('no'); btn.disabled = true; }
       if (misses === 1 && q.aid) $('#aid').innerHTML = q.aid;
       if (misses === 1 && $('#readme')) $('#readme').hidden = false;
-      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T10('hint'), () => speakEn(q.right)) : speakIn(T10('hint') + ' ' + q.right); else speakIn(misses === 1 && q.aid && up10() ? T().againTipUp : pick(againFor()));
+      if (misses >= 2 && q.right && q.choices) q.rightEn ? speakIn(T10('hint'), () => speakR(q.right)) : speakIn(T10('hint') + ' ' + q.right); else speakIn(misses === 1 && q.aid && up10() ? T().againTipUp : pick(againFor()));
       return misses;
     };
     if (q.countable) $$('.ct').forEach(b => b.onclick = () => { if (b.classList.contains('done')) return; b.classList.add('done'); Voice.tick(); speakIn(String($$('.ct.done').length)); });
@@ -446,7 +477,7 @@ function playRound(g) {
     $('#ans').innerHTML = `<div class="slots">${q.target.map(() => '<i></i>').join('')}</div><div class="tilesrow">${q.tiles.map((t, i) => `<button class="lt" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
     $$('.lt').forEach(b => b.onclick = () => {
       const t = q.tiles[b.dataset.i];
-      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakEn(t) : speakIn(t);
+      if (t === q.target[at]) { $$('.slots i')[at].textContent = t; $$('.slots i')[at].classList.add('on'); b.disabled = true; b.classList.add('used'); at++; slips = 0; Voice.tick(); q.en ? speakR(t) : speakIn(t);
         $$('.lt').forEach(x => x.classList.remove('glow'));
         if (at === q.target.length) { $$('.lt').forEach(x => x.disabled = true); right(); } }
       else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); wrong(); slips++;
@@ -491,7 +522,7 @@ const qKey = q => { const s = JSON.stringify([q.text, q.show, q.right, q.story, 
 function freshQ(g, lvl, c, state) {
   const seen = state.seen ||= [];
   let q, k;
-  for (let i = 0; i < 40; i++) { q = g.make(lvl, c); k = qKey(q); if (!seen.includes(k)) break; }
+  for (let i = 0; i < 40; i++) { q = g.make(lvl, c); k = qKey(q); if (q.inRow || !seen.includes(k)) break; } // inRow: the next question on the story being read
   seen.push(k); if (seen.length > 60) seen.splice(0, seen.length - 60);
   return q;
 }
@@ -517,7 +548,7 @@ function roundDone(g, got, total, before, extra = {}) {
   const gifts = scores ? Shop.gifts(k) : []; if (gifts.length) save(); // golden gifts at stars earned ever
   const last = sittingDone(k) || dayOver(k) ? ' ' + T().lastGame : '', won = k.stars - before; // stars given this round, which can be fewer than right answers
   // children see only their best step: a climb is news, a quiet step down never shows
-  const step = g.stepName && !unplaced && (extra.lower ? T().eng.keepClimbing : extra.placedAt ? fill(T().eng.checkDone, {l: g.stepName(ctx(), st.best)}) : st.best > (extra.bestBefore ?? st.best) ? fill(T().eng.climbed, {l: g.stepName(ctx(), st.best)}) : '');
+  const step = g.stepName && !unplaced && (extra.lower ? T().eng.keepClimbing : extra.placedAt ? fill(extra.none && g.checkFirst ? T().eng.checkFirst : T().eng.checkDone, {l: g.stepName(ctx(), st.best)}) : st.best > (extra.bestBefore ?? st.best) ? fill(T().eng.climbed, {l: g.stepName(ctx(), st.best)}) : '');
   const words = (step ? step + ' ' : '') + (scores && g.id !== 'explore' && !extra.placedAt ? (won === 1 ? T().starsGot1 : won ? fill(T().starsGot, {n: won}) : T10('starsGot0')) + ' ' + T10('roundDone') : T10('roundDone')) + last;
   // the ladder names the steps up to the next one; higher steps are stars, so siblings have less to compare
   const ladder = g.stepName && step ? `<div class="ladder">${Array.from({length: g.levels}, (_, i) => g.levels - i).map(l => `<div class="${l === st.best ? 'on' : l < st.best ? 'past' : ''}">${l === st.best ? '🐦 ' : ''}${l <= st.best + 1 ? esc(g.stepName(ctx(), l)) : '🌟'}</div>`).join('')}</div>` : '';
@@ -528,13 +559,16 @@ function roundDone(g, got, total, before, extra = {}) {
     <button class="big" id="ok">👍</button></section>`, 'party');
   inRound = true; // the celebration is part of the round: time running out waits for the tap
   Voice.big(); speak([words, ...gifts.map(giftWords)].join(' ')); // no shop reminder here: a round never ends as an advert
-  const after = () => {
-    if (ks().meal && ks().mealStep === 2) return mealWait();
-    if (sittingDone(k) || dayOver(k)) return home();
-    if (ks().meal) return mealPause();
-    home();
-  };
+  const after = () => afterRound(k);
   $('#ok').onclick = () => stickerDue ? stickerPick(after) : after();
+}
+// Where a round goes when it ends (a game, a rangoli, a tune or a rhyme): mealtime step 2 is one game, then Mynu waits;
+// the end of the sitting goes home (to rest); mealtime step 1 pauses to eat; otherwise home
+function afterRound(k) {
+  if (ks().meal && ks().mealStep === 2) return mealWait();
+  if (sittingDone(k) || dayOver(k)) return home();
+  if (ks().meal) return mealPause();
+  home();
 }
 const FLOWERS = ['🌼', '🌷', '🌸', '🌻', '🌺', '🌹', '💐', '🏵️'];
 const flowerRow = n => Array.from({length: n}, (_, i) => `<span style="--d:${(i % 7) * 0.08}s">${FLOWERS[i % FLOWERS.length]}</span>`).join('') || '🌱';
@@ -753,8 +787,23 @@ function music() {
   $('#fin').onclick = freeDone; freePlay = sleepyFinish;
 }
 // Time ran out in free play: let the child finish, then end within 2 minutes
-const sleepyFinish = () => { $('.bubble').textContent = T().finishUp; speak(T().finishUp); $$('#newr').forEach(b => b.remove()); later(home, 120000); };
-function freeDone() { const k = kid(); k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); if (ks().meal && !sittingDone(k)) return mealPause(); home(); }
+const sleepyFinish = () => { $('.bubble').textContent = T().finishUp; speak(spoken(T().finishUp)); $$('#newr').forEach(b => b.remove()); later(home, 120000); };
+// Rhyme time (rhymes.js): a rhyme heard, or a few minutes there, is a round and a flower like a finished rangoli; Mynu stays in the corner.
+// round() says false when the screen moved on: in mealtime mode it goes where any round goes (afterRound); at the end of the sitting
+// the corner stays, so the rhyme can end with Mynu sleepy. onTimeUp is called when the sitting's time runs out.
+function rhymes() {
+  Rhymes.open({show, bar, homeBtn, mynu, esc, later, home, kid, T, voice: code => LL(code).voice, say: (text, codes, then) => { const t = spoken(text); Voice.say(t, codes, then, !Voice.recorded(t, codes)); }, // Mynu's own voice for the rhymes and her lines here; the phone's for a tapped word
+    hum: Voice.hum, clap: Voice.clap, over: () => dayOver(kid()) || sittingDone(kid()), onTimeUp: f => { freePlay = f; },
+    ...lastHelpers(), meal: () => !!ks().meal,
+    round: () => { const k = kid(); freeCount(k); if (ks().meal) { afterRound(k); return false; } return true; }});
+}
+const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); };
+// Story time (stories.js): one story is one round, like a rhyme; its end goes where any round goes (afterRound), mealtime too
+const stories = () => StoryTime.open({show, bar, homeBtn, leaves, mynu, esc, W, later, home, lang: () => kid()?.lang, voice: () => lang().voice,
+  say: (text, then) => Voice.say(spoken(text), lang().voice, then, true), title: () => T().stories, ...lastHelpers(),
+  over: () => sittingDone(kid()) || dayOver(kid()), free: f => { freePlay = f; }, hold: () => { inRound = true; },
+  done: () => { const k = kid(); freeCount(k); return !ks().meal && !sittingDone(k) && !dayOver(k); }, after: () => afterRound(kid())});
+function freeDone() { const k = kid(); freeCount(k); afterRound(k); }
 
 /* ---------- mealtime: real pauses, never stars for eating, and steps towards meals without the phone ---------- */
 function mealPause() {
@@ -888,7 +937,7 @@ function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
-  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
+  const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(x.stepName({t: LANGS[c.lang].t}, c.games[x.id].lvl)) + ')<br><small>💡 ' + esc(x.tip ? x.tip(LANGS[c.lang].t, c.games[x.id].lvl) : LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '" data-game="' + x.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
 
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
     <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: new Date(db.movedFrom + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'})}))}</p>` : ''}${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinFailsSeen ? `<p class="bubble soft">${esc(fill(pp.pinMisses, {n: db.pinFailsSeen}))}</p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
@@ -915,18 +964,18 @@ function parent(first) {
       ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><button type="button" class="pill" id="share">💌 ${esc(pp.share)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
   $('#add').onclick = () => editKid(newKid(), true);
   $$('[data-pick]').forEach(b => b.onclick = () => { db.now = b.dataset.pick; save(); applySettings(); again(); });
   $$('[data-edit]').forEach(b => b.onclick = () => editKid(db.kids.find(c => c.id === b.dataset.edit)));
-  // the English level check runs again the next time that child opens the English ladder
+  // a ladder's level check runs again the next time that child opens it
   if (db.pinFailsSeen) { delete db.pinFailsSeen; save(); } // shown once
   $('#wasme')?.addEventListener('click', () => { delete db.pinResets; flushSave(); $('#resets').hidden = true; });
   $('#noreset')?.addEventListener('click', e => { delete db.pinAsk; flushSave(); e.target.parentNode.hidden = true; });
-  $$('[data-recheck]').forEach(b => b.onclick = () => { const c = db.kids.find(x => x.id === b.dataset.recheck); c.games.english.placed = false; save(); b.disabled = true; b.textContent = '✓'; });
+  $$('[data-recheck]').forEach(b => b.onclick = () => { const c = db.kids.find(x => x.id === b.dataset.recheck); c.games[b.dataset.game || 'english'].placed = false; save(); b.disabled = true; b.textContent = '✓'; });
   // only a grown-up switches who is playing, so a child can't move to a sibling's profile to get more time
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });
@@ -940,6 +989,7 @@ function parent(first) {
   $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
+  $('#share')?.addEventListener('click', () => shareScreen(again));
   $('#about')?.addEventListener('click', () => aboutScreen(again));
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];
@@ -1053,5 +1103,5 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
 }
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shareScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, rhymes, stories, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
 }

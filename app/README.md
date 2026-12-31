@@ -10,7 +10,7 @@ so it works with no internet from the first open. The game's own code stays in `
 | Android Studio project | `android/` |
 | Xcode project | `ios/` |
 | App icon and launch screen sources (made from `src/shell/icon-*.png`) | `assets/` |
-| Store texts, form answers, screenshots script, draft help page | `store/` |
+| Store texts, form answers, screenshots script | `store/` |
 | Checks | `test/app.cjs` (in a browser, with stand-ins for the phone), `test/device.mjs` (on an Android emulator, in GitHub Actions) |
 
 App ID (both stores): `io.github.jeeturepo.mynu`. Change it before the first upload if you want another (in `capacitor.config.json`,

@@ -31,6 +31,5 @@ swap('<script src="config.js"></script>', '<script src="config.js"></script>\n<s
 swap('<script src="app.js"></script>', '<!-- app.js starts from native.js once the saved garden is back -->');
 swap('<link rel="manifest" href="manifest.webmanifest">\n', '');
 writeFileSync(index, html);
-if (!existsSync(path.join(www, 'privacy.html'))) throw new Error('privacy.html is missing from src/shell');
-if (/DEVELOPER_NAME|SUPPORT_EMAIL/.test(readFileSync(path.join(www, 'privacy.html'), 'utf8'))) console.warn('WARNING: privacy.html still has DEVELOPER_NAME or SUPPORT_EMAIL. Fill them in before a store upload.');
+for (const f of ['privacy.html', 'support.html']) if (!existsSync(path.join(www, f))) throw new Error(f + ' is missing from src/shell');
 console.log(`Prepared ${www}${test ? ' with test stand-ins' : ''}`);

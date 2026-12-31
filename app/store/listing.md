@@ -3,9 +3,9 @@
 Everything to paste into App Store Connect and Google Play Console, with the answers to each store's forms.
 Character counts are checked by `node store/check.mjs`. Screenshots: `store/shots.cjs` (see the end).
 
-Before submitting, the developer **name** and a public **support email** go into `src/shell/privacy.html` (DEVELOPER_NAME, SUPPORT_EMAIL) and the
-**support page** (`store/support-draft.html`, which then moves to `src/shell/support.html`). Both stores show the email publicly. Both stores also need the privacy page live at
-https://jeeturepo.github.io/mynu/privacy.html, which goes up with the next website deploy.
+Developer: **Jeetu Mirchandani**. Public support email: **mynu@jeetu.in** (both stores show it). Both are on the privacy page and the
+help page. Both pages go live with the next website deploy, and need to open before you submit:
+https://jeeturepo.github.io/mynu/privacy.html and https://jeeturepo.github.io/mynu/support.html.
 
 ---
 
@@ -66,7 +66,7 @@ The first version of Mynu's Garden: fifteen learning games in English and Hindi,
 | Field | Address |
 | --- | --- |
 | Privacy policy | https://jeeturepo.github.io/mynu/privacy.html |
-| Support (App Store, required) | https://jeeturepo.github.io/mynu/support.html (after you add your support email to it) |
+| Support (App Store, required) | https://jeeturepo.github.io/mynu/support.html |
 | Marketing (App Store, optional) | Leave empty |
 
 ---
@@ -109,7 +109,7 @@ The app's Info.plist already says it uses no non-exempt encryption (`ITSAppUsesN
 
 ### App Review information
 - **Sign-in required:** No.
-- **Contact:** your name, phone and email (only Apple sees these).
+- **Contact:** Jeetu Mirchandani, your phone number, and an email (only Apple sees these).
 - **Notes for the reviewer** (paste):
 
 ```
@@ -162,7 +162,7 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 - Phone screenshots (1080 × 2160): `android-1-home.png` … `android-8-dress.png`.
 - 10-inch tablet screenshots (1600 × 2560): `androidtab-1-home.png` … `androidtab-8-dress.png`. (Use the same set for 7-inch.)
 - Category: **Educational** (Games), tags such as Educational, Kids, Puzzle.
-- Contact email: your support email. Website: leave empty, or https://jeeturepo.github.io/mynu/privacy.html.
+- Contact email: mynu@jeetu.in. Website: leave empty, or https://jeeturepo.github.io/mynu/privacy.html.
 
 ### Testing before release
 Personal developer accounts created after 13 November 2023 must run a **closed test with at least 12 testers, opted in for 14 days in a row**, before Google allows a production release. Family and friends with Android phones can be testers; add their Google account emails (or a Google Group) to the closed testing track.

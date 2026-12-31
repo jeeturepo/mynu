@@ -1,2 +1,2 @@
 // Made by build.py.
-window.CONFIG = {"version": "9736efcb", "date": "2026-12-31"};
+window.CONFIG = {"version": "31f413d9", "date": "2026-12-31"};

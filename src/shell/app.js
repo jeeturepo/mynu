@@ -3,14 +3,17 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const {pic, shuffle, pick, fill} = GAME_HELPERS;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LANG_ORDER = ['en', 'hi']; // add a language: lang/xx.js, a <script> in index.html, and its code here
-const QUESTIONS = 5, STARS_PER_STICKER = 10, BREAK_MIN = 30, MEAL_WAIT_S = 20;
+const QUESTIONS = 5, STARS_PER_STICKER = 10, MEAL_WAIT_S = 20;
 
 /* ---------- limits that fit each age (Indian Academy of Pediatrics, 2022). Grown-ups can change them. ---------- */
-const forAge = age => age < 2 ? {rounds: 2, daily: 15, sitMax: 10, scores: false, slow: true}
-  : age < 3 ? {rounds: 4, daily: 60, sitMax: 15, scores: false, slow: false}
-  : age < 6 ? {rounds: 4, daily: 60, sitMax: 20, scores: true, slow: false}
-  : {rounds: 6, daily: 90, sitMax: 30, scores: true, slow: false};
-const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true, fest: true});
+const forAge = age => age < 2 ? {rounds: 3, daily: 20, sitMax: 10, scores: false, slow: true}
+  : age < 3 ? {rounds: 6, daily: 60, sitMax: 20, scores: false, slow: false}
+  : age < 6 ? {rounds: 8, daily: 90, sitMax: 30, scores: true, slow: false}
+  : {rounds: 10, daily: 120, sitMax: 40, scores: true, slow: false};
+// Break between sittings: 20 minutes for ages 3 to 5, who start the next sitting by themselves; 15 for everyone else
+const breakMin = k => k.age >= 3 && k.age < 6 ? 20 : 15;
+const LIMIT_V = 2; // raise when forAge changes, so children whose limits no grown-up changed get the new ones
+const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true, fest: true, v: LIMIT_V});
 
 /* ---------- saved on this device ---------- */
 const KEY = 'mynu.v1';
@@ -18,7 +21,7 @@ let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
 db.set = {sound: true, voice: true, ...db.set};
-for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
+for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; if (k.set.auto && (k.set.v || 1) < LIMIT_V) { const f = forAge(k.age); Object.assign(k.set, {rounds: f.rounds, daily: f.daily, sitMax: f.sitMax}); } k.set.v = LIMIT_V; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 const save = () => { saveTimer ||= setTimeout(flushSave, 300); };
@@ -28,7 +31,7 @@ const kid = () => db.kids.find(k => k.id === db.now);
 const newKid = () => Garden.upgrade(Shop.upgrade({id: Date.now().toString(36), name: '', age: 4, lang: 'en', av: '🐯', stars: 0, flowers: 0, stickers: [], outfit: 'none', scene: 'garden',
   games: {}, today: {d: '', ms: 0}, set: kidDefaults(4), sit: {done: 0, at: 0, start: 0}, spent: 0, owned: [], paid: {}}));
 const ks = () => kid()?.set || kidDefaults(4);
-const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1});
+const applySettings = () => Voice.set({voice: db.set.voice, sound: db.set.sound && !ks().meal, rate: ks().slow ? 0.8 : 1, pick: db.set.voices || {}});
 applySettings();
 
 /* ---------- words ---------- */
@@ -58,7 +61,7 @@ function sittingDone(k = kid()) {
   // minutes that ran out while the app was closed: the break counts from when they ran out
   if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + sitMax(k) * 60000); }
   // after a long enough break, a new sitting may start by itself (a grown-up can switch this off)
-  if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > BREAK_MIN * 60000) k.sit = {done: 0, at: 0, start: 0};
+  if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > breakMin(k) * 60000) k.sit = {done: 0, at: 0, start: 0};
   return k.sit.done >= k.set.rounds || (k.sit.start > 0 && sitLeft(k) <= 0);
 }
 setInterval(() => {
@@ -109,12 +112,14 @@ Voice.onTalk(on => $$('.mynu').forEach(m => m.classList.toggle('talk', on)));
 let timers = [];
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const show = (html, cls = '') => {
-  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null;
+  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = '';
   counting = !!kid() && !/night|grownups|blue|wait/.test(cls); // time counts on every child screen
   const sc = SCENES.find(s => s.id === kid()?.scene) || SCENES[0];
   document.documentElement.style.setProperty('--sky', sc.sky); document.documentElement.style.setProperty('--grass', sc.ground);
   document.body.className = cls + (ks().meal ? ' meal' : '');
   app.innerHTML = html; scrollTo(0, 0);
+  // quiet screens, where a new version may go live by itself: home, the child picker, a break, the end of the day
+  if (/^<section class="screen home"/.test(html) || html.includes('<div class="kids">')) settle('home'); else if (html.includes('<div class="moon">')) settle('rest');
   $('[data-back]')?.addEventListener('click', home);
 };
 const bar = (left = '', right = '') => `<div class="bar">${left}${right}</div>`;
@@ -248,15 +253,15 @@ function setPin(then, reset = false) {
     if (reset) { db.pinResets = [...(db.pinResets || []), new Date().toLocaleDateString('en-IN')]; delete db.pinAsk; }
     db.pin = await hash('pin:' + v); flushSave(); then(); };
 }
-const lockBtn = () => `${offline.s === 'update' ? `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>` : ''}<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
-const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); $('#upd')?.addEventListener('click', applyUpdate); };
+const lockBtn = () => `<button class="lock" id="lock" aria-label="${esc(P().lock)}">🔒</button>`;
+const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grownUpGate(() => parent(false), back)); };
 
 /* ---------- choosing who plays ---------- */
 function who(fromHome) {
   if (db.kids.length === 1) { db.now = db.kids[0].id; save(); return home(); }
   show(`<section class="screen">${bar(fromHome ? homeBtn : '<span></span>', lockBtn())}${mynu()}<h1>${esc(LANGS.en.t.who)}<small>${esc(LANGS.hi.t.who)}</small></h1>
     <div class="kids">${db.kids.map(k => `<button class="kid" data-k="${k.id}"><span>${k.av}</span><b>${esc(k.name)}</b></button>`).join('')}</div></section>`, 'blue');
-  wireLock(who); applyUpdate();
+  wireLock(who);
   $$('[data-k]').forEach(b => b.onclick = () => { db.now = b.dataset.k; save(); applySettings(); home(); });
 }
 
@@ -733,7 +738,7 @@ function talkCards() { // step 3: no games, just things to talk about at the tab
 function opensAt(k) {
   if (dayOver(k)) return 'tomorrow';
   if (!k.set.autoNext) return 'grownup';
-  const at = k.sit.at + BREAK_MIN * 60000; // the next sitting starts by itself after the break
+  const at = k.sit.at + breakMin(k) * 60000; // the next sitting starts by itself after the break
   return dayLeft(k) < 3 ? 'tomorrow' : at;
 }
 const clockTime = ms => new Date(ms).toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'});
@@ -795,14 +800,46 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
 const unlockLog = (c, pp) => { const list = (c.unlocks || []).filter(u => new Date(u.at).toDateString() === new Date().toDateString());
   return list.length ? `<p class="fine">🔓 ${esc(fill(pp.unlockLog, {list: list.map(u => `${u.what === 'end' ? pp.endBreak : fill(pp.minPlus, {n: u.what.slice(1)})} (${clockTime(u.at)})`).join(', ')}))}</p>` : ''; };
+// Voices: the best one on this phone is picked by itself; a grown-up can choose another and hear it first.
+// A tip says how to get a more natural voice, because the voice a phone starts with often sounds robotic.
+const isAndroid = /Android/i.test(navigator.userAgent);
+// older iPhones have no names for places, so the few that matter here are written out
+const PLACES = {en: {IN: 'India', GB: 'United Kingdom', US: 'United States'}, hi: {IN: 'भारत', GB: 'यूनाइटेड किंगडम', US: 'अमेरिका'}};
+const placeName = (l, lc = kid()?.lang || 'en') => { const r = (norm2(l).split('-')[1] || '').toUpperCase(); if (!r) return ''; try { return new Intl.DisplayNames([lc], {type: 'region'}).of(r); } catch { return PLACES[lc]?.[r] || r; } };
+const norm2 = l => (l || '').replace('_', '-');
+// the accent shows on every voice, so a grown-up can tell an Indian voice from an American one
+const voiceName = (v, pp) => { const where = placeName(v.lang); return `${v.q >= 3 ? '✨ ' : ''}${v.name}${where && !v.name.includes(where) ? ' · ' + where : ''}${v.local ? '' : ' · ' + pp.voiceOnline}`; };
+function voicePanel(pp) {
+  Voice.renew();
+  const rows = LANG_ORDER.map(code => {
+    const L = LL(code), list = Voice.list(L.voice), best = Voice.best(L.voice), cur = (db.set.voices || {})[code], here = list.some(v => v.uri === cur);
+    if (!list.length && !best) return `<div class="vrow"><p><b>${esc(L.name)}</b></p><p class="fine">${esc(fill(pp.noVoice, {lang: L.name}))}</p></div>`;
+    // the joke voices and old robotic ones are left out, and so are voices that need the internet when one works offline
+    const offline = list.some(v => v.fits && v.local), shown = list.filter(v => v.uri === cur || (v.fits && v.q > 0 && (v.local || !offline)));
+    const opts = [`<option value="">${esc(fill(pp.voiceAuto, {name: best ? voiceName(best, pp) : '…'}))}</option>`, ...shown.map(v => `<option value="${esc(v.uri)}"${v.uri === cur ? ' selected' : ''}>${esc(voiceName(v, pp))}</option>`)].join('');
+    return `<div class="vrow"><label for="v-${code}"><b>${esc(L.name)}</b></label><div class="row"><select id="v-${code}" data-voice="${code}">${opts}</select><button type="button" class="pill" data-test="${code}" aria-label="${esc(pp.test + ': ' + L.name)}">▶</button></div>${cur && !here ? `<p class="fine">${esc(pp.voiceGone)}</p>` : ''}${cur && here && Voice.failed(cur) ? `<p class="fine">${esc(fill(pp.voiceFailed, {name: best ? best.name : '…'}))}</p>` : ''}${code === 'en' && region() !== 'US' ? `<p class="fine">${esc(pp.accentTip)}</p>` : ''}</div>`;
+  });
+  // a better voice can be downloaded when the best one here is a plain one, or there is none.
+  // Android names its voices plainly, so there an offline voice for each language is good enough.
+  const accent = code => LL(code).voice[0].toLowerCase(), plain = LANG_ORDER.some(code => { const b = Voice.best(LL(code).voice); return !b || (b.q < 3 && !(isAndroid && b.local && norm2(b.lang).toLowerCase().startsWith(accent(code)))); });
+  // the phone's own settings screens are usually in English, so the place is named in English there
+  const place = PLACES.en[LL('en').voice[0].split('-')[1]] || 'India', tip = fill(isIOS ? pp.betterIOS : isAndroid ? pp.betterAndroid : pp.betterOther, {place});
+  const sparkle = LANG_ORDER.some(code => Voice.list(LL(code).voice).some(v => v.q >= 3));
+  return rows.join('') + `<p class="fine">${esc(db.set.voice ? pp.voiceTry + (sparkle ? ' ' + pp.voiceSparkle : '') : pp.voiceOff)}</p><p class="fine">${esc(pp.voiceSame)}</p>${plain ? `<p class="bubble soft">💡 ${esc(pp.betterVoice)} ${esc(tip)}</p>` : `<details><summary>${esc(pp.betterVoice)}</summary><p class="fine">${esc(tip)}</p></details>`}`;
+}
+function wireVoices(pp) {
+  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
+  $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
+  $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
+}
 function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
-  const voiceRow = code => { const L = LANGS[code], ok = Voice.has(L.voice); return `<div class="row"><button type="button" class="pill" data-test="${code}">🔊 ${esc(L.name)}</button>${ok ? '✅' : `<small>${esc(fill(pp.noVoice, {lang: L.name}))} ${esc(pp.voiceHelp)}</small>`}</div>`; };
+
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
@@ -814,16 +851,16 @@ function parent(first) {
       <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
     ${k ? `<div class="panel"><h2>${esc(pp.playTime)}</h2><p class="fine">${esc(fill(pp.perKid, {name: k.name || k.av}))} ${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
       ${k.age < 2 ? `<p class="bubble soft">${esc(pp.under2)}</p>` : ''}
-      <p>${esc(pp.rounds)}</p><div class="row wrap">${[2, 4, 6, 8].map(r => opt('rounds', r, `${r} · ${fill(pp.aboutMin, {n: Math.round(r * 2.5)})}`, s.rounds)).join('')}</div>
-      <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
-      <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div>
-      ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', pp.autoNext, '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
+      <p>${esc(pp.rounds)}</p><div class="row wrap">${[2, 4, 6, 8, 10, 12].map(r => opt('rounds', r, `${r} · ${fill(pp.aboutMin, {n: Math.round(r * 2.5)})}`, s.rounds)).join('')}</div>
+      <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30, 40, 60].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
+      <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 150, 180, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div><p class="fine">${esc(pp.dailyNote)}</p>
+      ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
       ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
-      ${LANG_ORDER.map(voiceRow).join('')}<p class="fine">${esc(pp.heard)}</p></div>
+      <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
@@ -840,8 +877,8 @@ function parent(first) {
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });
   $$('[data-kidflag]').forEach(c => c.onchange = () => { s[c.dataset.kidflag] = c.checked; s.auto = false; save(); applySettings(); });
-  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); });
-  $$('[data-test]').forEach(b => b.onclick = () => Voice.say(LANGS[b.dataset.test].t.helloNoName, LANGS[b.dataset.test].voice));
+  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); if (c.dataset.allflag === 'voice') { $('#voices').innerHTML = voicePanel(pp); wireVoices(pp); } });
+  wireVoices(pp); Voice.onVoices(() => { const box = $('#voices'); if (box && !box.contains(document.activeElement)) { box.innerHTML = voicePanel(pp); wireVoices(pp); } });
   $('#reset')?.addEventListener('click', () => { k.today = {d: today(), ms: 0}; k.sit = {done: 0, at: 0, start: 0}; save(); again(); });
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });
   $('#end')?.addEventListener('click', () => { kid().sit.done = ks().rounds; kid().sit.at = Date.now(); save(); rest(); });
@@ -879,6 +916,11 @@ let offline = {s: 'none'};
 const offText = () => { const pp = lang().t.p; return {saved: pp.saved, saving: fill(pp.saving, {n: Math.floor((offline.part || 0) * 100)}), update: pp.update, na: pp.na, none: pp.checking, failed: pp.unsaved}[offline.s]; };
 const showOff = o => { offline = {...offline, ...o}; const e = $('#off'); if (e) { e.textContent = offText(); e.dataset.s = offline.s; } };
 // A new version goes live only on a screen where nothing is being played
+// Updates go live by themselves only on a quiet screen: the home screen, the child picker, a break or the end of the day.
+// Never during a question, a shop visit, the grown-ups area or a meal pause.
+let quiet = '';
+const settle = kind => { quiet = kind; autoUpdate(); };
+function autoUpdate() { if (quiet && offline.s === 'update' && offline.reg?.waiting) setTimeout(() => { if (quiet) applyUpdate(); }, 300); }
 function applyUpdate() { if (offline.s === 'update' && offline.reg?.waiting) { flushSave(); offline.reg.waiting.postMessage('update'); } }
 function offClick() { if (offline.s === 'update') applyUpdate(); if (offline.s === 'failed') { showOff({s: 'saving', part: 0}); offline.retry?.(); } }
 if (window.NATIVE_APP) offline.s = 'saved'; // the iPhone and Android apps carry every file inside them (see app/native/native.js)
@@ -894,13 +936,17 @@ else if ('serviceWorker' in navigator && (location.protocol === 'https:' || loca
   offline.retry = () => sw.register('sw.js').then(reg => {
     if (reg.active) reg.active.postMessage('check');
     if (reg === seen) return; seen = reg;
-    const waiting = () => { if (reg.waiting && reg.active) { offline.reg = reg; showOff({s: 'update'});
-      const l = $('#lock'); if (l && !$('#upd')) { l.insertAdjacentHTML('beforebegin', `<button class="updpill" id="upd">✨ ${esc(P().updateShort)}</button>`); $('#upd').onclick = applyUpdate; } } };
+    // a version that finished saving goes live by itself: now if a child is resting, otherwise at the next quiet screen
+    const waiting = () => { if (reg.waiting && reg.active) { offline.reg = reg; showOff({s: 'update'}); if (quiet === 'rest') autoUpdate(); } };
     // a version saved last time goes live as the app opens, before anyone starts playing
     if (reg.waiting && reg.active) { offline.reg = reg; offline.s = 'update'; if (!app.querySelector('.play')) applyUpdate(); }
     reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') waiting(); if (w.state === 'redundant' && !reg.active) showOff({s: 'failed'}); }); });
   }).catch(() => showOff({s: 'na'}));
   try { offline.retry(); } catch { offline.s = 'na'; }
+  // a phone can keep the game open for days: look for a new version when it comes back to the screen, and every hour
+  const look = () => { if (navigator.onLine !== false) seen?.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { look(); if (quiet) autoUpdate(); } });
+  setInterval(look, 60 * 60000);
   navigator.storage?.persist?.().catch(() => {});
 } else offline.s = 'na';
 

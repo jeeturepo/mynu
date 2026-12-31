@@ -41,7 +41,7 @@ REWARDS THAT DON'T PUSH
 Stars earned in the games buy things in Mynu's shop: hats for Mynu, seeds that grow a day at a time, and places to visit. Stars can never be bought, and nothing in the app costs money. Mynu's golden gifts come with time, not speed.
 
 SHORT, CALM SITTINGS
-Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. Play limits are already set for each age. For ages 2 to 10, the defaults stay within the Indian Academy of Pediatrics' 2022 screen-time guidance. That guidance advises no screens under 2, so for younger children the game sets a short limit and asks a grown-up to play along. A grown-up can change the limits for each child. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals. (Mynu's Garden is not affiliated with or endorsed by the Indian Academy of Pediatrics.)
+Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. Play limits and breaks are already set for each age, and a grown-up can change them for each child. For children under 2, the game sets a short limit and asks a grown-up to play along. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals.
 
 MADE FOR FAMILIES
 • Grown-up settings sit behind a 4-digit PIN that you choose

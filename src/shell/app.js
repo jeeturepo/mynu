@@ -3,14 +3,17 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const {pic, shuffle, pick, fill} = GAME_HELPERS;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LANG_ORDER = ['en', 'hi']; // add a language: lang/xx.js, a <script> in index.html, and its code here
-const QUESTIONS = 5, STARS_PER_STICKER = 10, BREAK_MIN = 30, MEAL_WAIT_S = 20;
+const QUESTIONS = 5, STARS_PER_STICKER = 10, MEAL_WAIT_S = 20;
 
 /* ---------- limits that fit each age (Indian Academy of Pediatrics, 2022). Grown-ups can change them. ---------- */
-const forAge = age => age < 2 ? {rounds: 2, daily: 15, sitMax: 10, scores: false, slow: true}
-  : age < 3 ? {rounds: 4, daily: 60, sitMax: 15, scores: false, slow: false}
-  : age < 6 ? {rounds: 4, daily: 60, sitMax: 20, scores: true, slow: false}
-  : {rounds: 6, daily: 90, sitMax: 30, scores: true, slow: false};
-const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true, fest: true});
+const forAge = age => age < 2 ? {rounds: 3, daily: 20, sitMax: 10, scores: false, slow: true}
+  : age < 3 ? {rounds: 6, daily: 60, sitMax: 20, scores: false, slow: false}
+  : age < 6 ? {rounds: 8, daily: 90, sitMax: 30, scores: true, slow: false}
+  : {rounds: 10, daily: 120, sitMax: 40, scores: true, slow: false};
+// Break between sittings: 20 minutes for ages 3 to 5, who start the next sitting by themselves; 15 for everyone else
+const breakMin = k => k.age >= 3 && k.age < 6 ? 20 : 15;
+const LIMIT_V = 2; // raise when forAge changes, so children whose limits no grown-up changed get the new ones
+const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true, fest: true, v: LIMIT_V});
 
 /* ---------- saved on this device ---------- */
 const KEY = 'mynu.v1';
@@ -18,7 +21,7 @@ let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
 db.set = {sound: true, voice: true, ...db.set};
-for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
+for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; if (k.set.auto && (k.set.v || 1) < LIMIT_V) { const f = forAge(k.age); Object.assign(k.set, {rounds: f.rounds, daily: f.daily, sitMax: f.sitMax}); } k.set.v = LIMIT_V; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 const save = () => { saveTimer ||= setTimeout(flushSave, 300); };
@@ -58,7 +61,7 @@ function sittingDone(k = kid()) {
   // minutes that ran out while the app was closed: the break counts from when they ran out
   if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + sitMax(k) * 60000); }
   // after a long enough break, a new sitting may start by itself (a grown-up can switch this off)
-  if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > BREAK_MIN * 60000) k.sit = {done: 0, at: 0, start: 0};
+  if (k.sit.done && k.set.autoNext && Date.now() - k.sit.at > breakMin(k) * 60000) k.sit = {done: 0, at: 0, start: 0};
   return k.sit.done >= k.set.rounds || (k.sit.start > 0 && sitLeft(k) <= 0);
 }
 setInterval(() => {
@@ -724,7 +727,7 @@ function talkCards() { // step 3: no games, just things to talk about at the tab
 function opensAt(k) {
   if (dayOver(k)) return 'tomorrow';
   if (!k.set.autoNext) return 'grownup';
-  const at = k.sit.at + BREAK_MIN * 60000; // the next sitting starts by itself after the break
+  const at = k.sit.at + breakMin(k) * 60000; // the next sitting starts by itself after the break
   return dayLeft(k) < 3 ? 'tomorrow' : at;
 }
 const clockTime = ms => new Date(ms).toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'});
@@ -805,10 +808,10 @@ function parent(first) {
       <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
     ${k ? `<div class="panel"><h2>${esc(pp.playTime)}</h2><p class="fine">${esc(fill(pp.perKid, {name: k.name || k.av}))} ${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
       ${k.age < 2 ? `<p class="bubble soft">${esc(pp.under2)}</p>` : ''}
-      <p>${esc(pp.rounds)}</p><div class="row wrap">${[2, 4, 6, 8].map(r => opt('rounds', r, `${r} · ${fill(pp.aboutMin, {n: Math.round(r * 2.5)})}`, s.rounds)).join('')}</div>
-      <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
-      <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div>
-      ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', pp.autoNext, '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
+      <p>${esc(pp.rounds)}</p><div class="row wrap">${[2, 4, 6, 8, 10, 12].map(r => opt('rounds', r, `${r} · ${fill(pp.aboutMin, {n: Math.round(r * 2.5)})}`, s.rounds)).join('')}</div>
+      <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30, 40, 60].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
+      <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 150, 180, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div><p class="fine">${esc(pp.dailyNote)}</p>
+      ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
       ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>

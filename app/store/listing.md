@@ -19,29 +19,31 @@ https://mynu.in/privacy.html and https://mynu.in/support.html.
 | Field | Text |
 | --- | --- |
 | App Store subtitle (30) | Learning games for little ones |
-| App Store promotional text (170) | Fifteen calm learning games for ages 1½ to 13, in English and Hindi. Mynu reads every question aloud. No ads, no purchases, no tracking, and no internet needed. |
+| App Store promotional text (170) | 22 calm learning games, rhymes and stories for ages 1½ to 13, in English and Hindi. No ads, no purchases, no tracking, and no internet needed. |
 | Google Play short description (80) | Calm learning games for ages 1½ to 13 in English and Hindi. No ads, no tracking. |
-| App Store keywords (100) | toddler,preschool,kids,learning,abc,phonics,counting,numbers,hindi,english,reading,maths,shapes |
+| App Store keywords (100) | toddler,preschool,kids,learning,phonics,counting,hindi,english,reading,maths,rhymes,stories,algebra |
 
 ### Description (both stores; up to 4,000 characters)
 
 ```
-Mynu the mynah bird hosts fifteen short learning games for children from 1½ to 13, in English or Hindi. Mynu says every question out loud with the phone's own voice, so children who can't read yet can play on their own.
+Mynu the mynah bird hosts 22 short learning games, plus rhymes and stories, for children from 1½ to 13, in English or Hindi. Mynu says every question out loud, so children who can't read yet can play on their own.
 
 GAMES THAT GROW WITH YOUR CHILD
 Each game starts at your child's age, gets harder when they do well and easier when it's hard. New questions keep coming, so they rarely see the same one twice.
 • Touch and hear, Where is it? and Balloon colours for the youngest
-• Shapes, Letters and What comes next?
-• Counting, Add and take away, and Times tables
-• Make a word, and the English ladder, which first finds your child's reading level, from letter sounds to short stories
-• Rupee shop for learning about money, Big numbers, Share the roti (fractions) and Tell the time
+• Shapes, Letters, Counting and What comes next?
+• Add and take away, Times tables, Big numbers, Share the roti (fractions) and Tell the time
+• Make a word, and the English and Hindi reading ladders, which first find your child's level, from letters to short stories
+• Rupee shop for learning about money
+• For 9 to 13: Number puzzles, Decimals and percent, Word power, Mystery numbers (negative numbers and algebra), Measure up (geometry) and Charts and chance
+• Rhyme time and Story time for ages 2 to 6, read aloud by Mynu
 • Free play: rangoli, music and a garden of their own
 
 REWARDS THAT DON'T PUSH
 Stars earned in the games buy things in Mynu's shop: hats for Mynu, seeds that grow a day at a time, and places to visit. Stars can never be bought, and nothing in the app costs money. Mynu's golden gifts come with time, not speed.
 
 SHORT, CALM SITTINGS
-Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. Play limits and breaks are already set for each age, and a grown-up can change them for each child. For children under 2, the game sets a short limit and asks a grown-up to play along. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals.
+Each sitting is a few rounds of five questions. Then Mynu falls asleep, and the game rests. A grown-up can also set a bedtime, after which Mynu sleeps until morning. Play limits and breaks are already set for each age, and a grown-up can change them for each child. For children under 2, the game sets a short limit and asks a grown-up to play along. Mealtime mode has slower rounds with pauses, and steps a family can use to cut back screen time at meals.
 
 MADE FOR FAMILIES
 • Grown-up settings sit behind a 4-digit PIN that you choose
@@ -58,7 +60,7 @@ No ads. No in-app purchases. No accounts. No tracking or analytics. Mynu's Garde
 ### What's new (first version)
 
 ```
-The first version of Mynu's Garden: fifteen learning games in English and Hindi, Mynu's shop and garden, and play limits for each child.
+The first version of Mynu's Garden: 22 learning games for ages 1½ to 13, rhymes and stories, in English and Hindi, with Mynu's shop and garden, and play limits for each child.
 ```
 
 ### Links
@@ -75,7 +77,7 @@ The first version of Mynu's Garden: fifteen learning games in English and Hindi,
 
 ### App information
 - **Category:** Primary **Education**, secondary **Kids**. Choosing Kids puts the app in the Kids Category, where guidelines 1.3 and 5.1.4 apply for good.
-- **Kids age band:** pick one: **5 and Under**, 6–8 or 9–11. I suggest **5 and Under**, because the game is built to be heard rather than read and its youngest games are for toddlers. 6–8 also fits; 9–11 doesn't.
+- **Kids age band:** pick one: **5 and Under**, 6–8 or 9–11. I suggest **5 and Under**, because the game is built to be heard rather than read and its youngest games are for toddlers. 6–8 also fits. The games now reach 13, so 9–11 would fit the oldest players, but most of the game is for younger children.
 - **Content rights:** "No, it does not contain, show, or access third-party content."
 - **Price:** Free. No in-app purchases.
 
@@ -113,20 +115,20 @@ The app's Info.plist already says it uses no non-exempt encryption (`ITSAppUsesN
 - **Notes for the reviewer** (paste):
 
 ```
-Mynu's Garden is a learning game for children aged 1½ to 13. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
+Mynu's Garden is a learning game for children aged 1½ to 13. No account or sign-in. It collects no data and makes no network requests; all games and pictures are bundled in the app and work offline. Mynu's fixed lines (hello, the garden, the shop, rest) are recordings bundled in the app; questions are read aloud by the device's built-in text-to-speech voices; if a language has no voice installed, the grown-ups area shows how to add one (Settings > Accessibility > Spoken Content > Voices).
 
 Parental gate: on first launch a short guide is followed by the grown-up choosing a 4-digit PIN. The grown-ups area opens only by holding the lock icon (top right) for 2 seconds and then typing that PIN. Everything that leaves the game (the share sheet for "Move to another phone", the "Tell another family" message, the privacy policy, play-time limits and all settings) is inside that area. The only links that leave the app are inside the grown-ups area: a mailto link to the developer (privacy page, help page and About screen); on the About screen, links to the developer's profile (jeetu.in) and to the project's write-up on GitHub, which open in the phone's browser; and on "Tell another family", a WhatsApp link (wa.me) and the phone's share sheet that send a fixed message with only the game's address (mynu.in), never anything about a child, and only when the grown-up sends it. There are no ads and no purchases. A forgotten PIN can only be replaced after holding a button for 10 seconds, typing RESET, waiting until 6 am the next day and answering a sum written in words.
 
 "Mynu's shop" sells pretend items for stars the child earns by answering questions. Stars can't be bought. The "rupee shop" game teaches coin counting with pictures of money; nothing is sold.
 
-App features: the phone's text-to-speech reads every question aloud (for children who can't read yet), with Hindi and English voices; progress is kept in the app's own storage per child; the iOS share sheet sends a progress file to another phone; play limits per child put the game to sleep after each sitting.
+App features: Mynu's bundled recordings and the phone's text-to-speech read every question aloud (for children who can't read yet), with Hindi and English voices; progress is kept in the app's own storage per child; the iOS share sheet sends a progress file to another phone; play limits per child put the game to sleep after each sitting.
 
 To try it: open the app, tap Next through the short guide, tap "Let's set up", choose any PIN (for example 1234), add a child, then tap Done to play. To see the grown-ups area again, hold the lock icon for 2 seconds and type the PIN.
 ```
 
 ### Screenshots
-- **iPhone 6.9"** (1320 × 2868): `iphone-1-home.png` … `iphone-8-dress.png`
-- **iPad 13"** (2064 × 2752): `ipad-1-home.png` … `ipad-8-dress.png`
+- **iPhone 6.9"** (1320 × 2868): `iphone-1-home.png` … `iphone-9-grownups.png`
+- **iPad 13"** (2064 × 2752): `ipad-1-home.png` … `ipad-9-grownups.png`
 The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-store-screenshots**), so emoji and fonts look as on an iPhone. Upload them in this order.
 
 ---
@@ -144,7 +146,7 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 | App access | All functionality is available without special access. Add this note: "No login. On first open, choose any 4-digit PIN (for example 1234) when asked; the grown-ups area opens by holding the lock icon for 2 seconds and typing the PIN." |
 | Ads | No, my app does not contain ads |
 | Content rating | Category **Game** (or "All other app types" if it's not offered). Answer **No** to every question: violence, fear, sexuality, language, controlled substances, crude humour, gambling, user interaction, sharing location, digital purchases, unrestricted internet. Expected: IARC 3+, PEGI 3, ESRB Everyone. |
-| Target audience | Ages **5 and under**, **6–8** and **9–12**. Choose "Yes, it is designed for children" / "only children" where asked. This puts the app under the Families policy. |
+| Target audience | Ages **5 and under**, **6–8** and **9–12**. The oldest games reach 13, but ticking 13–15 makes it a mixed-audience app with more questions and rules, so I suggest leaving it unticked. Choose "Yes, it is designed for children" / "only children" where asked. This puts the app under the Families policy. |
 | Appeals to children | Yes |
 | Data safety | "Does your app collect or share any of the required user data types?" **No**. The form then skips encryption and deletion questions. Data safety section shows "No data collected" and "No data shared with third parties". |
 | Advertising ID | No, my app does not use advertising ID. (It doesn't declare the AD_ID permission and has no ads or analytics SDK.) |
@@ -159,8 +161,8 @@ The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-
 ### Store listing
 - App icon: `icon-512.png` from `src/shell` (512 × 512).
 - Feature graphic: `android-feature-graphic.png` (1024 × 500).
-- Phone screenshots (1080 × 2160): `android-1-home.png` … `android-8-dress.png`.
-- 10-inch tablet screenshots (1600 × 2560): `androidtab-1-home.png` … `androidtab-8-dress.png`. (Use the same set for 7-inch.)
+- Phone screenshots (1080 × 2160): the eight `android-*.png` files (Play takes eight; the garden one is left out).
+- 10-inch tablet screenshots (1600 × 2560): the eight `androidtab-*.png` files. (Use the same set for 7-inch.)
 - Category: **Educational** (Games), tags such as Educational, Kids, Puzzle.
 - Contact email: mynu@jeetu.in. Website: leave empty, or https://mynu.in/privacy.html.
 

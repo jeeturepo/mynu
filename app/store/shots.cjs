@@ -20,22 +20,25 @@ const TARGETS = {
   androidtab: {w: 800, h: 1280, scale: 2, cap: 200, sw: 620, sh: 1020},  // 1600 x 2560, Google Play 10" tablet
 };
 const WORDS = {
-  en: ['Learning games that grow with your child', 'Mynu says every question out loud', 'An English reading ladder, at the right level',
-    'Stars they earn grow a garden', 'Short, calm sittings, then Mynu sleeps', 'Grown-ups set the limits, behind a PIN', 'Play in English or Hindi',
-    "Dress Mynu from Mynu's shop"],
-  hi: ['बच्चे के साथ बढ़ने वाले सीखने के खेल', 'मैनू हर सवाल बोलकर पूछता है', 'सही स्तर पर अंग्रेज़ी पढ़ने की सीढ़ी', 'कमाए सितारों से बगीचा बढ़ता है',
-    'छोटी, शांत बैठकें, फिर मैनू सो जाता है', 'सीमाएँ बड़े तय करते हैं, PIN के पीछे', 'अंग्रेज़ी या हिन्दी में खेलें', 'मैनू की दुकान से मैनू को सजाएँ'],
+  en: ['Learning games from 1½ to 13', 'Mynu says every question out loud', 'An English reading ladder, at the right level', 'Rhymes and stories, read aloud',
+    'Geometry, algebra and charts for 9 to 13', 'Learn to read in Hindi too', 'Stars they earn grow a garden', 'Short, calm sittings, then Mynu sleeps',
+    'Grown-ups set the limits, behind a PIN'],
+  hi: ['1½ से 13 साल तक के सीखने के खेल', 'मैनू हर सवाल बोलकर पूछता है', 'सही स्तर पर अंग्रेज़ी पढ़ने की सीढ़ी', 'कविताएँ और कहानियाँ, पढ़कर सुनाई गईं',
+    '9 से 13 के लिए ज्यामिति, बीजगणित और चार्ट', 'हिंदी पढ़ना भी सीखें', 'कमाए सितारों से बगीचा बढ़ता है', 'छोटी, शांत बैठकें, फिर मैनू सो जाता है',
+    'सीमाएँ बड़े तय करते हैं, PIN के पीछे'],
 };
 // The screens, in store order. Each sets up the game inside the phone frame (w is the frame's window).
+// age: the child's age for that screen. skip: store sizes that leave it out (Google Play takes 8 screenshots at most).
 const SCREENS = [
   {name: '1-home', go: w => w.__mynu.route()},
   {name: '2-count', go: w => w.__mynu.db().kids[0].games.count = {lvl: 3, best: 3, placed: true, found: 3, plays: 5, streak: 0}, tap: '[data-g="count"]'},
   {name: '3-english', go: w => w.__mynu.db().kids[0].games.english = {lvl: 5, best: 5, placed: true, found: 5, plays: 5, streak: 0}, tap: '[data-g="english"]'},
-  {name: '4-garden', go: w => { const k = w.__mynu.db().kids[0]; k.gday = 9; k.pots = [{s: 'rose', d: 8}, {s: 'sunseed', d: 6}, {s: 'marigold', d: 4}, {s: 'hibiscus', d: 2}, {s: 'mango', d: 9}, null]; k.visitor = 'peacock'; k.vase = 6; w.__mynu.garden(); }},
-  {name: '5-rest', go: w => { const k = w.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 1, breaks: true}); k.sit = {done: 1, at: Date.now(), start: Date.now()}; w.__mynu.route(); }},
-  {name: '6-grownups', go: w => w.__mynu.parent(false)},
-  {name: '7-hindi', lang: 'hi', go: w => w.__mynu.db().kids[0].games.words = {lvl: 2, best: 2, placed: true, found: 2, plays: 5, streak: 0}, tap: '[data-g="words"]'},
-  {name: '8-dress', go: w => { const k = w.__mynu.db().kids[0]; k.stars = 400; for (const id of ['cap', 'scarf', 'glasses']) try { w.Shop.buy(k, id); } catch {} k.outfit = 'cap'; w.__mynu.dress(); }},
+  {name: '4-stories', age: 4, go: w => w.__mynu.stories(), tap: '[data-story]'},
+  {name: '5-older', age: 12, go: w => w.__mynu.db().kids[0].games.geometry = {lvl: 4, best: 4, placed: true, found: 4, plays: 5, streak: 0}, tap: '[data-g="geometry"]'},
+  {name: '6-hindi', age: 7, go: w => w.__mynu.db().kids[0].games.hindi = {lvl: 3, best: 3, placed: true, found: 3, plays: 5, streak: 0}, tap: '[data-g="hindi"]'},
+  {name: '7-garden', skip: ['android', 'androidtab'], go: w => { const k = w.__mynu.db().kids[0]; k.gday = 9; k.pots = [{s: 'rose', d: 8}, {s: 'sunseed', d: 6}, {s: 'marigold', d: 4}, {s: 'hibiscus', d: 2}, {s: 'mango', d: 9}, null]; k.visitor = 'peacock'; k.vase = 6; w.__mynu.garden(); }},
+  {name: '8-rest', go: w => { const k = w.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 1, breaks: true}); k.sit = {done: 1, at: Date.now(), start: Date.now()}; w.__mynu.route(); }},
+  {name: '9-grownups', go: w => w.__mynu.parent(false)},
 ];
 
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json'};
@@ -70,11 +73,12 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
     browser = await puppeteer.launch({executablePath: await chromium.executablePath(), args: chromium.args, headless: true});
     open = async t => { const ctx = await browser.createBrowserContext(), pg = await ctx.newPage(); await pg.setViewport({width: t.w, height: t.h, deviceScaleFactor: t.scale, hasTouch: true}); return pg; };
   }
-  const kid = lang => ({id: 'a', name: lang === 'hi' ? 'आशा' : 'Asha', age: 5, lang, av: '🦚', stars: 86, flowers: 9, stickers: ['s1', 's2', 's3', 's4'], games: {}, today: {d: '', ms: 0}});
+  const kid = (lang, age = 5) => ({id: 'a', name: lang === 'hi' ? 'आशा' : 'Asha', age, lang, av: '🦚', stars: 86, flowers: 9, stickers: ['s1', 's2', 's3', 's4'], games: {}, today: {d: '', ms: 0}});
   for (const name of pick.filter(n => TARGETS[n])) {
     const t = TARGETS[name];
     for (const [i, s] of SCREENS.entries()) {
-      const lang = s.lang || LANG, pg = await open(t), seed = JSON.stringify({v: 2, open: true, pin: 'x', now: 'a', guideSeen: true, set: {region: 'IN', regionPicked: true, voice: false, sound: false}, kids: [kid(lang)]});
+      if (s.skip?.includes(name)) continue;
+      const lang = s.lang || LANG, pg = await open(t), seed = JSON.stringify({v: 2, open: true, pin: 'x', now: 'a', guideSeen: true, set: {region: 'IN', regionPicked: true, voice: false, sound: false}, kids: [kid(lang, s.age)]});
       pages[`/${name}-${i}.html`] = frame(t, WORDS[LANG][i]);
       await pg.goto(base + '/about-blank-for-seed');
       await pg.evaluate(d => { localStorage.clear(); localStorage.setItem('mynu.v1', d); }, seed);

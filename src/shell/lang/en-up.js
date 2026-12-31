@@ -135,3 +135,38 @@ LANGS.en.t.up.wp = {
     single: 'Subjects like mathematics, and group words like team, take a singular verb (is, has).', its: 'Its means belonging to it. It\'s means it is.', tense: 'Look at the time words in the sentence: already, if, while, when, by next year, ever.',
     who: 'Who for people, which for things, whose for belonging.', me: 'I as the doer, me after a word like to or with. Mine means belonging to me; ourselves points back to we.', much: 'Much for things you cannot count, many and few for things you can.'},
 };
+
+// Mystery numbers (mystery.js)
+Object.assign(LANGS.en.t.games, {mystery: 'Mystery numbers'});
+LANGS.en.t.up.topics.mystery = ['Negative numbers', 'Adding negatives', 'Multiplying negatives', 'Letters for numbers', 'Simplifying', 'Equations', 'Two-step equations', 'Equations and sequences'];
+LANGS.en.t.up.mx = {neg: 'minus', negUS: 'negative', squared: 'squared', cubed: 'cubed', allSquared: '{n}, all squared', allCubed: '{n}, all cubed', open: 'open bracket', close: 'close bracket', openUS: 'open parenthesis', closeUS: 'close parenthesis', equals: 'equals',
+  coldest: 'Which temperature is the coldest?', warmest: 'Which temperature is the warmest?', tempRight: '{t}.', smallest: 'Which number is the smallest?', biggest: 'Which number is the greatest?', biggestGB: 'Which number is the largest?', numTip: 'On a number line, numbers get smaller as you go left. −8 is further left than −2, so −8 is smaller.', isRight: 'It is {n}.',
+  lineTip: 'On a number line, numbers get smaller as you go left. −8 is further left than −2, so it is smaller, and colder.',
+  falls: 'It is {a} in the evening. By midnight the temperature falls by {b} degrees. What is it at midnight?',
+  rises: 'It is {a} at dawn. By noon the temperature rises by {b} degrees. What is it at noon?',
+  crossTip: 'Count along the number line, past 0 if you need to. Falling means going down, rising means going up.',
+  between: 'At night it was {lo}. In the afternoon it was {hi}. How many degrees warmer was the afternoon?', degRight: '{n} degrees.',
+  betweenTip: 'Count up from the cold temperature to 0, then from 0 to the warm one, and add the two.',
+  work: 'Work it out.', moveRight: 'Start at {a} on a number line and move {b} to the right.', moveLeft: 'Start at {a} on a number line and move {b} further to the left.', addTip: 'Adding a negative number is the same as taking away: 5 + (−3) = 5 − 3. Taking away a negative is the same as adding: 6 − (−2) = 6 + 2.',
+  mulTip: 'Multiply or divide the numbers first. Then the sign: two signs the same give a positive answer, two different signs give a negative one.',
+  powTip: '(−3)² means (−3) × (−3). An even number of negatives gives a positive answer, an odd number gives a negative one.',
+  sub: 'If {a} = {x}, what is this?', sub2: 'If {a} = {x} and {b} = {y}, what is this?',
+  subTip: 'Put the number in place of the letter. 3x means 3 × x, so if x = 4, 3x is 12, not 34. Multiply before you add.',
+  write: 'Which expression means "{p}"?', exprRight: '{e}.',
+  phrases: {more: '{k} more than {L}', less: '{k} less than {L}', from: '{L} subtracted from {k}', fromGB: '{L} taken away from {k}', times: '{k} times {L}', shared: '{L} divided by {k}',
+    twiceMore: '{k} more than {j} times {L}', moreThenTimes: '{j} times the sum of {L} and {k}', lessThanTimes: '{k} less than {j} times {L}'},
+  writeTipGB: '"5 more than n" is n + 5. "5 less than n" is n − 5. "n taken away from 5" is 5 − n. A number times a letter is written with the number first: 5n.',
+  writeTip: '"5 more than n" is n + 5. "5 less than n" is n − 5. "n subtracted from 5" is 5 − n. A number times a letter is written with the number first: 5n.',
+  simplify: 'Simplify this.', likeTip: 'Add or take away the numbers in front of the same letter: 3x + 5x = 8x. A number with no letter stays on its own.',
+  expand: 'Multiply out the bracket.', expandUS: 'Expand this. Use the distributive property.', expandTipUS: 'Multiply each term inside the parentheses by the number outside: 3(x + 4) = 3x + 12. Watch the signs.', expandTip: 'Multiply everything inside the bracket by the number outside: 3(x + 4) = 3x + 12. Watch the signs.',
+  find: 'Find the value of {L}.', solvedBoth: '{L} = {v}. Both sides make {n}.',
+  tipAdd: '{b} is added to {L}, so take {b} away from both sides.', tipTake: '{b} is taken away from {L}, so add {b} to both sides.', tipTimes: '{L} is multiplied by {a}, so divide both sides by {a}.', tipDiv: '{L} is divided by {a}, so multiply both sides by {a}.',
+  tip2Add: 'First take {b} away from both sides. Then divide both sides by {a}.', tip2Take: 'First add {b} to both sides. Then divide both sides by {a}.', tip2Div: 'First take {b} away from both sides. Then multiply both sides by {a}.', solvedRight: '{L} = {v}, because {check}.',
+  eq1Tip: 'Do the opposite to both sides. If 7 is added to x, take 7 away from both sides. If x is multiplied by 3, divide both sides by 3.',
+  eq2Tip: 'Undo the adding or taking away first, then the multiplying or dividing. Check by putting your answer back in.',
+  bothTip: 'Take {t} away from both sides, so {L} is on one side only. Then solve as usual.',
+  bracketTip: 'Divide both sides by {k} first, or multiply out the bracket. Then solve as usual.', bracketTipUS: 'Divide both sides by {k} first, or use the distributive property. Then solve as usual.',
+  thinkAdd: 'I think of a number. I multiply it by {a}, then add {b}. The answer is {n}. What was my number?',
+  thinkTake: 'I think of a number. I multiply it by {a}, then take away {b}. The answer is {n}. What was my number?',
+  thinkRight: '{x}, because {x} × {a} {op} {b} = {n}.', thinkTip: 'Work backwards and undo the last step first. Undo adding by taking away, and undo multiplying by dividing.',
+  nth: 'What is the rule (the nth term) of this sequence?', nthTip: 'The step between the terms goes in front of n. Then check with n = 1: the rule must give the first term.'};

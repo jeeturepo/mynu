@@ -13,7 +13,7 @@ window.PIC = {
   flower: '🌸', sun: '☀️', moon: '🌙', star: '⭐', clock: '⏰', shoe: '👟', schoolbag: '🎒', roti: '🫓', rice: '🍚', milk: '🥛',
   egg: '🥚', tap: '🚰', lotus: '🪷', bell: '🔔', glasses: '👓', brick: '🧱', wool: '🧶', yoyo: '🪀', bow: '🏹', tooth: '🦷',
   box: '📦', bag: '👜', bed: '🛏️', hat: '👒', insect: '🐛', queen: '👸', watch: '⌚', nest: '🪺', rainbow: '🌈',
-  eye: '👁️', ear: '👂', nose: '👃', hand: '✋', foot: '🦶', mouth: '👄', boy: '👦', woman: '👩', forest: '🌲🌳🌲', drop: '💧',
+  eye: '👁️', ear: '👂', nose: '👃', hand: '✋', foot: '🦶', mouth: '👄', boy: '👦', girl: '👧', woman: '👩', forest: '🌲🌳🌲', drop: '💧',
   one: '1️⃣', pencil: '✏️', sweet: '🍬', balloon: '🎈', notebook: '📒', bread: '🍞', toycar: '🏎️', fruit: '🍎', cake: '🎂',
   rose: '🌹', chair: '🪑', key: '🔑', leaf: '🍃', crayons: '🖍️', bangle: '💍', shirt: '👕', cap: '🧢', bat: '🏏',
   bottle: '🍼', top: '🪀', gift: '🎁', soap: '🧼', toothbrush: '🪥', comb: '🪮', water: '💧', building: '🏢',

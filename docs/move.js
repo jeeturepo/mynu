@@ -11,7 +11,7 @@ window.Move = (() => {
     set: {voice: db.set.voice, sound: db.set.sound}, kids: db.kids.map(({sit, ...k}) => k)}); // today's minutes go too, so moving doesn't give a fresh day
 
   // Anybody could have made the file, so only what the game knows how to use is kept, and every value is checked
-  const AGES = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10];
+  const AGES = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   // only the limits that the grown-ups area offers
   const OFFER = {rounds: [2, 4, 6, 8, 10, 12], sitMax: [10, 15, 20, 30, 40, 60], daily: [15, 30, 60, 90, 120, 150, 180, 0], mealStep: [1, 2, 3]};
   function read(text, games, langs, day = '') {

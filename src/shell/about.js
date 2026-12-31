@@ -1,0 +1,46 @@
+// The About screen for grown-ups (opened from the grown-ups area, behind the PIN, so its links out of the game are behind the parental gate).
+// Words for each language are kept here rather than in lang/*.js. Checked by test/about.mjs.
+// Leave out the developer's employer, job title and other roles until Jeetu adds them.
+window.ABOUT = {
+  links: {
+    me: 'https://jeetu.in',
+    story: 'https://github.com/jeeturepo/mynu/blob/main/HOW-IT-WAS-BUILT.md',
+    mail: 'mynu@jeetu.in',
+  },
+  en: {
+    button: "About Mynu's Garden",
+    title: "About Mynu's Garden",
+    what: "Mynu's Garden is a free learning game for young children, in English and Hindi. Mynu the mynah bird asks short questions out loud, from counting, letters and shapes to reading, money and telling the time. Each game moves to your child's own level.",
+    whyHead: 'Why it was made',
+    why: 'Jeetu Mirchandani made it during a holiday in India in December 2026. In many families, a phone with videos helps a busy meal get done, and that is understandable. Mynu\'s Garden is Jeetu\'s way of making that time gentler: short sittings with learning built in, a garden that rests when time is up, and a mealtime mode that can help families, step by step, towards meals without the phone.',
+    promisesHead: 'Our promises',
+    promises: ['Free, with nothing to buy', 'No ads', 'No accounts and no sign-ups', 'No tracking: the game sends nothing about your child to us or anyone else', 'Plays without the internet once it has loaded'],
+    meHead: 'Who made it',
+    me: 'Jeetu is a technology leader with more than 20 years of building software, studied at IIT Bombay, and has made small apps as a spare-time hobby for many years.',
+    meLink: 'More about Jeetu',
+    builtHead: 'How it was made',
+    built: 'Jeetu decided what to make and tried it on a real phone. The building was done by AI agents on Claude Duet (Claude is an AI made by Anthropic), many of them working side by side, each on one part. Other AI agents played an early-years teacher, a child psychologist and a game designer, and reviewed each change until they were satisfied. They are AI, not real experts, so your own sense of what suits your child comes first.',
+    storyLink: 'The full story, for the curious',
+    contactHead: 'Questions or ideas?',
+    contact: 'Write to {mail}. It helps to say which phone you use and the version below.',
+    help: 'Help',
+  },
+  hi: {
+    button: 'मैनू के बगीचे के बारे में',
+    title: 'मैनू के बगीचे के बारे में',
+    what: 'मैनू का बगीचा छोटे बच्चों के लिए एक मुफ़्त सीखने वाला खेल है, अंग्रेज़ी और हिन्दी में। मैना चिड़िया मैनू छोटे-छोटे सवाल बोलकर पूछती है: गिनती, अक्षर और आकार से लेकर पढ़ना, पैसे और घड़ी देखना तक। हर खेल आपके बच्चे के अपने स्तर पर चलता है।',
+    whyHead: 'यह क्यों बना',
+    why: 'जीतू मिरचंदानी ने इसे दिसंबर 2026 में भारत में छुट्टियों के दौरान बनाया। कई परिवारों में खाने के समय फ़ोन पर वीडियो चलते हैं, ताकि खाना आराम से हो जाए, और यह समझ में आता है। मैनू का बगीचा उस समय को ज़्यादा सुकून भरा बनाने की उनकी कोशिश है: छोटे खेल-सत्र जिनमें सीखना भी हो, एक बगीचा जो समय पूरा होने पर आराम करता है, और खाने के समय का एक मोड जो परिवारों को धीरे-धीरे बिना फ़ोन के खाने की ओर बढ़ने में मदद कर सकता है।',
+    promisesHead: 'हमारे वादे',
+    promises: ['मुफ़्त, कुछ ख़रीदना नहीं पड़ता', 'कोई विज्ञापन नहीं', 'कोई खाता नहीं, कोई साइन-अप नहीं', 'कोई ट्रैकिंग नहीं: खेल आपके बच्चे की कोई जानकारी हमें या किसी और को नहीं भेजता', 'एक बार खुल जाने के बाद इंटरनेट के बिना भी चलता है'],
+    meHead: 'इसे किसने बनाया',
+    me: 'जीतू एक टेक्नोलॉजी लीडर हैं, जिन्होंने 20 से ज़्यादा साल सॉफ़्टवेयर बनाने में लगाए हैं। उन्होंने IIT बॉम्बे में पढ़ाई की, और ख़ाली समय में छोटे ऐप बनाना बरसों से उनका शौक़ रहा है।',
+    meLink: 'जीतू के बारे में और',
+    builtHead: 'यह कैसे बना',
+    built: 'क्या बनाना है, यह जीतू ने तय किया और असली फ़ोन पर इसे आज़माया। बनाने का काम Claude Duet पर AI एजेंटों ने किया (Claude, Anthropic का बनाया एक AI है): कई एजेंट साथ-साथ, हर एक अपने हिस्से पर। दूसरे AI एजेंटों ने छोटे बच्चों के शिक्षक, बाल मनोवैज्ञानिक और गेम डिज़ाइनर की भूमिका निभाई, और हर बदलाव को तब तक जाँचा जब तक वे संतुष्ट नहीं हुए। ये AI हैं, असली विशेषज्ञ नहीं। आपके बच्चे के लिए क्या ठीक है, इसमें आपकी अपनी समझ सबसे पहले है।',
+    storyLink: 'पूरी कहानी, जिन्हें जानना हो (अंग्रेज़ी में)',
+    contactHead: 'कोई सवाल या सुझाव?',
+    contact: '{mail} पर लिखें। लिखते समय अपना फ़ोन और नीचे लिखा वर्ज़न बता दें, इससे मदद मिलती है।',
+    help: 'मदद',
+  },
+};

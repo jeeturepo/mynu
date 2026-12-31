@@ -18,7 +18,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 
 | Folder | What it holds |
 | --- | --- |
-| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
+| `shell/` | The game: `games.js` (14 games), `english.js` (the English ladder), `move.js` (moving to another phone), `about.js` (the About screen's words, for grown-ups), `regions.js` (money, names and numbers by region), `shop.js` (what the shop sells and the rules for spending stars), `garden.js` (seeds that grow a stage a day, garden visitors, a wish), `app.js` (screens, limits, rewards), `lang/en.js` and `lang/hi.js` (every word), `pics.js`, `speech.js`, `sw.js` (offline) |
 | `../app/` | The iPhone and Android apps, built from this same `shell/` (see app/README.md) |
 | `voice/` | Mynu's recorded lines: `lines.mjs` (which sentences), `make.py` (records them with Kokoro), `rec/` (one mp3 per sentence). The game gets `shell/voice/en.bin`, `hi.bin` and `clips.js` |
 | `../docs/` | The built site that GitHub Pages serves (Pages: branch main, folder /docs). Never edit it by hand |
@@ -26,6 +26,7 @@ Hold the 🔒 for 2 seconds, then the PIN. Each child has their own limits, set 
 - Rebuild after any change: `python3 build.py`
 - Check every game and level in both languages: `node test/content.mjs`
 - Check moving to another phone: `node test/move.mjs`
+- Check the About screen's words and links: `node test/about.mjs`
 - Check Mynu's recordings are complete: `node test/clips.mjs`
 - Re-record Mynu's lines after changing her words: `python3 voice/make.py MODEL_DIR`, then rebuild (see the top of `voice/make.py`)
 - Check how a voice is chosen and how recordings play (made-up voice lists and sound): `node test/voice.mjs`

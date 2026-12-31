@@ -57,6 +57,8 @@ function sayNames(text, codes) {
 }
 const speak = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then);
 const speakEn = (text, then) => Voice.say(sayNames(text, LL('en').voice), LL('en').voice, then);
+// emoji are for the eyes: phone voices read them out by name ("thumbs up sign"), so spoken lines leave them out
+const spoken = text => text.replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u20E3]/gu, '').replace(/\s+([,.!?।])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 // inside a game Mynu keeps the phone's voice (her recordings are for the garden, the shop, mealtime and rest), so a round is one voice
 const speakIn = (text, then) => Voice.say(sayNames(text, lang().voice), lang().voice, then, true);
 // an instruction in the child's language, then the English to read or hear
@@ -92,6 +94,14 @@ setInterval(() => {
   lastTick = now;
 }, 1000);
 const endSoon = k => k.sit.done === k.set.rounds - 1 || sitLeft(k) < 4 ? T().lastOne : dayLeft(k) < 6 ? T().fewMinutes : '';
+// An honest "one last ...": shared by Rhyme time and Story time. lastSoon is true only when the next round is the sitting's last
+// (not for the day's "a few minutes"); promiseLast records that Mynu said so (on k.sit, so a new sitting clears it), and
+// the next round that counts calls endSit, which ends the sitting there and then.
+const lastSoon = () => endSoon(kid()) === T().lastOne;
+const promiseLast = () => { kid().sit.last = true; save(); };
+const promisedLast = () => !!kid().sit.last;
+const endSit = () => { const k = kid(); k.sit.done = k.set.rounds; k.sit.at = Date.now(); save(); };
+const lastHelpers = () => ({soon: lastSoon, promise: promiseLast, promised: promisedLast, endSit});
 
 /* ---------- Mynu, a mynah bird ---------- */
 const OUTFIT = {
@@ -340,6 +350,8 @@ function home() {
     <h2>${esc(T().free)}</h2><div class="tiles">
       <button class="tile" data-f="rangoli"><span class="em">🎨</span><b>${esc(T().rangoli)}</b></button>
       <button class="tile" data-f="music"><span class="em">🎵</span><b>${esc(T().music)}</b></button>
+      <button class="tile" data-f="rhymes"><span class="em">👏</span><b>${esc(T().rhymes)}</b></button>
+      ${k.age < 7 ? `<button class="tile" data-f="stories"><span class="em">📖</span><b>${esc(T().stories)}</b></button>` : ''}
       <button class="tile" data-f="garden"><span class="em">🌸</span><b>${esc(T().garden)}</b>${k.visitor ? `<i class="badge" aria-hidden="true">${visitorEm(k.visitor)}</i>` : ''}</button>
       ${k.set.scores ? `<button class="tile" data-f="stickers"><span class="em">📒</span><b>${esc(T().stickers)}</b></button>
       <button class="tile" data-f="dress"><span class="em">🎀</span><b>${esc(T().dress)}</b></button>
@@ -353,7 +365,7 @@ function home() {
   $('#wish')?.addEventListener('click', () => shopItem(k.wish));
   $('#swap')?.addEventListener('click', () => who(true));
   $$('[data-g]').forEach(b => b.onclick = () => playRound(GAMES.find(g => g.id === b.dataset.g)));
-  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
+  $$('[data-f]').forEach(b => b.onclick = () => ({rangoli, music, rhymes, stories, garden, stickers, dress, shop: () => shop('mynu', true)})[b.dataset.f]());
   $('.hero .mynu').onclick = () => { $('.hero .mynu').classList.add('hop'); later(() => $('.hero .mynu')?.classList.remove('hop'), 700); speak(soon || hello); };
 }
 
@@ -528,13 +540,16 @@ function roundDone(g, got, total, before, extra = {}) {
     <button class="big" id="ok">👍</button></section>`, 'party');
   inRound = true; // the celebration is part of the round: time running out waits for the tap
   Voice.big(); speak([words, ...gifts.map(giftWords)].join(' ')); // no shop reminder here: a round never ends as an advert
-  const after = () => {
-    if (ks().meal && ks().mealStep === 2) return mealWait();
-    if (sittingDone(k) || dayOver(k)) return home();
-    if (ks().meal) return mealPause();
-    home();
-  };
+  const after = () => afterRound(k);
   $('#ok').onclick = () => stickerDue ? stickerPick(after) : after();
+}
+// Where a round goes when it ends (a game, a rangoli, a tune or a rhyme): mealtime step 2 is one game, then Mynu waits;
+// the end of the sitting goes home (to rest); mealtime step 1 pauses to eat; otherwise home
+function afterRound(k) {
+  if (ks().meal && ks().mealStep === 2) return mealWait();
+  if (sittingDone(k) || dayOver(k)) return home();
+  if (ks().meal) return mealPause();
+  home();
 }
 const FLOWERS = ['🌼', '🌷', '🌸', '🌻', '🌺', '🌹', '💐', '🏵️'];
 const flowerRow = n => Array.from({length: n}, (_, i) => `<span style="--d:${(i % 7) * 0.08}s">${FLOWERS[i % FLOWERS.length]}</span>`).join('') || '🌱';
@@ -753,8 +768,23 @@ function music() {
   $('#fin').onclick = freeDone; freePlay = sleepyFinish;
 }
 // Time ran out in free play: let the child finish, then end within 2 minutes
-const sleepyFinish = () => { $('.bubble').textContent = T().finishUp; speak(T().finishUp); $$('#newr').forEach(b => b.remove()); later(home, 120000); };
-function freeDone() { const k = kid(); k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); if (ks().meal && !sittingDone(k)) return mealPause(); home(); }
+const sleepyFinish = () => { $('.bubble').textContent = T().finishUp; speak(spoken(T().finishUp)); $$('#newr').forEach(b => b.remove()); later(home, 120000); };
+// Rhyme time (rhymes.js): a rhyme heard, or a few minutes there, is a round and a flower like a finished rangoli; Mynu stays in the corner.
+// round() says false when the screen moved on: in mealtime mode it goes where any round goes (afterRound); at the end of the sitting
+// the corner stays, so the rhyme can end with Mynu sleepy. onTimeUp is called when the sitting's time runs out.
+function rhymes() {
+  Rhymes.open({show, bar, homeBtn, mynu, esc, later, home, kid, T, voice: code => LL(code).voice, say: (text, codes, then) => { const t = spoken(text); Voice.say(t, codes, then, !Voice.recorded(t, codes)); }, // Mynu's own voice for the rhymes and her lines here; the phone's for a tapped word
+    hum: Voice.hum, clap: Voice.clap, over: () => dayOver(kid()) || sittingDone(kid()), onTimeUp: f => { freePlay = f; },
+    ...lastHelpers(), meal: () => !!ks().meal,
+    round: () => { const k = kid(); freeCount(k); if (ks().meal) { afterRound(k); return false; } return true; }});
+}
+const freeCount = k => { k.flowers++; if (k.sit.done < k.set.rounds) { k.sit.done++; k.sit.at = Date.now(); } save(); };
+// Story time (stories.js): one story is one round, like a rhyme; its end goes where any round goes (afterRound), mealtime too
+const stories = () => StoryTime.open({show, bar, homeBtn, leaves, mynu, esc, W, later, home, lang: () => kid()?.lang, voice: () => lang().voice,
+  say: (text, then) => Voice.say(spoken(text), lang().voice, then, true), title: () => T().stories, ...lastHelpers(),
+  over: () => sittingDone(kid()) || dayOver(kid()), free: f => { freePlay = f; }, hold: () => { inRound = true; },
+  done: () => { const k = kid(); freeCount(k); return !ks().meal && !sittingDone(k) && !dayOver(k); }, after: () => afterRound(kid())});
+function freeDone() { const k = kid(); freeCount(k); afterRound(k); }
 
 /* ---------- mealtime: real pauses, never stars for eating, and steps towards meals without the phone ---------- */
 function mealPause() {
@@ -1053,5 +1083,5 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
 }
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, rhymes, stories, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
 }

@@ -191,6 +191,9 @@ window.Voice = {
   tick: () => tone([[880, .1]], 'triangle', .05),
   pop: () => tone([[660, .08], [990, .12]], 'triangle', .08),
   note: i => tone([[SARGAM[i], .6]], 'triangle', .14),
+  // rhyme time (rhymes.js): a line's tune, quietly, as [sargam note 0-7, seconds]; and a soft clap
+  hum: notes => tone(notes.map(([i, d]) => [SARGAM[i], d]), 'sine', .045),
+  clap: () => tone([[1400, .05], [1050, .07]], 'triangle', .06),
   lullaby: () => tone([[392, .7], [330, .7], [349, .7], [262, 1.2]], 'sine', .05),
 };
 }

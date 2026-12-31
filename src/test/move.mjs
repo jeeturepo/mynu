@@ -27,3 +27,11 @@ assert.equal(phoneB.kids[1].sit.done, 0); assert.equal(phoneB.now, 'k1');
 const phoneC = {pin: 'b'.repeat(64), set: {}, now: 'k1', kids: [{...kid('k1', 'Zoya', 1, {}), today: {d: 'Y', ms: 9}}]};
 Move.merge(phoneC, Move.read(Move.save(phoneA), GAMES, langs, 'D'), defaults); assert.deepEqual(phoneC.kids[0].today, {d: 'D', ms: 5}); assert.equal(phoneC.pin, 'b'.repeat(64));
 console.log('move: all checks pass');
+// merging keeps visitors met, free-seed counts, the vase, pots bought, the house and the basket from both phones
+{ const base = {age: 5, lang: 'en', av: '🐯', stars: 50, flowers: 1, stickers: [], games: {}, set: {}, today: {d: '', ms: 0}, shop: 1};
+  const a = {pin: null, set: {}, now: null, kids: [{...base, id: 'g1', met: ['bee'], packGiven: 2, vaseF: [], vase: 0, pots: Array(6).fill(null), house: 1, basket: 0}]};
+  const b = {pin: null, set: {}, kids: [{...base, id: 'g1', met: ['duck'], packGiven: 5, vaseF: ['rose'], vase: 3, pots: Array(8).fill(null), house: 3, basket: 4}]};
+  const got = Move.read(Move.save(b), GAMES, langs, ''); Move.merge(a, got, defaults);
+  const m = a.kids[0]; assert.deepEqual(m.met.sort(), ['bee', 'duck']); assert.equal(m.packGiven, 5); assert.deepEqual(m.vaseF, ['rose']); assert.equal(m.vase, 3);
+  assert.equal(m.pots.length, 8); assert.equal(m.house, 3); assert.equal(m.basket, 4); }
+console.log('move: garden merge checks pass');

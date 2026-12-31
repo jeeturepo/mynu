@@ -10,7 +10,7 @@ const forAge = age => age < 2 ? {rounds: 2, daily: 15, sitMax: 10, scores: false
   : age < 3 ? {rounds: 4, daily: 60, sitMax: 15, scores: false, slow: false}
   : age < 6 ? {rounds: 4, daily: 60, sitMax: 20, scores: true, slow: false}
   : {rounds: 6, daily: 90, sitMax: 30, scores: true, slow: false};
-const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true});
+const kidDefaults = age => ({...forAge(age), breaks: true, meal: false, mealStep: 1, autoNext: age >= 3, auto: true, fest: true});
 
 /* ---------- saved on this device ---------- */
 const KEY = 'mynu.v1';
@@ -18,7 +18,7 @@ let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
 db ??= {v: 2, open: false, kids: [], now: null, set: {}};
 db.set = {sound: true, voice: true, ...db.set};
-for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
+for (const k of db.kids) { k.set ??= kidDefaults(k.age); k.set.autoNext ??= k.age >= 3; k.set.fest ??= true; k.sit ??= {done: 0, at: 0, start: 0}; Shop.upgrade(k); Garden.upgrade(k); } // older saves
 let saveTimer;
 const flushSave = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 const save = () => { saveTimer ||= setTimeout(flushSave, 300); };
@@ -260,7 +260,7 @@ function mynuPick(k) { // a different game each day, from the ones that fit
 const visitorEm = id => { const e = Garden.visitor(id)?.em; return e && EMOJI_OK(e) ? e : '🦋'; }; // one this phone can't draw shows as a butterfly
 const decorOf = k => Shop.ITEMS.filter(i => i.shelf === 'garden' && Shop.owns(k, i.id)).map(i => i.id);
 // the first visit on a new day moves the garden on: seeds grow a stage, and a visitor may come (garden.js)
-const gardenDay = k => { if (Garden.newDay(k, today(), Date.now(), decorOf(k), EMOJI_OK)) save(); };
+const gardenDay = k => { const fest = k.set.fest !== false && Garden.festival(k).length, moved = Garden.newDay(k, today(), Date.now(), Garden.decorOf(k, decorOf(k)), EMOJI_OK); if (fest || moved) save(); }; // and around a festival, its decoration as a gift
 function home() {
   const k = kid(); if (!k) return route();
   gardenDay(k);
@@ -498,15 +498,28 @@ function stickers() {
     <div class="dots next" aria-hidden="true">${Array.from({length: STARS_PER_STICKER}, (_, i) => `<i class="${i < k.stars % STARS_PER_STICKER ? 'on' : ''}"></i>`).join('')}</div></section>`);
   speak(T().stickers);
 }
+// Mynu's house, drawn up to the step built: floor, walls, door and window, roof, flowers and a flag
+const houseSvg = n => `<svg class="house" viewBox="0 0 120 110" role="img" aria-label="${esc(T().shop.items.house)}">
+  ${n >= 1 ? '<rect x="14" y="94" width="92" height="10" rx="3" fill="#8d5a3b"/>' : ''}
+  ${n >= 2 ? '<rect x="22" y="52" width="76" height="42" fill="#fff1cf" stroke="#c9a46a" stroke-width="2"/>' : ''}
+  ${n >= 3 ? '<rect x="50" y="66" width="20" height="28" rx="3" fill="#1e6fe0"/><rect x="30" y="62" width="14" height="14" fill="#aee6f5" stroke="#8d5a3b" stroke-width="2"/><rect x="76" y="62" width="14" height="14" fill="#aee6f5" stroke="#8d5a3b" stroke-width="2"/>' : ''}
+  ${n >= 4 ? '<path d="M14 54l46-36 46 36z" fill="#e53935" stroke="#b71c1c" stroke-width="2"/>' : ''}
+  ${n >= 5 ? '<path d="M60 18v-14" stroke="#5d4037" stroke-width="3"/><path d="M60 4l16 5-16 5z" fill="#fb8c00"/><g font-size="14"><text x="16" y="94">🌼</text><text x="88" y="94">🌷</text></g>' : ''}
+  ${n < 5 ? `<g opacity=".25">${n < 2 ? '<rect x="22" y="52" width="76" height="42" fill="none" stroke="#8d5a3b" stroke-dasharray="4 4"/>' : ''}${n < 4 ? '<path d="M14 54l46-36 46 36z" fill="none" stroke="#8d5a3b" stroke-dasharray="4 4"/>' : ''}</g>` : ''}
+</svg>`;
 function garden(said = '') {
   const k = kid(), G = T().gard;
   // things bought in the shop stand in the garden; one this phone can't draw (moved from another phone) shows as a flower
-  const decor = Shop.ITEMS.filter(i => i.shelf === 'garden' && Shop.owns(k, i.id)).map(i => `<span>${EMOJI_OK(i.em) ? i.em : '🌼'}</span>`).join('');
+  const decor = Shop.ITEMS.filter(i => i.shelf === 'garden' && (i.em || i.svg) && Shop.owns(k, i.id)).map(i => `<span>${i.svg || (EMOJI_OK(i.em) ? i.em : '🌼')}</span>`).join('');
+  const words = p => (Garden.seed(p.s).tree ? G.treeStage : G.stage)[Garden.stage(k, p)];
+  // festival greetings, said once, with the decoration Mynu brought if it's new
+  if (k.set.fest === false) k.festQ = []; // switched off by a grown-up: no greeting waits
+  if (k.festQ?.length) { said = [said, ...k.festQ.map(f => G.fest[f.id] + (f.gift ? ' ' + fill(G.festGift, {thing: T().shop.items[f.item]}) : ''))].filter(Boolean).join(' '); k.festQ = []; save(); }
   const v = k.visitor && Garden.visitor(k.visitor);
-  const pots = k.pots.map((p, i) => `<button class="pot${p ? '' : ' empty'}" data-pot="${i}" aria-label="${esc(p ? G.stage[Garden.stage(k, p)] : G.emptyPot)}">${p ? Garden.look(k, p) : ''}</button>`).join('');
+  const pots = k.pots.map((p, i) => `<button class="pot${p ? '' : ' empty'}" data-pot="${i}" aria-label="${esc(p ? words(p) : G.emptyPot)}">${p ? Garden.look(k, p) : ''}</button>`).join('');
   show(`<section class="screen">${bar(homeBtn, `${starCount()}${shopBtn('seeds')}`)}<h1>${esc(T().garden)}</h1>
-    ${v ? `<button class="visitor" id="visitor" aria-label="${esc(G.visitors[v.id])}">${visitorEm(v.id)}</button>` : ''}${decor ? `<div class="garden decor">${decor}</div>` : ''}
-    <div class="pots">${pots}</div>${k.vase ? `<p class="vase">${(k.vaseF || []).map(f => Shop.item(f)?.em || '🌼').join('')}🏺 <b>${k.vase}</b></p>` : ''}
+    ${v ? `<button class="visitor" id="visitor" aria-label="${esc(G.visitors[v.id])}">${visitorEm(v.id)}</button>` : ''}${k.house ? `<div class="housewrap">${houseSvg(k.house)}</div>` : ''}${decor ? `<div class="garden decor">${decor}</div>` : ''}
+    <div class="pots">${pots}</div>${k.basket ? `<p class="vase">🥭 🧺 <b>${k.basket}</b></p>` : ''}${k.vase ? `<p class="vase">${(k.vaseF || []).map(f => Shop.item(f)?.em || '🌼').join('')}🏺 <b>${k.vase}</b></p>` : ''}
     <div class="garden">${flowerRow(Math.min(k.flowers, 120))}</div>${mynu('small')}</section>`);
   speak(said || (v ? G.someone : T().gardenSay)); wireShopBtn();
   $$('.garden span').forEach(f => f.onclick = () => { f.classList.remove('wiggle'); void f.offsetWidth; f.classList.add('wiggle'); Voice.pop(); });
@@ -525,13 +538,13 @@ function garden(said = '') {
       if (k.freeSeed === today()) return speak(G.tomorrow);
       Garden.plant(k, 'marigold'); k.freeSeed = today(); save(); Voice.pop(); return garden(G.plantedFree);
     }
-    const st = Garden.stage(k, p);
-    if (st < 3) { b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); return speak(G.stage[st]); }
-    Garden.pick(k, i); save(); Voice.big(); garden(fill(k.vase === 1 ? G.picked1 : G.picked, {n: k.vase, f: G.flowers[p.s]}));
+    if (!Garden.grown(k, p)) { b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle'); return speak(words(p)); }
+    const got = Garden.pick(k, i); save(); Voice.big();
+    garden(got === 'mango' ? fill(k.basket === 1 ? G.mango1 : G.mangoes, {n: k.basket}) : fill(k.vase === 1 ? G.picked1 : G.picked, {n: k.vase, f: G.flowers[p.s]}));
   });
 }
 function seedChoose() {
-  const k = kid(), G = T().gard, seeds = Shop.ITEMS.filter(i => i.seed && usable(i));
+  const k = kid(), G = T().gard, seeds = Shop.ITEMS.filter(i => i.seed && !i.tree && usable(i)); // a free seed is a flower
   show(`<section class="screen">${bar(`<button class="round" id="back" aria-label="${esc(T().shop.back)}">←</button>`, '')}${mynu('small')}<p class="bubble">${esc(G.pickSeed)}</p>
     <div class="answers" style="--n:2">${seeds.map(s => `<button class="choice" data-s="${s.id}" aria-label="${esc(itemName(s.id))}"><span class="pic">${s.em}</span><small>${esc(G.flowers[s.id])}</small></button>`).join('')}</div></section>`);
   speak(G.pickSeed); $('#back').onclick = () => garden();
@@ -556,8 +569,8 @@ const usable = it => !it.em || it.shelf === 'mynu' || EMOJI_OK(it.em); // never 
 const sceneBg = id => { const sc = SCENES.find(s => s.id === id) || SCENES[0]; return `linear-gradient(${sc.sky} 58%,${sc.ground} 58%)`; };
 const shopBtn = shelf => ks().scores ? `<button class="round" data-shop="${shelf}" aria-label="${esc(T().shop.title)}">🛍️</button>` : '';
 const wireShopBtn = () => $$('[data-shop]').forEach(b => b.onclick = () => shop(b.dataset.shop, true));
-const itemPic = it => it.shelf === 'mynu' ? mynu('tiny', false, it.id) : it.shelf === 'places' ? `<span class="swatch" style="background:${sceneBg(it.id)}"></span>`
-  : it.cols ? `<span class="dots3">${Object.values(it.cols).map(c => `<i style="background:${c}"></i>`).join('')}</span>` : `<span class="em">${it.em}</span>`;
+const itemPic = it => it.steps ? houseSvg(Math.min(5, (kid()?.house || 0) + 1)) : it.shelf === 'mynu' ? mynu('tiny', false, it.id) : it.shelf === 'places' ? `<span class="swatch" style="background:${sceneBg(it.id)}"></span>`
+  : it.cols ? `<span class="dots3">${Object.values(it.cols).map(c => `<i style="background:${c}"></i>`).join('')}</span>` : `<span class="em">${it.svg || it.em}</span>`;
 // a price of 10 or less as that many stars to count; more as a number
 const priceTag = it => it.price <= 10 ? `<span class="pstars" aria-label="${it.price} ${esc(T().stars)}">${'⭐'.repeat(Math.min(5, it.price))}${it.price > 5 ? '<br>' + '⭐'.repeat(it.price - 5) : ''}</span>` : `<span class="pnum">⭐ ${it.price}</span>`;
 // how many of the price the child has: a jar that fills
@@ -567,14 +580,14 @@ const wishBar = k => { const w = wishItem(k); return w ? `<button class="wishbar
 const jar = (k, it) => `<span class="jar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(Shop.wallet(k) / it.price * 100))}%"></i></span><small>${esc(fill(T().shop.of, {m: Shop.wallet(k), n: it.price}))}</small>`;
 function shop(shelf = 'mynu', talk = false) {
   const k = kid(); if (!k || !k.set.scores) return home();
-  const S = T().shop, items = Shop.ITEMS.filter(i => i.shelf === shelf && !i.gift && usable(i))
+  const S = T().shop, items = Shop.ITEMS.filter(i => i.shelf === shelf && !i.gift && usable(i) && !(i.pot && k.pots.length >= Garden.MAX_POTS) && !(i.tree && Garden.trees(k) >= 2))
     .sort((a, b) => Shop.owns(k, a.id) - Shop.owns(k, b.id) || a.price - b.price); // things to buy first, cheapest first
   const all = items.length && items.every(i => Shop.owns(k, i.id)); // a shelf where the child has everything says so
   show(`<section class="screen store">${bar(homeBtn, starCount())}<h1>${esc(S.title)}</h1>
     <div class="row wrap shelves">${Shop.SHELVES.map(s => `<button class="pill${s.id === shelf ? ' on' : ''}" data-shelf="${s.id}" aria-label="${esc(S.shelves[s.id])}">${s.em}</button>`).join('')}</div>
     ${all ? `<p class="bubble soft">${esc(S.allHere)}</p>` : ''}    <div class="tiles">${items.map(it => { const have = Shop.owns(k, it.id), can = Shop.wallet(k) >= it.price;
-      if (it.seed && k.packets) return `<button class="tile item" data-it="${it.id}">${itemPic(it)}<b>${esc(itemName(it.id))}</b><small>🎁 ${esc(T().gard.free)}</small></button>`; // a free seed waiting
-      return `<button class="tile item${have ? ' have' : can ? '' : ' later'}" data-it="${it.id}">${itemPic(it)}<b>${esc(itemName(it.id))}</b>${have ? `<small>✅ ${esc(S.yoursShort)}</small>` : priceTag(it)}${have || can ? '' : jar(k, it)}</button>`; }).join('')}</div></section>`);
+      if (it.seed && !it.tree && k.packets) return `<button class="tile item" data-it="${it.id}">${itemPic(it)}<b>${esc(itemName(it.id))}</b><small>🎁 ${esc(T().gard.free)}</small></button>`; // a free seed waiting
+      return `<button class="tile item${have ? ' have' : can ? '' : ' later'}" data-it="${it.id}">${itemPic(it)}<b>${esc(itemName(it.id))}</b>${it.steps && !have ? `<small>${esc(fill(T().gard.houseOf, {s: k.house + 1, n: it.steps}))}</small>` : ''}${have ? `<small>✅ ${esc(S.yoursShort)}</small>` : priceTag(it)}${have || can ? '' : jar(k, it)}</button>`; }).join('')}</div></section>`);
   speak(all ? S.allHere : talk ? S.say : S.shelves[shelf]);
   $$('[data-shelf]').forEach(b => b.onclick = () => { Voice.tick(); shop(b.dataset.shelf); });
   $$('[data-it]').forEach(b => b.onclick = () => shopItem(b.dataset.it));
@@ -587,28 +600,36 @@ function shopItem(id, said = '') {
   const preview = it.shelf === 'mynu' ? mynu('', false, id)
     : it.shelf === 'places' ? `<div class="scenecard" style="background:${sceneBg(id)}">${mynu('small')}</div>`
     : it.cols ? `<div class="dots3 large">${Object.values(it.cols).map(c => `<i style="background:${c}"></i>`).join('')}</div>`
-    : it.seed ? `<div class="garden huge seedgrow"><span>🌰</span><small>→</small><span>${it.em}</span></div>`
-    : `<div class="garden huge"><span>${it.em}</span></div>`;
+    : it.steps ? `<div class="housewrap large">${houseSvg(have ? 5 : k.house + 1)}</div>`
+    : it.pot ? `<div class="pots one"><span class="pot empty"></span></div>`
+    : it.seed ? `<div class="garden huge seedgrow"><span>🌰</span><small>→</small><span>${it.tree ? '🌳' : it.em}</span></div>`
+    : `<div class="garden huge"><span>${it.svg || it.em}</span></div>`;
   const use = {mynu: S.wear, places: S.goThere, garden: S.see, colours: S.paint}[it.shelf];
   const pot = Garden.freePot(k) >= 0, G = T().gard;
-  const words = said || (it.seed && !pot ? G.potsFull : it.seed && k.packets ? fill(G.packetUse, {thing: name}) : fill(have ? say('have') : can ? say('costs') : m === 0 ? S.saveFor0 : m === 1 ? S.saveFor1 : say('saveFor'), {thing: name, n: it.price, m}) + (it.seed ? ' ' + G.grows : ''));
+  const free = it.seed && !it.tree && k.packets; // a free seed from a full sticker book
+  const words = said || (it.tree && Garden.trees(k) >= 2 ? G.treeMax : it.seed && !pot ? G.potsFull : free ? fill(G.packetUse, {thing: name})
+    : it.steps && !have ? fill(can ? G.houseCan : G.houseSave, {s: k.house + 1, part: G.houseParts[k.house], n: it.price, m}) // the next step of Mynu's house
+    : fill(have ? say('have') : can ? say('costs') : m === 0 ? S.saveFor0 : m === 1 ? S.saveFor1 : say('saveFor'), {thing: name, n: it.price, m}) + (it.seed ? ' ' + (it.tree ? G.treeGrows : G.grows) : it.pot ? ' ' + G.potMore : ''));
   show(`<section class="screen store">${bar(`<button class="round" id="back" aria-label="${esc(S.back)}">←</button>`, starCount())}<div class="preview">${preview}</div><p class="bubble">${esc(words)}</p>
     ${have ? `<button class="big" id="use">${esc(use)}</button>${k.paid[id] ? `<button class="pill" id="giveback">${esc(S.giveBack)}</button>` : ''}`
-      : it.seed && !pot ? `<button class="big" id="use">${esc(S.see)}</button>`
-      : it.seed && k.packets ? `<div class="row wrap"><button class="big buy" id="buy" disabled>🎁 ${esc(G.free)}</button><button class="pill" id="no">✋ ${esc(S.notNow)}</button></div>`
+      : (it.seed && !pot) || (it.tree && Garden.trees(k) >= 2) ? `<button class="big" id="use">${esc(S.see)}</button>`
+      : free ? `<div class="row wrap"><button class="big buy" id="buy" disabled>🎁 ${esc(G.free)}</button><button class="pill" id="no">✋ ${esc(S.notNow)}</button></div>`
       : can ? `<div class="row wrap"><button class="big buy" id="buy" disabled>✅ ${it.price <= 10 ? priceTag(it) : '⭐ ' + it.price}</button><button class="pill" id="no">✋ ${esc(S.notNow)}</button></div>`
       : `<div class="item later">${jar(k, it)}</div><button class="pill" id="no">✋ ${esc(S.back)}</button>`}
-    ${!have && !it.seed ? `<button class="pill${k.wish === id ? ' on' : ''}" id="wishme">🌟 ${esc(k.wish === id ? G.myWish : G.makeWish)}</button>` : ''}</section>`);
+    ${!have && !it.seed && !it.pot ? `<button class="pill${k.wish === id ? ' on' : ''}" id="wishme">🌟 ${esc(k.wish === id ? G.myWish : G.makeWish)}</button>` : ''}</section>`);
   speak(words);
   const back = () => shop(it.shelf);
   $('#back').onclick = back; $('#no')?.addEventListener('click', back);
   // the buy button works only after a moment, so a double tap on the thing can't buy it
   if ($('#buy')) later(() => { if ($('#buy')) $('#buy').disabled = false; }, 600);
   $('#buy')?.addEventListener('click', () => {
-    if (it.seed && k.packets && Garden.freePot(k) >= 0) { k.packets--; Garden.plant(k, id); save(); Voice.big(); return garden(G.planted); } // a free seed from a packet
+    if (free && Garden.freePot(k) >= 0) { k.packets--; Garden.plant(k, id); save(); Voice.big(); return garden(G.planted); } // a free seed from a packet
     if (!Shop.buy(k, id)) return back();
-    if (k.wish === id) k.wish = null;
-    if (it.seed) { Garden.plant(k, id); save(); Voice.big(); return garden(G.planted); }
+    if (k.wish === id && (!it.steps || k.house >= it.steps)) k.wish = null; // a wish for the house stays until it's built (buy has counted the step)
+    else if (k.wish === id) k.wishSaid = null; // the next step of the house can be said once too
+    if (it.seed) { Garden.plant(k, id); save(); Voice.big(); return garden(it.tree ? G.treePlanted : G.planted); }
+    if (it.pot) { Garden.addPot(k); save(); Voice.big(); return garden(G.potAdded); }
+    if (it.steps) { save(); Voice.big(); return garden(k.house >= it.steps ? G.houseDone : fill(G.houseBuilt, {part: G.houseParts[k.house - 1]})); }
     if (it.shelf === 'mynu') k.outfit = id; else if (it.shelf === 'places') k.scene = id;
     save(); Voice.big();
     shopItem(id, say('yours') + ' ' + {mynu: say('onMynu'), places: S.allAround, garden: say('inGarden'), colours: S.inRangoli}[it.shelf]);
@@ -788,7 +809,7 @@ function parent(first) {
       <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
       <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div>
       ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', pp.autoNext, '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
-      ${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
+      ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>

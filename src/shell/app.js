@@ -806,7 +806,7 @@ function voicePanel(pp) {
     // the joke voices and old robotic ones are left out, and so are voices that need the internet when one works offline
     const offline = list.some(v => v.fits && v.local), shown = list.filter(v => v.uri === cur || (v.fits && v.q > 0 && (v.local || !offline)));
     const opts = [`<option value="">${esc(fill(pp.voiceAuto, {name: best ? voiceName(best, pp) : '…'}))}</option>`, ...shown.map(v => `<option value="${esc(v.uri)}"${v.uri === cur ? ' selected' : ''}>${esc(voiceName(v, pp))}</option>`)].join('');
-    return `<div class="vrow"><label for="v-${code}"><b>${esc(L.name)}</b></label><div class="row"><select id="v-${code}" data-voice="${code}">${opts}</select><button type="button" class="pill" data-test="${code}" aria-label="${esc(pp.test + ': ' + L.name)}">▶</button></div>${cur && !here ? `<p class="fine">${esc(pp.voiceGone)}</p>` : ''}${code === 'en' && region() !== 'US' ? `<p class="fine">${esc(pp.accentTip)}</p>` : ''}</div>`;
+    return `<div class="vrow"><label for="v-${code}"><b>${esc(L.name)}</b></label><div class="row"><select id="v-${code}" data-voice="${code}">${opts}</select><button type="button" class="pill" data-test="${code}" aria-label="${esc(pp.test + ': ' + L.name)}">▶</button></div>${cur && !here ? `<p class="fine">${esc(pp.voiceGone)}</p>` : ''}${cur && here && Voice.failed(cur) ? `<p class="fine">${esc(fill(pp.voiceFailed, {name: best ? best.name : '…'}))}</p>` : ''}${code === 'en' && region() !== 'US' ? `<p class="fine">${esc(pp.accentTip)}</p>` : ''}</div>`;
   });
   // a better voice can be downloaded when the best one here is a plain one, or there is none.
   // Android names its voices plainly, so there an offline voice for each language is good enough.
@@ -817,7 +817,7 @@ function voicePanel(pp) {
   return rows.join('') + `<p class="fine">${esc(db.set.voice ? pp.voiceTry + (sparkle ? ' ' + pp.voiceSparkle : '') : pp.voiceOff)}</p><p class="fine">${esc(pp.voiceSame)}</p>${plain ? `<p class="bubble soft">💡 ${esc(pp.betterVoice)} ${esc(tip)}</p>` : `<details><summary>${esc(pp.betterVoice)}</summary><p class="fine">${esc(tip)}</p></details>`}`;
 }
 function wireVoices(pp) {
-  const hear = code => Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice);
+  const hear = code => (Voice.retry((db.set.voices || {})[code]), Voice.say(LL(code).t.voicePreview || LL(code).t.helloNoName, LL(code).voice));
   $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
   $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
 }

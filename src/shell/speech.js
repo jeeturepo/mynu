@@ -39,9 +39,9 @@ function voiceFor(codes, auto) {
   if (!best) return null;
   // the same voice for the whole visit, unless it is gone; a newly downloaded voice is used from the next visit
   // phones rebuild their voice list when a voice is added, so a voice is known by its address, not by the object
-  const k = f + codes.join(), held = kept[k] && list.find(x => x.v.voiceURI === kept[k]);
+  const id = v => v.voiceURI || v.name + v.lang, k = f + codes.join(), held = kept[k] && list.find(x => id(x.v) === kept[k]);
   if (held) return held.v;
-  kept[k] = best.v.voiceURI; return best.v;
+  kept[k] = id(best.v); return best.v;
 }
 // iPhones only allow sound after a touch. The first touch anywhere plays a silent sound and a silent word.
 function unlock() {
@@ -81,7 +81,8 @@ function say(text, codes, onend, tried) {
       // a voice that never says it has finished must not leave a game waiting: carry on after a generous time
       dog = setTimeout(end, 4000 + long);
       // an online voice that has not started after 4 seconds is taken as having no internet
-      if (online) wait = setTimeout(() => { if (!started && !over) { try { speechSynthesis.cancel(); } catch {} fallback(true) || end(); } }, 4000);
+      // (stopped first, so an error the cancel fires straight away is not taken as the end)
+      if (online) wait = setTimeout(() => { if (started || over) return; stop(); try { speechSynthesis.cancel(); } catch {} over = false; fallback(true) || end(); }, 4000);
       u.onstart = () => { if (over || my !== gen) return; started = true; clearTimeout(wait); clearTimeout(dog); dog = setTimeout(end, 2000 + long); talking(true); };
       u.onend = end;
       u.onerror = e => {
@@ -94,7 +95,7 @@ function say(text, codes, onend, tried) {
       };
       try { speechSynthesis.speak(u); speechSynthesis.resume?.(); } catch { end(); } // Chrome on Android can start paused
     };
-    busy ? setTimeout(go, 120) : go();
+    busy ? setTimeout(() => { try { go(); } catch { if (my === gen) onend?.(); } }, 120) : go();
   } catch { onend?.(); return false; }
   return true;
 }
@@ -120,6 +121,8 @@ window.Voice = {
   onTalk: f => talking = f,
   // the grown-ups area is a break in play: a newly downloaded voice can start now
   renew: () => { for (const k in kept) delete kept[k]; },
+  // a picked voice that failed for want of the internet, and a way for a grown-up to try it again
+  failed: uri => failed.has(uri), retry: uri => failed.delete(uri),
   // for the grown-ups area: every voice for a language, best first, and a word when the voices on the phone change
   list: codes => ranked(codes).map(x => ({uri: x.v.voiceURI, name: x.v.name, lang: x.v.lang, local: x.local, q: x.q, fits: x.at < codes.length})),
   best: codes => { const r = ranked(codes), x = r.find(x => x.at < codes.length && x.q > 0) || r[0], v = x?.v; return v && {uri: v.voiceURI, name: v.name, lang: v.lang, q: quality(v), local: v.localService !== false}; },

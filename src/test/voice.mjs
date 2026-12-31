@@ -79,6 +79,12 @@ sil.g.speechSynthesis.speak = u => { sil.said.push(u); if (u.voice.voiceURI === 
 const t1 = Date.now(); await new Promise(r => sil.V.say('Hi', EN, r));
 ok(sil.said.length === 2 && sil.said[1].voice.voiceURI === 'loc' && Date.now() - t1 < 4800, 'silent online voice: offline voice after 4 s');
 ok(sil.V.voiceFor(EN).voiceURI === 'loc', 'silent online voice skipped afterwards');
+// a cancel that reports an error straight away still gives one "done"
+const cx = phone([{name: 'Net', lang: 'en-IN', voiceURI: 'net', localService: false}, {name: 'Loc', lang: 'en-IN', voiceURI: 'loc'}]); cx.V.set({pick: {en: 'net'}});
+cx.g.speechSynthesis.speak = u => { cx.said.push(u); if (u.voice.voiceURI === 'loc') setTimeout(() => u.onend(), 0); };
+cx.g.speechSynthesis.cancel = () => cx.said.at(-1)?.onerror?.({error: 'canceled'});
+let m = 0; cx.V.say('Hi', EN, () => m++); await new Promise(r => setTimeout(r, 4400)); ok(m === 1 && cx.said.at(-1).voice.voiceURI === 'loc', 'immediate cancel error: done once, got ' + m);
+ok(cx.V.failed('net') && (cx.V.retry('net'), !cx.V.failed('net')), 'a grown-up can try a failed voice again');
 // a phone that lists no voices still speaks by language
 const none = phone([]); ok(none.V.say('Hello', EN) === true && none.said[0].lang === 'en-IN', 'no voices listed: phone chooses by language');
 // a phone with English only

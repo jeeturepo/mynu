@@ -3,7 +3,7 @@
 import fs from 'fs'; import vm from 'vm'; import path from 'path';
 const shell = path.resolve(import.meta.dirname, '../shell');
 const win = {}; win.window = win; const box = vm.createContext(win);
-for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
+for (const f of ['pics.js', 'lang/en.js', 'lang/hi.js', 'lang/en-up.js', 'lang/hi-up.js', 'regions.js', 'games.js', 'english.js', 'older.js', 'wordpower.js', 'mystery.js', 'shapes.js']) vm.runInContext(fs.readFileSync(path.join(shell, f), 'utf8'), box, {filename: f});
 const {GAMES, LANGS, REGIONS, localize} = win;
 let bad = 0, made = 0; const fail = m => { if (bad++ < 30) console.log('✗', m); };
 const strip = h => h.replace(/<b>(\d+)<\/b><b>(\d+)<\/b>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/(\d),(\d)/g, '$1$2').trim();
@@ -28,9 +28,13 @@ const same = (a, b) => [2, 5, -3, 7].every(v => close(xv(a, {_: v}), xv(b, {_: v
 const PH = [[/^(\d+) more than (\w)$/, (k, L, n) => n + +k], [/^(\d+) less than (\w)$/, (k, L, n) => n - k], [/^(\w) (?:taken away|subtracted) from (\d+)$/, (L, k, n) => k - n],
   [/^(\d+) times (\w)$/, (k, L, n) => k * n], [/^(\w) divided by (\d+)$/, (L, k, n) => n / k], [/^(\d+) more than (\d+) times (\w)$/, (k, j, L, n) => j * n + +k],
   [/^(\d+) times the sum of (\w) and (\d+)$/, (j, L, k, n) => j * (n + +k)], [/^(\d+) less than (\d+) times (\w)$/, (k, j, L, n) => j * n - k]];
+
+// Shapes and sizes: the number in a choice like "66°", "84 m²" or "9,750 m"
+const gv = h => parseFloat(strip(h).replace(/,/g, ''));
+const POLY = {pentagon: 5, hexagon: 6, octagon: 8, nonagon: 9, decagon: 10, '12-sided': 12}, CONVF = {'m cm': 100, 'cm mm': 10, 'km m': 1000, 'kg g': 1000, 'L mL': 1000, 'm mm': 1000};
 // for each kind of question: is this choice right?
 const judge = (q) => {
-  const t = q.text, n = nums(t), sh = q.show || '', e = sh ? ev(sh) : NaN, fs = sh.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/), cells = col => (sh.match(new RegExp(`fill="${col}"`, 'g')) || []).length;
+  const t = q.text.replace(/\u00a0/g, ' ').replace(/\u2060/g, ''), n = nums(t), sh = q.show || '', e = sh ? ev(sh) : NaN, fs = sh.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/), cells = col => (sh.match(new RegExp(`fill="${col}"`, 'g')) || []).length;
   if (/multiple of \d+\?/.test(t)) return v => v % n[0] === 0;
   if (/factor of \d+\?/.test(t)) return v => n[0] % v === 0;
   if (/remainder when/.test(t)) return v => v === n[0] % n[1];
@@ -82,6 +86,28 @@ const judge = (q) => {
   if (/^Find the value of/.test(t)) { const [l, r] = strip(sh).split(' = '); return v => close(xv(l, {_: v}), xv(r, {_: v})); }
   if (/I think of a number/.test(t)) { const [a, b, n2] = nums(t), add = /then add/.test(t); return v => v * a + (add ? b : -b) === n2; }
   if (/nth term/.test(t)) { const list = strip(sh).replace(', …', '').split(', ').map(sn); return (v, h) => list.every((x, i) => close(xv(h, {_: i + 1}), x)); }
+  if (/What kind of angle is (\d+)°/.test(t)) { const a = n[0], k = a < 90 ? 'acute' : a === 90 ? 'right' : a < 180 ? 'obtuse' : 'reflex'; return (v, h) => strip(h).includes(k); }
+  if (/Angles on a straight line/.test(t)) return (v, h) => gv(h) === 180 - n[0];
+  if (/A triangle has angles of/.test(t)) return (v, h) => gv(h) === 180 - n[0] - n[1];
+  if (/Angles a?round a point/.test(t)) return (v, h) => gv(h) === 360 - n[0] - n[1];
+  if (/isosceles triangle/.test(t)) return (v, h) => gv(h) === (180 - n[0]) / 2;
+  if (/rectangle is .* What is its perimeter/.test(t)) return (v, h) => gv(h) === 2 * (n[0] + n[1]);
+  if (/square has sides .* perimeter/.test(t)) return (v, h) => gv(h) === 4 * n[0];
+  if (/perimeter of .* How wide/.test(t)) return (v, h) => gv(h) === n[0] / 2 - n[1];
+  if (/rectangle is .* What is its area/.test(t)) return (v, h) => gv(h) === n[0] * n[1];
+  if (/square has sides .* area/.test(t)) return (v, h) => gv(h) === n[0] * n[0];
+  if (/triangle has a base of/.test(t)) return (v, h) => close(gv(h), n[0] * n[1] / 2);
+  if (/area of this shape/.test(t)) { const ls = [...sh.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => parseFloat(m[1])); return (v, h) => gv(h) === ls[0] * ls[1] - ls[2] * (ls[1] - ls[3]); }
+  if (/How many (\w+) are there in ([\d.,]+) (\w+)/.test(t)) { const [, sm, x, bg] = t.match(/How many (\w+) are there in ([\d.,]+) (\w+)/); return (v, h) => close(gv(h), parseFloat(x.replace(/,/g, '')) * CONVF[bg + ' ' + sm]); }
+  if (/^What is ([\d.,]+) (\w+) \+ ([\d.,]+) (\w+), in/.test(t)) { const [, x, bg, y, sm] = t.match(/^What is ([\d.,]+) (\w+) \+ ([\d.,]+) (\w+), in/); return (v, h) => close(gv(h), parseFloat(x) * CONVF[bg + ' ' + sm] + parseFloat(y)); }
+  if (/^What is ([\d.,]+) (\w+) in (\w+)\?/.test(t)) { const [, x, sm, bg] = t.match(/^What is ([\d.,]+) (\w+) in (\w+)\?/); return (v, h) => close(gv(h), parseFloat(x.replace(/,/g, '')) / CONVF[bg + ' ' + sm]); }
+  if (/A circle has a (radius|diameter) of/.test(t)) { const r = /diameter/.test(t) ? n[0] / 2 : n[0], pi = /22\/7/.test(t) ? 22 / 7 : 3.14, x = /circumference/.test(t) ? 2 * pi * r : pi * r * r; return (v, h) => Math.abs(gv(h) - x) < 0.006; }
+  if (/A box is/.test(t)) return (v, h) => gv(h) === n[0] * n[1] * n[2];
+  if (/A cube has edges/.test(t)) return (v, h) => gv(h) === n[0] ** 3;
+  if (/inside \(interior\) angles of .* add up to/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180; }
+  if (/angles of a regular/.test(t)) { const k = POLY[Object.keys(POLY).find(x => t.includes(x))]; return (v, h) => gv(h) === (k - 2) * 180 / k; }
+  if (/short sides of/.test(t)) return (v, h) => gv(h) === Math.hypot(n[0], n[1]);
+  if (/longest side of/.test(t)) return (v, h) => gv(h) === Math.sqrt(n[0] ** 2 - n[1] ** 2);
   if (sh && Number.isFinite(e)) return v => close(v, e);
   return null;
 };
@@ -100,7 +126,7 @@ for (const g of GAMES.filter(g => g.up)) for (let lvl = 1; lvl <= g.levels; lvl+
   const L = localize(LANGS.en, 'IN'), keys = new Set(), rank = [0, 0, 0, 0]; let ranked = 0; win.NUM_LOCALE = L.numLocale;
   for (let i = 0; i < 3000; i++) {
     const q = g.make(lvl, {lang: L, t: L.t, W: x => x, O: x => x, region: REGIONS.IN}); keys.add(JSON.stringify([q.text, q.show, q.right]));
-    const vs = q.choices.map(c => ev(c.html)); if (!/biggest|smallest/.test(q.text) && vs.length === 4 && vs.every(Number.isFinite)) { ranked++; rank[[...vs].sort((a, b) => a - b).indexOf(vs[q.choices.findIndex(c => c.ok)])]++; }
+    const vs = q.choices.map(c => Number.isFinite(ev(c.html)) ? ev(c.html) : gv(c.html)); if (!/biggest|smallest/.test(q.text) && vs.length === 4 && vs.every(Number.isFinite)) { ranked++; rank[[...vs].sort((a, b) => a - b).indexOf(vs[q.choices.findIndex(c => c.ok)])]++; }
   }
   if (keys.size < 150) fail(`${g.id} level ${lvl}: only ${keys.size} different questions`);
   if (ranked > 300 && Math.max(...rank) / ranked > 0.5) fail(`${g.id} level ${lvl}: the right answer is too often in one place (smallest to biggest: ${rank.map(r => Math.round(r / ranked * 100) + '%').join(' ')})`);

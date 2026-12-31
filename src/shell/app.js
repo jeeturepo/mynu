@@ -226,6 +226,21 @@ function aboutScreen(back, code = kid()?.lang) {
 }
 
 /* ---------- moving to another phone: save a file here, open it there ---------- */
+// Telling another family: the message in either language, WhatsApp, the phone's share sheet or copy, and a QR code for mynu.in
+function shareScreen(back, lc = kid()?.lang === 'hi' ? 'hi' : 'en') {
+  const pp = P(), mp = LL(lc).t.p, msg = fill(mp.shareText, {url: Share.URL});
+  show(`<section class="screen grown">${bar(`<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, '')}<h1>${esc(pp.share)}</h1>
+    <div class="panel"><p>${esc(pp.shareIntro)}</p><div class="row wrap">${LANG_ORDER.map(c => `<button type="button" class="pill${c === lc ? ' on' : ''}" data-sl="${c}">${esc(LANGS[c].name)}</button>`).join('')}</div>
+      <p class="bubble soft sharemsg" id="msg" lang="${lc}">${esc(msg)}</p>
+      <div class="row wrap"><a class="big" id="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">💬 ${esc(pp.shareWa)}</a>
+      ${navigator.share ? `<button type="button" class="pill" id="sh">📤 ${esc(pp.shareMore)}</button>` : ''}<button type="button" class="pill" id="cp">📋 ${esc(pp.shareCopy)}</button></div></div>
+    <div class="panel"><h2>${esc(pp.shareQr)}</h2><div class="qr">${Share.QR}</div><p class="fine">${esc(pp.shareQrHelp)}</p></div></section>`, 'grownups');
+  $('#out').onclick = back;
+  $$('[data-sl]').forEach(b => b.onclick = () => shareScreen(back, b.dataset.sl));
+  $('#sh')?.addEventListener('click', () => navigator.share({text: msg}).catch(() => {}));
+  const pickText = () => { const r = document.createRange(); r.selectNodeContents($('#msg')); const s = getSelection(); s.empty?.(); s.addRange(r); }; // no clipboard: the message is selected to copy by hand
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(msg); $('#cp').textContent = '✓ ' + pp.shareCopied; } catch { pickText(); } };
+}
 function moveScreen(back, pp = P()) {
   flushSave();
   const shares = isIOS || /Android/.test(navigator.userAgent);
@@ -907,7 +922,7 @@ function parent(first) {
       ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
       <div id="voices">${voicePanel(pp)}</div></div>
     <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
+      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><button type="button" class="pill" id="share">💌 ${esc(pp.share)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   const again = () => parent(first);
   $('#out')?.addEventListener('click', route);
@@ -932,6 +947,7 @@ function parent(first) {
   $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
+  $('#share')?.addEventListener('click', () => shareScreen(again));
   $('#about')?.addEventListener('click', () => aboutScreen(again));
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];
@@ -1036,5 +1052,5 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
 }
 
 route();
-window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
+window.__mynu = {db: () => db, route, parent, rest, guide, moveScreen, shareScreen, aboutScreen, shop, shopItem, garden, dress, rangoli, stickers, home, dayDone, stickerPick, seedChoose}; // for the tests
 }

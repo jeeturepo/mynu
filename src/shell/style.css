@@ -372,3 +372,9 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 @media (max-height:700px) and (orientation:portrait){.play.data .ask .bubble{font-size:clamp(14px,4.2vw,18px);padding:8px 12px}.play.data .fig{max-height:30vh}.play.data:has(.aid .tip) .fig{max-height:27vh}.play.data .answers{gap:8px}}
 @media (orientation:landscape) and (max-height:500px){.play.data .ask .bubble{font-size:14px;padding:6px 10px;line-height:1.3}.play.data:has(.fig)>.fig{max-height:calc(100dvh - 76px)}}
 @media (orientation:landscape) and (max-height:500px){.play.data .answers .choice{min-height:46px;font-size:clamp(16px,5vmin,22px);padding:4px 6px}.play.data .answers{gap:8px}}
+
+/* Tell another family: the QR code stays crisp and big enough for a phone camera across a desk */
+.qr{background:#fff;padding:8px;border-radius:12px;width:min(70vw,260px);margin:8px auto}
+.qr svg{display:block;width:100%;height:auto}
+.sharemsg{user-select:text;-webkit-user-select:text}
+.screen a.big{text-decoration:none;display:inline-block;text-align:center}

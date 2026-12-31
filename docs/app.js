@@ -151,6 +151,7 @@ function holdButton(btn, done, ms = 2000) {
   btn.addEventListener('click', e => e.preventDefault());
 }
 // Grown-ups have their own 4-digit PIN on this phone; it opens the grown-ups area and extra play
+const PIN_WAITS = [5, 15, 60, 240]; // minutes the gate waits after each round of 3 wrong PINs
 const pinOk = async p => !!db.pin && (await hash('pin:' + p.trim())) === db.pin;
 function grownUpGate(then, back) {
   if (!db.pin) return setPin(then);
@@ -161,12 +162,14 @@ function grownUpGate(then, back) {
   $('#forgot').onclick = () => forgotPin(then, back);
   if (db.pinAsk) $('.panel').insertAdjacentHTML('afterbegin', `<p class="bubble soft">${esc(P().resetAsked)}</p>`);
   const waiting = () => (db.pinWait || 0) > Date.now();
-  if (waiting()) { $('.oops').textContent = P().pinWait; $('.panel .big').disabled = true; }
+  const waitText = () => fill(P().pinWait, {n: Math.max(1, Math.ceil(((db.pinWait || 0) - Date.now()) / 60000))});
+  if (waiting()) { $('.oops').textContent = waitText(); $('.panel .big').disabled = true; }
   $('form').onsubmit = async e => { e.preventDefault(); if (waiting()) return;
-    if (await pinOk($('#pw').value)) { db.pinMiss = 0; then(); return; }
-    // three wrong PINs in a row: the gate waits 5 minutes, so guessing takes too long to be worth it
-    db.pinMiss = (db.pinMiss || 0) + 1; if (db.pinMiss >= 3) { db.pinMiss = 0; db.pinWait = Date.now() + 5 * 60000; $('.panel .big').disabled = true; later(() => grownUpGate(then, back), 5 * 60000 + 500); }
-    flushSave(); $('.oops').textContent = waiting() ? P().pinWait : P().wrong; $('#pw').value = ''; $('#pw').focus(); };
+    if (await pinOk($('#pw').value)) { if (db.pinFails) db.pinFailsSeen = db.pinFails; db.pinMiss = db.pinLocks = db.pinFails = 0; flushSave(); then(); return; }
+    // three wrong PINs in a row: the gate waits, longer each time (5, 15, 60, then 240 minutes), so guessing takes days
+    db.pinFails = (db.pinFails || 0) + 1; db.pinMiss = (db.pinMiss || 0) + 1;
+    if (db.pinMiss >= 3) { const min = PIN_WAITS[Math.min(db.pinLocks || 0, PIN_WAITS.length - 1)]; db.pinMiss = 0; db.pinLocks = (db.pinLocks || 0) + 1; db.pinWait = Date.now() + min * 60000; $('.panel .big').disabled = true; later(() => grownUpGate(then, back), min * 60000 + 500); }
+    flushSave(); $('.oops').textContent = waiting() ? waitText() : P().wrong; $('#pw').value = ''; $('#pw').focus(); };
 }
 const resetAt = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime(); };
 /* ---------- the guide for grown-ups ---------- */
@@ -262,7 +265,7 @@ const wireLock = back => { const b = $('#lock'); if (b) holdButton(b, () => grow
 function who(fromHome) {
   if (db.kids.length === 1) { db.now = db.kids[0].id; save(); return home(); }
   show(`<section class="screen">${bar(fromHome ? homeBtn : '<span></span>', lockBtn())}${mynu()}<h1>${esc(LANGS.en.t.who)}<small>${esc(LANGS.hi.t.who)}</small></h1>
-    <div class="kids">${db.kids.map(k => `<button class="kid" data-k="${k.id}"><span>${k.av}</span><b>${esc(k.name)}</b></button>`).join('')}</div></section>`, 'blue');
+    <div class="kids">${db.kids.map(k => `<button class="kid" data-k="${k.id}"><span>${esc(k.av)}</span><b>${esc(k.name)}</b></button>`).join('')}</div></section>`, 'blue');
   wireLock(who);
   $$('[data-k]').forEach(b => b.onclick = () => { db.now = b.dataset.k; save(); applySettings(); home(); });
 }
@@ -287,7 +290,7 @@ function home() {
   // children see the best level they have reached, never a drop; under 6 they see no levels
   const tile = g => `<button class="tile" data-g="${g.id}"><span class="em">${g.icon}</span><b>${esc(T().games[g.id])}</b>${k.set.scores && k.age >= 6 && k.games[g.id] ? `<small>${esc(fill(T().level, {n: k.games[g.id].best || k.games[g.id].lvl}))}</small>` : ''}</button>`;
   const hello = k.name ? fill(T().hello, {name: k.name}) : T().helloNoName, soon = endSoon(k);
-  const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${k.av}<small>⇄</small></button>` : `<span class="me">${k.av}</span>`;
+  const me = db.kids.length > 1 ? `<button class="me swap" id="swap" aria-label="${esc(T().who)}">${esc(k.av)}<small>⇄</small></button>` : `<span class="me">${esc(k.av)}</span>`;
   show(`<section class="screen home">${bar(`<span class="row">${me}${starCount()}</span>`, `${leaves()}${lockBtn()}`)}
     <div class="hero">${mynu()}<p class="bubble">${esc(soon || hello)}</p></div>
     ${star ? `<button class="tile pick" data-g="${star.id}"><span class="em">${star.icon}</span><span><small>${esc(T().mynuPick)}</small><b>${esc(T().games[star.id])}</b></span></button>` : ''}
@@ -795,7 +798,8 @@ function dayDone() {
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '';
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
-  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
+  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
+  wireLock(dayDone); holdButton($('#unlock'), () => unlock(dayDone));
 }
 
 /* ---------- grown-ups ---------- */
@@ -811,7 +815,7 @@ const PLACES = {en: {IN: 'India', GB: 'United Kingdom', US: 'United States'}, hi
 const placeName = (l, lc = kid()?.lang || 'en') => { const r = (norm2(l).split('-')[1] || '').toUpperCase(); if (!r) return ''; try { return new Intl.DisplayNames([lc], {type: 'region'}).of(r); } catch { return PLACES[lc]?.[r] || r; } };
 const norm2 = l => (l || '').replace('_', '-');
 // the accent shows on every voice, so a grown-up can tell an Indian voice from an American one
-const voiceName = (v, pp) => { const where = placeName(v.lang); return `${v.q >= 3 ? '✨ ' : ''}${v.name}${where && !v.name.includes(where) ? ' · ' + where : ''}${v.local ? '' : ' · ' + pp.voiceOnline}`; };
+const voiceName = (v, pp) => { const where = placeName(v.lang); return esc(`${v.q >= 3 ? '✨ ' : ''}${v.name}${where && !v.name.includes(where) ? ' · ' + where : ''}${v.local ? '' : ' · ' + pp.voiceOnline}`); };
 function voicePanel(pp) {
   Voice.renew();
   const rows = LANG_ORDER.map(code => {
@@ -844,13 +848,13 @@ function parent(first) {
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(LANGS[c.lang].t.eng.steps[c.games[x.id].lvl - 1]) + ')<br><small>💡 ' + esc(LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
 
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: new Date(db.movedFrom + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'})}))}</p>` : ''}${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: new Date(db.movedFrom + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'})}))}</p>` : ''}${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinFailsSeen ? `<p class="bubble soft">${esc(fill(pp.pinMisses, {n: db.pinFailsSeen}))}</p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
     ${k && !first ? `<div class="row wrap"><button type="button" class="big" id="play">${esc(k.sit.done || k.sit.start ? pp.another : pp.done)}</button><button type="button" class="pill" id="end">${esc(pp.endNow)}</button></div>` : ''}
     <div class="panel"><h2>${esc(pp.kids)}</h2>
-      ${db.kids.map(c => `<div class="kidrow"><div class="row"><button type="button" class="pill${c === k ? ' on' : ''}" data-pick="${c.id}">${c.av} ${esc(c.name || '…')} · ${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</button>
+      ${db.kids.map(c => `<div class="kidrow"><div class="row"><button type="button" class="pill${c === k ? ' on' : ''}" data-pick="${c.id}">${esc(c.av)} ${esc(c.name || '…')} · ${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</button>
         <button type="button" class="pill" data-edit="${c.id}" aria-label="Edit">✏️</button>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}">▶ ${esc(fill(pp.switchTo, {name: c.name || c.av}))}</button>` : ''}</div>
         <details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details></div>`).join('')}
       <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
@@ -876,6 +880,7 @@ function parent(first) {
   $$('[data-pick]').forEach(b => b.onclick = () => { db.now = b.dataset.pick; save(); applySettings(); again(); });
   $$('[data-edit]').forEach(b => b.onclick = () => editKid(db.kids.find(c => c.id === b.dataset.edit)));
   // the English level check runs again the next time that child opens the English ladder
+  if (db.pinFailsSeen) { delete db.pinFailsSeen; save(); } // shown once
   $('#wasme')?.addEventListener('click', () => { delete db.pinResets; flushSave(); $('#resets').hidden = true; });
   $('#noreset')?.addEventListener('click', e => { delete db.pinAsk; flushSave(); e.target.parentNode.hidden = true; });
   $$('[data-recheck]').forEach(b => b.onclick = () => { const c = db.kids.find(x => x.id === b.dataset.recheck); c.games.english.placed = false; save(); b.disabled = true; b.textContent = '✓'; });
@@ -985,6 +990,8 @@ if (CONFIG.home && location.href.startsWith(CONFIG.home) && location.hash.starts
   // only from the old address, or onto a phone with nobody on it yet
   if (from === CONFIG.old || !db.kids.length) try {
     const d = JSON.parse(unpack(raw)), got = Move.read(d.file, GAMES, LANG_ORDER, today());
+    // anyone can make such a link, so one that didn't come from the old address brings progress only: no PIN and no play limits
+    if (!got.bad && from !== CONFIG.old) { got.pin = null; got.set = null; got.kids.forEach(k => { k.set = {}; }); }
     if (!got.bad) {
       got.kids.forEach(Shop.upgrade); Move.merge(db, got, kidDefaults); db.kids.forEach(Garden.upgrade);
       if (!db.set.regionPicked && REGIONS[d.region]) { db.set.region = d.region; db.set.regionPicked = true; }

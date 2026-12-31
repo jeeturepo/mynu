@@ -798,7 +798,8 @@ function dayDone() {
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '';
   show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(T().dayDone + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
-  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number wireLock(dayDone); applyUpdate(); holdButton($('#unlock'), () => unlock(dayDone));
+  later(() => speak(T().dayDone, () => tell && speak(tell)), 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
+  wireLock(dayDone); holdButton($('#unlock'), () => unlock(dayDone));
 }
 
 /* ---------- grown-ups ---------- */

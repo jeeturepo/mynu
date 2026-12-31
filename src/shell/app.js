@@ -77,7 +77,9 @@ const dayOver = k => dayLeft(k) <= 0;
 // More time from the grown-ups button still works; a round under way finishes first.
 const BEDS = [0, 19, 20, 21, 22];
 const bedNow = (k, at = Date.now()) => { const b = k.set.bed; if (!b) return false; const h = new Date(at).getHours(); return (h >= b - 1 || h < 6) && !(k.late > Date.now()); };
-const hourText = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'}); };
+const hourText = h => { if (kid()?.lang === 'hi') return `${h < 20 ? 'शाम' : 'रात'} ${h % 12 || 12} बजे`; const d = new Date(); d.setHours(h, 0, 0, 0); return d.toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric'}); };
+// bedtime starts within 10 minutes: the next round is the last, and Mynu says so
+const bedNear = k => !bedNow(k) && bedNow(k, Date.now() + 10 * 60000);
 function sittingDone(k = kid()) {
   // minutes that ran out while the app was closed: the break counts from when they ran out
   if (k.sit.start && k.sit.done < k.set.rounds && sitLeft(k) <= 0) { k.sit.done = k.set.rounds; k.sit.at = Math.max(k.sit.at, k.sit.start + sitMax(k) * 60000); }
@@ -98,7 +100,7 @@ setInterval(() => {
   }
   lastTick = now;
 }, 1000);
-const endSoon = k => k.sit.done === k.set.rounds - 1 || sitLeft(k) < 4 ? T().lastOne : dayLeft(k) < 6 ? T().fewMinutes : '';
+const endSoon = k => k.sit.done === k.set.rounds - 1 || sitLeft(k) < 4 || bedNear(k) ? T().lastOne : dayLeft(k) < 6 ? T().fewMinutes : '';
 // An honest "one last ...": shared by Rhyme time and Story time. lastSoon is true only when the next round is the sitting's last
 // (not for the day's "a few minutes"); promiseLast records that Mynu said so (on k.sit, so a new sitting clears it), and
 // the next round that counts calls endSit, which ends the sitting there and then.
@@ -552,7 +554,7 @@ function roundDone(g, got, total, before, extra = {}) {
   const scores = ks().scores;
   const stickerDue = scores && Math.floor(k.stars / STARS_PER_STICKER) > k.stickers.length + (k.packGiven || 0);
   const gifts = scores ? Shop.gifts(k) : []; if (gifts.length) save(); // golden gifts at stars earned ever
-  const last = sittingDone(k) || dayOver(k) ? ' ' + T().lastGame : '', won = k.stars - before; // stars given this round, which can be fewer than right answers
+  const last = sittingDone(k) || dayOver(k) || bedNow(k) ? ' ' + T().lastGame : '', won = k.stars - before; // stars given this round, which can be fewer than right answers
   // children see only their best step: a climb is news, a quiet step down never shows
   const step = g.stepName && !unplaced && (extra.lower ? T().eng.keepClimbing : extra.placedAt ? fill(extra.none && g.checkFirst ? T().eng.checkFirst : T().eng.checkDone, {l: g.stepName(ctx(), st.best)}) : st.best > (extra.bestBefore ?? st.best) ? fill(T().eng.climbed, {l: g.stepName(ctx(), st.best)}) : '');
   const words = (step ? step + ' ' : '') + (scores && g.id !== 'explore' && !extra.placedAt ? (won === 1 ? T().starsGot1 : won ? fill(T().starsGot, {n: won}) : T10('starsGot0')) + ' ' + T10('roundDone') : T10('roundDone')) + last;
@@ -847,7 +849,7 @@ function opensAt(k) {
 const clockTime = ms => new Date(ms).toLocaleTimeString(lang().voice[0] || 'en-IN', {hour: 'numeric', minute: '2-digit'});
 function whenText(k) {
   const at = opensAt(k), t = T(), pp = P();
-  if (at === 'tomorrow') return {child: t.playAgainTomorrow, grown: !dayOver(k) && k.set.bed ? fill(pp.opensBed, {t: hourText(k.set.bed - 1)}) : k.set.daily ? fill(pp.opensTomorrow, {n: k.set.daily + extraToday(k)}) : ''};
+  if (at === 'tomorrow') return {child: t.playAgainTomorrow, grown: !dayOver(k) && k.set.bed && (bedNow(k) || bedNow(k, k.sit.at + breakMin(k) * 60000)) ? fill(pp.opensBed, {t: hourText(k.set.bed - 1)}) : k.set.daily ? fill(pp.opensTomorrow, {n: k.set.daily + extraToday(k)}) : ''};
   if (at === 'grownup') return {child: t.playAgainGrownup, grown: pp.opensGrownup};
   // rounded to 5 minutes, so it reads as "about" and isn't a clock to watch
   const min = Math.max(0, Math.ceil((at - Date.now()) / 60000)), n = Math.max(5, Math.ceil(min / 5) * 5);
@@ -896,7 +898,10 @@ function dayDone(bed = false) {
   // the day ends by pointing towards family, off the screen
   const k = kid(), w = whenText(k), tell = k ? ' ' + (k.vase > 1 ? fill(T().gard.tellVase, {n: k.vase}) : k.vase ? T().gard.tellVase1 : T().gard.tellGarden) : '', bye = bed ? T().bedSoon : T().dayDone;
   if (bed && k.set.meal) { k.set.meal = false; save(); applySettings(); }
-  show(`<section class="screen calm">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(bye + tell)}</p>
+  // left on this screen overnight, or opened again later: once bedtime is over (and the day's minutes allow), Mynu wakes quietly
+  const wake = () => { if (!$('.calm.end')) { clearInterval(check); document.removeEventListener('visibilitychange', wake); return; } if (!bedNow(k) && !dayOver(k)) { clearInterval(check); document.removeEventListener('visibilitychange', wake); sittingDone(k) ? rest() : awake(); } };
+  const check = setInterval(wake, 60000); document.addEventListener('visibilitychange', wake);
+  show(`<section class="screen calm end">${bar('<span></span>', lockBtn())}<div class="moon">🌙</div>${mynu('', true)}<p class="bubble">${esc(bye + tell)}</p>
     ${w.grown ? `<p class="fine grownwhen">${esc(w.grown)}</p>` : ''}<button class="pill" id="unlock">🔓 ${esc(P().unlockBtn)}</button></section>`, 'night');
   if (bed) Voice.lullaby();
   later(() => speak(bye, () => tell && speak(tell)), bed ? 900 : 600); // the goodbye in Mynu's own voice, then the vase, which can have a number
@@ -967,7 +972,7 @@ function parent(first) {
       ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
       ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
       <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
-      <p>🌙 ${esc(pp.bed)}</p><div class="row wrap">${BEDS.map(h => `<button type="button" class="pill${(s.bed || 0) === h ? ' on' : ''}" data-bed="${h}">${esc(h ? hourText(h) : pp.off)}</button>`).join('')}</div><p class="fine">${esc(s.bed ? fill(pp.bedNote, {t: hourText(s.bed - 1)}) : pp.bedOff)}</p>
+      <p>🌙 ${esc(pp.bed)}</p><div class="row wrap">${BEDS.map(h => `<button type="button" class="pill${(s.bed || 0) === h ? ' on' : ''}" data-bed="${h}">${esc(h ? hourText(h) : pp.bedNone)}</button>`).join('')}</div><p class="fine">${esc(s.bed ? fill(pp.bedNote, {t: hourText(s.bed - 1)}) : pp.bedOff)}</p>
       <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
     <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
     <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}

@@ -389,3 +389,7 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 .qr svg{display:block;width:100%;height:auto}
 .sharemsg{user-select:text;-webkit-user-select:text}
 .screen a.big{text-decoration:none;display:inline-block;text-align:center}
+
+/* the end-of-play and bedtime screen in landscape: Mynu on the left, the words and the grown-ups button beside her */
+@media (orientation:landscape) and (max-height:500px){.screen.calm.end{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:16px;row-gap:8px;padding-bottom:12px}.screen.calm.end>.bar{grid-column:1/-1}.screen.calm.end>.moon{display:none}.screen.calm.end>.mynu{grid-column:1;grid-row:2/span 3;width:min(34vh,130px)}.screen.calm.end>:not(.bar,.mynu,.moon){grid-column:2}.screen.calm.end .bubble{font-size:18px;padding:8px 14px}}
+@media (max-height:600px) and (orientation:portrait){.screen.calm.end .moon{font-size:40px;margin:0}}

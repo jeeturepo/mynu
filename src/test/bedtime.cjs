@@ -10,7 +10,7 @@ const kidAt = (bed, lang) => ({id: 'a', name: 'Asha', age: 5, lang, av: '🐯', 
 async function screen(browser, hour, bed, lang = 'en') {
   const page = await browser.newPage(); await page.setViewport({width: 375, height: 667});
   await page.evaluateOnNewDocument((hour, db) => {
-    const real = Date, d0 = new real(); d0.setHours(hour, 30, 0, 0); const shift = d0.getTime() - real.now();
+    const real = Date, d0 = new real(); d0.setHours(Math.floor(hour), Math.round((hour % 1) * 60) || (Number.isInteger(hour) ? 30 : 0), 0, 0); const shift = d0.getTime() - real.now();
     class FakeDate extends real { constructor(...a) { super(...(a.length ? a : [real.now() + shift])); } static now() { return real.now() + shift; } }
     window.Date = FakeDate; localStorage.setItem('mynu.v1', JSON.stringify(db));
   }, hour, {v: 2, open: true, guideSeen: true, pin, now: 'a', set: {regionPicked: true, region: 'IN', clips: false}, kids: [kidAt(bed, lang)]});
@@ -22,11 +22,13 @@ const check = (name, ok, got) => { if (!ok) { bad++; console.log('✗', name, JS
 (async () => {
   const browser = await puppeteer.launch({args: chromium.args, executablePath: await chromium.executablePath(), headless: true});
   let s = await screen(browser, 20, undefined); check('no bedtime set: home at 8:30 pm', s.home, s);
-  s = await screen(browser, 20, 21); check('bedtime 9 pm: asleep at 8:30 pm', !s.home && /getting ready for bed/.test(s.bubble) && /8:00/.test(s.grown), s);
+  s = await screen(browser, 20, 21); check('bedtime 9 pm: asleep at 8:30 pm', !s.home && /getting ready for bed/.test(s.bubble) && /8\s*pm/i.test(s.grown), s);
   s = await screen(browser, 19, 21); check('bedtime 9 pm: home at 7:30 pm', s.home, s);
   s = await screen(browser, 3, 21); check('bedtime 9 pm: asleep at 3:30 am', !s.home, s);
   s = await screen(browser, 6, 21); check('bedtime 9 pm: home at 6:30 am', s.home, s);
   s = await screen(browser, 21, 22, 'hi'); check('Hindi, bedtime 10 pm: asleep at 9:30 pm', !s.home && /सोने की तैयारी/.test(s.bubble), s);
+  s = await screen(browser, 20.9, 22); check('bedtime 10 pm: at 8:54 pm Mynu says one last game', s.home && /last/i.test(s.bubble), s);
+  s = await screen(browser, 19.5, 22); check('bedtime 10 pm: at 7:30 pm no warning', s.home && !/last/i.test(s.bubble), s);
   await browser.close();
   console.log(bad ? `bedtime: ${bad} problems` : 'bedtime: all checks pass'); process.exit(bad ? 1 : 0);
 })();

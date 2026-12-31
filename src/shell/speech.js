@@ -3,6 +3,13 @@
 // Sounds are made on the fly with Web Audio, so there are no sound files for them.
 {
 let voices = [], unlocked = false, ac, opts = {voice: true, sound: true, rate: 1, pick: {}}, changed = () => {};
+// iPhones mute web audio (Mynu's recordings and the game's tones) when the silent switch is on, but not the phone's voice.
+// Asking for 'playback' makes the recordings sound like the phone's voice always did (Safari 17 and later).
+// An older iPhone can't ask, so there Mynu keeps to the phone's voice and the recordings stay unused.
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const playback = () => { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {} };
+const clipsMuted = IOS && !('audioSession' in navigator);
+playback();
 // the voice each language started with, kept until the game opens again, so Mynu never changes voice in the middle of play;
 // and picked voices that failed offline, skipped for the rest of the visit unless a grown-up picks one again
 const kept = {}, failed = new Set();
@@ -46,6 +53,7 @@ function voiceFor(codes, auto) {
 }
 // iPhones only allow sound after a touch. The first touch anywhere plays a silent sound and a silent word.
 function unlock() {
+  playback();
   if (unlocked) return; unlocked = true;
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch {}
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
@@ -53,6 +61,7 @@ function unlock() {
 }
 addEventListener('pointerdown', unlock, {capture: true});
 addEventListener('touchend', unlock, {capture: true});
+addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') try { playback(); ac.resume(); } catch {} }, {capture: true});
 let gen = 0, talking = () => {};
 // ---------- recordings ----------
 // A sentence's short name, the same as voice/lines.mjs gives it (FNV-1a)
@@ -70,7 +79,7 @@ const stopClips = () => { for (const s of playing) { try { s.onended = null; s.s
 function playClips(list, lc, codes, onend) {
   const my = ++gen; let i = 0, over = false, wait;
   stopClips(); try { speechSynthesis.cancel(); } catch {}
-  try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume?.(); } catch {}
+  playback(); try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume?.(); } catch {}
   const rest = () => { if (over || my !== gen) return; over = true; clearTimeout(wait); tts(list.slice(i).join(' '), codes, onend); };
   const next = () => {
     if (over || my !== gen) return;
@@ -96,7 +105,7 @@ function playClips(list, lc, codes, onend) {
 function say(text, codes, onend, plain) {
   if (!opts.voice || !text) { onend?.(); return false; }
   const lc = fam(codes), list = sentences(text);
-  if (!plain && opts.clips !== false && have[lc] && list.length && list.every(x => have[lc].has(clipName(x)))) return playClips(list, lc, codes, onend);
+  if (!plain && opts.clips !== false && !clipsMuted && have[lc] && list.length && list.every(x => have[lc].has(clipName(x)))) return playClips(list, lc, codes, onend);
   return tts(text, codes, onend);
 }
 function tts(text, codes, onend, tried) {
@@ -166,7 +175,7 @@ function tone(notes, type = 'sine', vol = .12) {
 // Sargam on a gentle marimba-like tone: Sa Re Ga Ma Pa Dha Ni Sa
 const SARGAM = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];
 window.Voice = {
-  say, tts, hush, voiceFor, recorded: (text, codes) => { const lc = fam(codes); return !!have[lc] && sentences(text).every(x => have[lc].has(clipName(x))); }, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f of new Set([...Object.keys(o.pick), ...Object.keys(opts.pick)])) if (o.pick[f] !== opts.pick[f]) failed.delete(o.pick[f]); Object.assign(opts, o); },
+  say, tts, hush, voiceFor, recorded: (text, codes) => { const lc = fam(codes); return !clipsMuted && !!have[lc] && sentences(text).every(x => have[lc].has(clipName(x))); }, has: codes => !!voiceFor(codes, true), set: o => { if (o.pick) for (const f of new Set([...Object.keys(o.pick), ...Object.keys(opts.pick)])) if (o.pick[f] !== opts.pick[f]) failed.delete(o.pick[f]); Object.assign(opts, o); },
   onTalk: f => talking = f,
   // the grown-ups area is a break in play: a newly downloaded voice can start now
   renew: () => { for (const k in kept) delete kept[k]; },

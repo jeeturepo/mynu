@@ -964,7 +964,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; db.installed = true; save(); document.querySelector('.installcard')?.remove(); });
 const inAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent);
 function installWay() {
-  if (standalone || db.installed) return '';
+  if (window.NATIVE_APP || standalone || db.installed) return ''; // the iPhone and Android apps are installed already
   if (isIOS) return /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'iosOther' : 'ios';
   if (/Android/.test(navigator.userAgent)) return inAppBrowser() ? 'androidApp' : installEvt ? 'button' : 'android';
   return installEvt ? 'button' : '';

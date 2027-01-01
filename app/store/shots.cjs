@@ -38,7 +38,8 @@ const SCREENS = [
   {name: '6-hindi', age: 7, go: w => w.__mynu.db().kids[0].games.hindi = {lvl: 3, best: 3, placed: true, found: 3, plays: 5, streak: 0}, tap: '[data-g="hindi"]'},
   {name: '7-garden', skip: ['android', 'androidtab'], go: w => { const k = w.__mynu.db().kids[0]; k.gday = 9; k.pots = [{s: 'rose', d: 8}, {s: 'sunseed', d: 6}, {s: 'marigold', d: 4}, {s: 'hibiscus', d: 2}, {s: 'mango', d: 9}, null]; k.visitor = 'peacock'; k.vase = 6; w.__mynu.garden(); }},
   {name: '8-rest', go: w => { const k = w.__mynu.db().kids[0]; Object.assign(k.set, {rounds: 1, breaks: true}); k.sit = {done: 1, at: Date.now(), start: Date.now()}; w.__mynu.route(); }},
-  {name: '9-grownups', go: w => w.__mynu.parent(false)},
+  // the play-time section open and scrolled into view, so the caption's limits show
+  {name: '9-grownups', go: w => { w.__mynu.parent(false); const d = w.document.querySelector('details[data-sec="play"]'); if (d) { d.open = true; d.scrollIntoView({block: 'start'}); } }},
 ];
 
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json'};
@@ -78,7 +79,7 @@ iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${M
     const t = TARGETS[name];
     for (const [i, s] of SCREENS.entries()) {
       if (s.skip?.includes(name)) continue;
-      const lang = s.lang || LANG, pg = await open(t), seed = JSON.stringify({v: 2, open: true, pin: 'x', now: 'a', guideSeen: true, set: {region: 'IN', regionPicked: true, voice: false, sound: false}, kids: [kid(lang, s.age)]});
+      const lang = s.lang || LANG, pg = await open(t), seed = JSON.stringify({v: 2, open: true, pin: 'x', now: 'a', guideSeen: true, set: {region: 'IN', regionPicked: true, voice: true, sound: true}, kids: [kid(lang, s.age)]});
       pages[`/${name}-${i}.html`] = frame(t, WORDS[LANG][i]);
       await pg.goto(base + '/about-blank-for-seed');
       await pg.evaluate(d => { localStorage.clear(); localStorage.setItem('mynu.v1', d); }, seed);

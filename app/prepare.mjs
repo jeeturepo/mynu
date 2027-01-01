@@ -35,5 +35,9 @@ swap('<link rel="manifest" href="manifest.webmanifest">\n', '');
 const csp = /<meta http-equiv="Content-Security-Policy"[^>]*>\n/;
 if (!csp.test(html)) throw new Error('index.html has no security policy to take out'); html = html.replace(csp, '');
 writeFileSync(index, html);
+// The privacy page's website-only steps (deleting a site's data in a browser) are left out of the app, which shows its own line instead.
+const privacy = path.join(www, 'privacy.html'), ptext = readFileSync(privacy, 'utf8');
+if (!/<span class="web">[\s\S]*?<\/span><span class="app" hidden>/.test(ptext)) throw new Error('privacy.html has no website-only and app-only deleting steps');
+writeFileSync(privacy, ptext.replace(/<span class="web">[\s\S]*?<\/span>/g, '').replace(/<span class="app" hidden>/g, '<span class="app">'));
 for (const f of ['privacy.html', 'support.html']) if (!existsSync(path.join(www, f))) throw new Error(f + ' is missing from src/shell');
 console.log(`Prepared ${www}${test ? ' with test stand-ins' : ''}`);

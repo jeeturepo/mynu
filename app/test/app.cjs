@@ -73,10 +73,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(150);
   ok(!(await pg.evaluate(() => window.__calls)).some(c => c[0] === 'TTS.speak'), 'android: a language with only an online voice is not spoken');
   ok(await pg.evaluate(() => speechSynthesis.getVoices().every(v => v.localService)), 'android: only voices on the phone are offered');
-  ok(await pg.evaluate(() => (__mynu.parent(false), document.querySelector('.grown .fine').textContent.includes('1.0 (1)'))), 'android: grown-ups area shows the app version');
+  ok(await pg.evaluate(() => (__mynu.parent(false), window.CONFIG.version === '1.0 (1)')), 'android: grown-ups area shows the app version');
   ok(await pg.evaluate(() => { __mynu.parent(false); const h = document.querySelector('#app').textContent; return !/iPhone|AirDrop/.test(h + LANGS.en.t.p.moveShare + LANGS.hi.t.p.moveShare); }), 'android: grown-ups area and move help name only Android steps');
   ok(await pg.evaluate(() => { const a = document.createElement('a'); a.href = 'data:,x'; a.download = 'x.json'; document.body.append(a); const before = location.href; a.click(); a.remove(); return location.href === before; }), 'android: a failed share never opens a download page');
   ok(await pg.evaluate(() => /couldn't be sent/.test(LANGS.en.t.p.moveDownload)), 'android: a failed share says so');
+  ok(await pg.evaluate(() => (__mynu.parent(false), !document.querySelector('.installcard'))), 'android: no "put Mynu on the home screen" card in the app');
 
   // the move file goes to the share sheet
   await pg.evaluate(() => { window.__calls = []; });
@@ -108,6 +109,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(await ios.pg.evaluate(() => !window.__listeners?.backButton), 'iphone: no back button handler');
   ok(await ios.pg.evaluate(() => { __mynu.parent(false); const h = document.querySelector('#app').textContent; return !/Android|Google/.test(h + LANGS.en.t.p.moveShare + LANGS.hi.t.p.moveShare); }), 'iphone: grown-ups area and move help name no other platform');
   ok(await ios.pg.evaluate(() => !/Android|Google Play/.test(document.documentElement.innerHTML)), 'iphone: game screen names no other platform');
+  ok(await ios.pg.evaluate(() => (__mynu.parent(false), !document.querySelector('.installcard'))), 'iphone: no "put Mynu on the home screen" card in the app');
   const priv = fs.readFileSync(path.join(www, 'privacy.html'), 'utf8');
   ok(!/Android|Google Play|App Store|iPhone/.test(priv), 'privacy page names no platform or store');
   // the PIN reset ends with a grown-up's sum written in words

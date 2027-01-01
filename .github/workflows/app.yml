@@ -6,7 +6,7 @@
 name: Apps
 on:
   push:
-    branches: [main, feature/native-app]
+    branches: [main, 'feature/native-app*']
     paths: ['app/**', 'src/**', '.github/workflows/app.yml']
   workflow_dispatch:
 permissions:

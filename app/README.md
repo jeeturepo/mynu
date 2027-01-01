@@ -69,7 +69,7 @@ npm ci
 npm run ios
 ```
 
-`npm run ios` rebuilds the game, copies it into the Xcode project and opens Xcode. Then:
+`npm run ios` rebuilds the game, copies it into the Xcode project and opens Xcode. Every Xcode build also does this first (the "Bring the game up to date" step, `ios/App/sync-game.sh`), so after a `git pull` you can build straight from Xcode. The grown-ups area shows the app's version and then the game's code, for example "Version 1.0 (1) · 6ccd7a35"; the game's code is the same one the website shows. Then:
 
 1. In Xcode, click **App** at the top of the left list, then the **App** target › **Signing & Capabilities**. Tick **Automatically manage signing** and pick your **Team** (your Apple developer account). Xcode makes the certificates and profiles.
 2. To try it on your own iPhone: plug it in, pick it at the top of the window and press ▶. The first time, the iPhone asks you to turn on Developer Mode (Settings › Privacy & Security).

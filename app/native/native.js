@@ -134,8 +134,9 @@ const restore = async () => {
 try { if (!android && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 
 const pageReady = new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, {once: true}) : r());
-// The grown-ups area shows the app's version (as in the store), not the website's build code.
-const version = App.getInfo().then(i => { if (window.CONFIG && i?.version) window.CONFIG.version = `${i.version} (${i.build})`; }, () => {});
+// The grown-ups area shows the app's version (as in the store), then the game's own code, the same one the website shows,
+// so a grown-up can see that the app has the latest game.
+const version = App.getInfo().then(i => { if (window.CONFIG && i?.version) window.CONFIG.version = `${i.version} (${i.build}) · ${window.CONFIG.version}`; }, () => {});
 Promise.all([restore(), pageReady, version]).then(() => {
   appWords();
   const s = document.createElement('script');

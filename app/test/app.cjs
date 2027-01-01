@@ -73,7 +73,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(150);
   ok(!(await pg.evaluate(() => window.__calls)).some(c => c[0] === 'TTS.speak'), 'android: a language with only an online voice is not spoken');
   ok(await pg.evaluate(() => speechSynthesis.getVoices().every(v => v.localService)), 'android: only voices on the phone are offered');
-  ok(await pg.evaluate(() => (__mynu.parent(false), window.CONFIG.version === '1.0 (1)')), 'android: grown-ups area shows the app version');
+  ok(await pg.evaluate(() => (__mynu.parent(false), /^1\.0 \(1\) · [0-9a-f]{8}$/.test(window.CONFIG.version))), 'android: grown-ups area shows the app version');
   ok(await pg.evaluate(() => { __mynu.parent(false); const h = document.querySelector('#app').textContent; return !/iPhone|AirDrop/.test(h + LANGS.en.t.p.moveShare + LANGS.hi.t.p.moveShare); }), 'android: grown-ups area and move help name only Android steps');
   ok(await pg.evaluate(() => { const a = document.createElement('a'); a.href = 'data:,x'; a.download = 'x.json'; document.body.append(a); const before = location.href; a.click(); a.remove(); return location.href === before; }), 'android: a failed share never opens a download page');
   ok(await pg.evaluate(() => /couldn't be sent/.test(LANGS.en.t.p.moveDownload)), 'android: a failed share says so');

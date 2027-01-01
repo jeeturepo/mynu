@@ -1,13 +1,13 @@
 """Writes mynu.in/share/ (English) and mynu.in/share/hi/ (Hindi) from the WhatsApp launch kit's messages.
 Run: python3 make_share.py MESSAGES_MD   (the kit's messages.md: sections 1 to 3 are the forwards, section 5 the Status captions)
-The Status pictures and flyers are already in share/ (see the file names below). Add --videos to include the
-video card, once the four videos from the promo folder are approved and copied to share/videos/ with their .jpg posters. Section 4 (the developer's own
+The Status pictures and flyers are already in share/ (see the file names below). The four promo videos are in share/videos/
+with a .jpg poster each (a frame from 26 s, 540 px wide); --no-videos leaves the video card out. Section 4 (the developer's own
 first message) is left out on purpose: it is written in his voice."""
 import html, re, sys, urllib.parse
 from pathlib import Path
 here = Path(__file__).parent
 md = Path(sys.argv[1]).read_text()
-WITH_VIDEOS = '--videos' in sys.argv  # the video card, once the videos are approved for the site (their files go in share/videos/)
+WITH_VIDEOS = '--no-videos' not in sys.argv  # the video card (the four re-cut promo videos and their posters are in share/videos/)
 secs = {m.group(1): m.group(2) for m in re.finditer(r'^## (\d)\. [^\n]*\n(.*?)(?=^## \d\.|\Z)', md, re.M | re.S)}
 def msgs(sec):
     out = {}
@@ -29,9 +29,9 @@ STATUS = ['1-home', '2-rupeeshop', '3-hindi-L4', '4-english-L4', '5-garden', '6-
 FLYERS = [('en', 'flyer-en'), ('hi', 'flyer-hi'), ('en-hi', 'flyer-en-hi')]
 
 W = {
- 'en': dict(title="Share Mynu's Garden: free WhatsApp Status pictures, flyers and messages",
-   desc="Free WhatsApp Status pictures, printable flyers and ready messages in English and Hindi, to tell other families about Mynu's Garden.",
-   ogt="Share Mynu's Garden with other families", ogd="WhatsApp Status pictures, flyers and ready messages, in English and Hindi. Free to share.",
+ 'en': dict(title="Share Mynu's Garden: free videos, WhatsApp Status pictures and flyers",
+   desc="Free 30-second videos, WhatsApp Status pictures, printable flyers and ready messages in English and Hindi, to tell other families about Mynu's Garden.",
+   ogt="Share Mynu's Garden with other families", ogd="30-second videos, WhatsApp Status pictures, flyers and ready messages, in English and Hindi. Free to share.",
    back='← The game', other='हिंदी में पढ़ें', h1="Share Mynu's Garden", sub='Status pictures, flyers and messages, free to share', subv='Videos, Status pictures, flyers and messages, free to share',
    intro='Everything here is free to download and pass on. It all points to mynu.in and nothing else: no tracking links, no sign-up. Please share where tips are welcome, once per group.',
    parents="For parents: what Mynu teaches", vh='30-second videos', vp='Tap ▶ to watch. Send shares the video to WhatsApp; on some phones it sends the link instead.',
@@ -46,9 +46,9 @@ W = {
    g1='Parent groups (family, friends, office)', g2='School class groups', g2note='Class groups often have strict rules. Post only where such tips are welcome, or ask the class representative to post it.', g3='Apartment and society groups',
    langs=[('English', 'English'), ('Hindi', 'हिंदी'), ('Hinglish', 'Hinglish')], short='short', long='long', copy='Copy', copied='Copied', wa='Send on WhatsApp',
    foot='Questions or ideas? Write to', privacy='Privacy', help='Help'),
- 'hi': dict(title='मैनू का बगीचा शेयर करें: WhatsApp स्टेटस की तस्वीरें, पर्चे और संदेश',
-   desc='मैनू का बगीचा दूसरे परिवारों तक पहुँचाने के लिए WhatsApp स्टेटस की मुफ़्त तस्वीरें, प्रिंट करने के लिए पर्चे और तैयार संदेश, हिंदी और अंग्रेज़ी में।',
-   ogt='मैनू का बगीचा दूसरे परिवारों से शेयर करें', ogd='WhatsApp स्टेटस की तस्वीरें, पर्चे और तैयार संदेश, हिंदी और अंग्रेज़ी में। मुफ़्त।',
+ 'hi': dict(title='मैनू का बगीचा शेयर करें: वीडियो, WhatsApp स्टेटस की तस्वीरें और पर्चे',
+   desc='मैनू का बगीचा दूसरे परिवारों तक पहुँचाने के लिए मुफ़्त वीडियो, WhatsApp स्टेटस की तस्वीरें, प्रिंट करने के लिए पर्चे और तैयार संदेश, हिंदी और अंग्रेज़ी में।',
+   ogt='मैनू का बगीचा दूसरे परिवारों से शेयर करें', ogd='30 सेकंड के वीडियो, WhatsApp स्टेटस की तस्वीरें, पर्चे और तैयार संदेश, हिंदी और अंग्रेज़ी में। मुफ़्त।',
    back='← खेल पर जाएँ', other='Read in English', h1='मैनू का बगीचा शेयर करें', sub='स्टेटस की तस्वीरें, पर्चे और संदेश, सब मुफ़्त', subv='वीडियो, स्टेटस की तस्वीरें, पर्चे और संदेश, सब मुफ़्त',
    intro='यहाँ की हर चीज़ मुफ़्त है, डाउनलोड करें और आगे भेजें। सब कुछ सिर्फ़ mynu.in पर ले जाता है: कोई ट्रैकिंग लिंक नहीं, कोई साइन-अप नहीं। जहाँ ऐसी बातें पसंद की जाती हों, वहीं भेजें, हर ग्रुप में एक बार।',
    parents='अभिभावकों के लिए: मैनू क्या सिखाती है', vh='30 सेकंड के वीडियो', vp='देखने के लिए ▶ दबाएँ। "भेजें" से वीडियो WhatsApp पर जाता है; कुछ फ़ोन पर सिर्फ़ लिंक जाता है।',
@@ -117,8 +117,8 @@ def page(L):
 <pre class="msg" id="{i}"{la}>{e(text)}</pre>
 <div class="btns"><a class="btn" href="#{i}" data-copy="{i}" data-done="{e(t['copied'])}">{e(t['copy'])}</a><a class="btn go" href="{e(wa(text))}" target="_blank" rel="noopener noreferrer">{e(t['wa'])}</a></div></details>'''
     vids = sorted(VIDEOS, key=lambda v: (v[0] != ('english' if en else 'hindi')))
-    vhtml = '\n'.join(f'''<figure><video controls preload="none" playsinline poster="{base}videos/{f}.jpg" aria-label="{e(' · '.join(t['vnames'][f]))}"><source src="{base}videos/{f}.mp4" type="video/mp4"></video>
-<figcaption>{e(t['vnames'][f][0])}<small>{e(t['vnames'][f][1])} · {'30 s' if en else '30 सेकंड'} · 2.2 MB</small></figcaption>
+    vhtml = '\n'.join(f'''<figure><figcaption>{e(t['vnames'][f][0])}<small>{e(t['vnames'][f][1])} · {'30 s' if en else '30 सेकंड'} · 2.3 MB</small></figcaption>
+<video controls preload="none" playsinline poster="{base}videos/{f}.jpg" aria-label="{e(' · '.join(t['vnames'][f]))}"><source src="{base}videos/{f}.mp4" type="video/mp4"></video>
 <div class="btns"><a class="btn go" href="{e(wa(VTEXT[lang]))}" data-file="{base}videos/{f}.mp4" data-failed="{e(t['failed'])}" data-text="{e(VTEXT[lang])}" data-again="{e(t['again'])}" data-sending="{e(t['sending'])}" data-saved="{e(t['saved'])}" target="_blank" rel="noopener noreferrer">{e(t['send'])}</a><a class="btn" href="{base}videos/{f}.mp4" download>{e(t['save'])}</a></div></figure>''' for lang, f in vids)
     def sset(lc, folded=False):
         head = t['seten'] if lc == 'en' else t['sethi']; key = 'English' if lc == 'en' else 'Hindi'

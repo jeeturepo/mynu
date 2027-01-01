@@ -100,6 +100,12 @@ Answer **None** or **No** to everything, except:
 | Cartoon, fantasy or realistic violence; weapons | None |
 | Gambling, simulated gambling, contests, loot boxes | None / No |
 
+Only four answers here can raise a kids' app to 13+: **Contests: Frequent**, **Medical or Treatment Information: Infrequent**, **Simulated Gambling: Infrequent** and **Social Media: Yes**. Keep all four at None or No:
+- **Contests: None.** Apple's wording mentions trivia quizzes, but a contest means players competing with one another. Mynu has no scores against other children and no leaderboard. (Even **Infrequent** still gives 4+; only **Frequent** gives 13+.)
+- **Medical or Treatment Information: None.** The doctors' screen-time advice in the grown-ups area is guidance for parents on play limits, not diagnosis or treatment.
+- **Simulated Gambling: None.** The pretend shop and the rupee coin game have no betting and no chance.
+- **Social Media: No.** "Tell another family" sends one fixed message through WhatsApp or the share sheet, grown-ups only; there's no feed, likes or posts in the app.
+
 Expected rating: **4+**. Stars are earned by answering questions and spent in a pretend shop; there's no chance element, no ranking against others, and nothing to buy, so they aren't contests or loot boxes.
 
 ### App privacy ("nutrition label")

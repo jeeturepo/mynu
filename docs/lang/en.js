@@ -255,7 +255,7 @@
       share: 'Tell another family', shareIntro: 'Send this message to a family or a class group. It holds only the game\'s address, nothing about your children.',
       shareText: "Mynu's Garden is a free learning game for children, in Hindi and English. No ads, nothing to buy, and Mynu goes to sleep when play time is over. {url}",
       shareWa: 'Send on WhatsApp', shareMore: 'Share another way', shareCopy: 'Copy the message', shareCopied: 'Copied', shareQr: 'Show this code', shareQrLabel: 'QR code for mynu.in',
-      shareQrHelp: 'Another parent, a teacher or a doctor can point their phone camera at it to open mynu.in.',
+      shareKit: 'More to share', shareKitHelp: 'WhatsApp Status pictures, flyers to print and ready messages, free to share, on mynu.in.', shareKitOpen: 'See pictures and flyers', shareQrHelp: 'Another parent, a teacher or a doctor can point their phone camera at it to open mynu.in.',
       move: 'Move to another phone', moveIntro: 'You save a file on one phone and open it on the other. Children, stars, progress, settings and the grown-up PIN go with it. Each phone then keeps its own copy.',
       moveFrom: 'On this phone', moveSave: "Save this phone's file", moveShare: 'Choose how to send it: AirDrop, WhatsApp to yourself, email or Files.', moveDownload: 'The file is in your Downloads. Send it to the other phone by email or chat.',
       moveTo: 'On the other phone', moveSteps: 'Open the game there, then the grown-ups area (or the welcome screen on a new phone), tap Move to another phone, then Open a file and pick the file.',

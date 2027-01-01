@@ -11,6 +11,16 @@
 <xhtml:link rel="alternate" hreflang="hi" href="https://mynu.in/parents/hi/"/>
 <xhtml:link rel="alternate" hreflang="x-default" href="https://mynu.in/parents/"/>
 </url>
+<url><loc>https://mynu.in/share/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://mynu.in/share/"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://mynu.in/share/hi/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://mynu.in/share/"/>
+</url>
+<url><loc>https://mynu.in/share/hi/</loc>
+<xhtml:link rel="alternate" hreflang="en" href="https://mynu.in/share/"/>
+<xhtml:link rel="alternate" hreflang="hi" href="https://mynu.in/share/hi/"/>
+<xhtml:link rel="alternate" hreflang="x-default" href="https://mynu.in/share/"/>
+</url>
 <url><loc>https://mynu.in/privacy.html</loc></url>
 <url><loc>https://mynu.in/support.html</loc></url>
 </urlset>

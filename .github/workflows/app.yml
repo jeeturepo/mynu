@@ -65,7 +65,7 @@ jobs:
         run: CI_PRIMARY_REPOSITORY_PATH="$GITHUB_WORKSPACE" app/ios/App/ci_scripts/ci_post_clone.sh
       - name: Build for the simulator (no signing)
         working-directory: app/ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > build.log 2>&1; r=$?; tail -40 build.log; grep -E 'error:|Exit code|exit code' build.log | head -15 | sed 's/^/::error::/'; exit $r
       - name: App Store screenshots, drawn by Safari's engine so they look as on an iPhone
         working-directory: app
         run: |

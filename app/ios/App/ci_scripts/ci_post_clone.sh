@@ -8,5 +8,5 @@ fi
 cd "${CI_PRIMARY_REPOSITORY_PATH:-$(dirname "$0")/../../../..}/app"
 npm ci
 node prepare.mjs
-npx cap copy ios
+npx cap sync ios
 echo "Game inside the app is version $(sed -n 's/.*"version": "\([a-z0-9]*\)".*/\1/p' www/config.js)"

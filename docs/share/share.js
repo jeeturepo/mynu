@@ -28,7 +28,7 @@
     try { await navigator.share({files: [files[url]], text: b.dataset.text || ''}); b.textContent = b.dataset.label; }
     catch (e) {
       if (e.name === 'NotAllowedError') show(b, b.dataset.again); // the download used up the tap (iPhone): the next tap shares at once; this stays until then
-      else if (e.name !== 'AbortError') throw e;
+      else if (e.name !== 'AbortError') { e.shareFailed = true; throw e; }
       else b.textContent = b.dataset.label;
     }
   }
@@ -43,9 +43,9 @@
     if (!(navigator.canShare && navigator.canShare({files: [new File([''], 'x', {type: kind})]}))) return fallback(b);
     busy.add(b);
     try { await send(b); }
-    catch { // the file didn't load (offline?) or the share sheet failed: a picture is saved instead, a video says to use Download
+    catch (err) { // the file didn't load (offline?) or the share sheet failed: a picture is saved instead; a video opens WhatsApp with the link, or says to use Download
       b.textContent = b.dataset.label;
-      if (b.hasAttribute('download')) fallback(b); else if (b.dataset.failed) show(b, b.dataset.failed, 4000);
+      if (b.hasAttribute('download')) fallback(b); else if (err && err.shareFailed) location.href = b.href; else if (b.dataset.failed) show(b, b.dataset.failed, 4000);
     } finally { busy.delete(b); }
   });
 })();

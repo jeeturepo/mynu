@@ -974,6 +974,7 @@ function parent(first) {
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${k && !first ? `<div class="row wrap grownacts">${k.sit.done ? `<button type="button" class="pill big2" id="play">${esc(pp.another)}</button><button type="button" class="pill big2" id="end">${esc(pp.endNow)}</button>` : `<button type="button" class="big" id="play">${esc(pp.backToGame)}</button><button type="button" class="quiet" id="end">${esc(pp.endNow)}</button>`}</div>` : ''}
+    <div class="panel sharecard"><p><b>💌 ${esc(pp.shareCardTitle)}</b><br>${esc(pp.shareCardText)}</p><button type="button" class="pill sharebtn" id="share">${esc(pp.shareCardButton)}</button></div>
     <div class="panel"><h2>${esc(pp.kids)}</h2>${db.kids.length > 1 && k ? `<p class="fine">${esc(pp.tapKid)}</p>` : ''}
       ${db.kids.map(c => `<div class="kidcard${c === k ? ' on' : ''}"><div class="kidhead"><button type="button" class="kidpick" data-pick="${c.id}" aria-pressed="${c === k}"><span class="av">${esc(c.av)}</span><span><b>${esc(c.name || '…')}</b><small>${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</small>${c === k && db.kids.length > 1 ? `<small class="sel">✓ ${esc(pp.shownBelow)}</small>` : ''}</span></button>
         <button type="button" class="pill edit" data-edit="${c.id}" aria-label="Edit">✏️</button></div>
@@ -1002,7 +1003,7 @@ function parent(first) {
       <div id="voices">${voicePanel(pp)}</div>`)}
     ${sec('region', pp.region, `${REGIONS[region()].flag} ${REGIONS[region()].name}`, `<p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div>`)}
     ${sec('tips', pp.tips, '', `<ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`)}
-    ${sec('help', pp.helpMore, '', `<div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><button type="button" class="pill" id="share">💌 ${esc(pp.share)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div>
+    ${sec('help', pp.helpMore, '', `<div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div>
       <p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? dateText(CONFIG.date) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: dateText(db.movedFrom)}))}</p>` : ''}`)}
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
   $$('details.sec').forEach(d => d.addEventListener('toggle', () => { d.open ? openSecs.add(d.dataset.sec) : openSecs.delete(d.dataset.sec); }));

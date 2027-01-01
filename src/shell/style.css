@@ -418,4 +418,6 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 .grown .bubble.soft{text-align:left}.grown .secbody .opts{gap:8px}
 .grownacts .big2{background:#fff;border:2px solid var(--deep);color:var(--deep);box-shadow:0 3px 0 #0001}
 .grown .kidfoot>details{flex:0 0 auto}
-.grown .kidfoot{flex-wrap:wrap}.grown .kidfoot>details[open]{flex:1 1 100%;min-width:0}.grown .kidfoot>details[open]~.play{margin-left:auto}
+.grown .kidfoot{flex-wrap:nowrap}.grown .kidfoot:has(>details[open]){flex-wrap:wrap}.grown .kidfoot>details[open]{flex:1 1 100%;min-width:0}.grown .kidfoot>details[open]~.play{margin-left:auto}
+.grown .sharecard{background:#fff4e0;border:2px solid #ffc93c;text-align:left}.grown .sharecard p{margin:0;font-size:16px}.grown .sharecard .big{align-self:stretch}
+.grown .sharecard .sharebtn{align-self:flex-start;background:#fff;border:2px solid var(--coral);color:#b8452a;font-weight:700;min-height:48px;padding:8px 18px;margin-top:4px}

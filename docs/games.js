@@ -315,16 +315,18 @@ window.GAMES = [
   make(l, c) {
     const fr = (n, d) => ({html: frac(n, d), label: c.lang.fraction(n, d), cls: 'txt'});
     // Two wrong fractions: proper, different from each other, not equal to the right one, with a denominator we can say
-    const others = (n, d, cands) => { const seen = new Set(); return shuffle(cands).filter(([a, b]) => a >= 1 && a < b && b <= 12 && b !== 11 && a * d !== n * b && !seen.has(a + '/' + b) && seen.add(a + '/' + b)).slice(0, 2); };
+    const others = (n, d, cands) => { const seen = new Set(); return shuffle(cands).filter(([a, b]) => a >= 1 && a < b && b <= 12 && b !== 11 && a * d !== n * b && !seen.has(a / b) && seen.add(a / b)).slice(0, 2); }; // different values too, so 1/2 and 2/4 never both show
     if (l <= 2) {
       const d = l === 1 ? pick([2, 3, 4, 6, 8]) : pick([3, 4, 5, 6, 8, 10, 12]), n = l === 1 ? 1 : 1 + rnd(d - 1);
       const wrong = others(n, d, [[n, d + 1], [d - n, d], [n, d - 1], [n + 1, d], [n, d + 2], [Math.max(1, n - 1), d]]);
       return {text: c.t.part, show: roti(n, d), cols: 3, right: c.lang.fraction(n, d), choices: shuffle([[n, d], ...wrong].map(([a, b]) => ({...fr(a, b), ok: a === n && b === d})))};
     }
     if (l === 3) {
-      const dd = () => pick([2, 3, 4, 5, 6, 8, 10, 12]); let a = [0, dd()], b = [0, dd()]; a[0] = 1 + rnd(a[1] - 1); b[0] = 1 + rnd(b[1] - 1);
-      a[0] = Math.min(a[0], a[1] - 1) || 1; b[0] = Math.min(b[0], b[1] - 1) || 1;
-      if (a[0] * b[1] === b[0] * a[1]) b = [1, a[1] === 2 ? 4 : 2];
+      // two different amounts of roti, never equal ones (4/8 and 1/2 would leave no right answer)
+      const dd = () => pick([2, 3, 4, 5, 6, 8, 10, 12]), part = () => { const d = dd(); return [1 + rnd(d - 1), d]; };
+      // and a pair a child can compare: same bottom number, same top number, or at least a sixth of a roti apart
+      const fair = (a, b) => a[0] * b[1] !== b[0] * a[1] && (a[1] === b[1] || a[0] === b[0] || Math.abs(a[0] / a[1] - b[0] / b[1]) >= 1 / 6 - 1e-9);
+      let a = part(), b = part(); while (!fair(a, b)) b = part();
       const bigA = a[0] / a[1] > b[0] / b[1];
       return {text: c.t.bigFrac, cols: 2, right: c.lang.fraction(...(bigA ? a : b)),
         choices: [a, b].map((f, i) => ({html: roti(f[0], f[1]) + frac(f[0], f[1]), ok: i === 0 ? bigA : !bigA, label: c.lang.fraction(f[0], f[1]), cls: 'fr-choice'}))};

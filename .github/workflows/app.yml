@@ -61,9 +61,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: {node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json}
-      - name: Prepare the game for the app
-        working-directory: app
-        run: npm ci && node prepare.mjs && npx cap sync ios
+      - name: Prepare the game for the app, the way Xcode Cloud does
+        run: CI_PRIMARY_REPOSITORY_PATH="$GITHUB_WORKSPACE" app/ios/App/ci_scripts/ci_post_clone.sh
       - name: Build for the simulator (no signing)
         working-directory: app/ios/App
         run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}

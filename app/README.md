@@ -82,6 +82,15 @@ npm run ios
 4. Fill in the app's page from `store/listing.md`: App Information (categories, Kids age band, age rating, content rights), Pricing (Free), App Privacy (Data Not Collected), and the version page (screenshots, texts, support and privacy links, build, review notes).
 5. **Add for Review**, then **Submit to App Review**. Accepting agreements and submitting are yours.
 
+### Or let Xcode Cloud build and upload it
+
+Xcode Cloud can do step 2 for you on Apple's Macs. `ios/App/ci_scripts/ci_post_clone.sh` installs Node, runs `npm ci` and copies the game in, because the game copy and the Swift packages aren't in git.
+
+1. In Xcode, open `ios/App/App.xcodeproj`, then **Product › Xcode Cloud › Create Workflow** and pick the **App** product.
+2. Let Xcode Cloud reach the `jeeturepo/mynu` repository on GitHub when it asks (that grant is yours).
+3. In the workflow, set the start condition to **Branch changes** on `main` (or start builds by hand), the action to **Archive › iOS**, and the post-action to **TestFlight (Internal Testing)**. Xcode Cloud signs the app and numbers each build by itself.
+4. Each build shows up under **TestFlight** in App Store Connect. From there you pick it on the version page and submit as in steps 4 and 5.
+
 The App Store screenshots come from the same GitHub run (artifact **mynu-app-store-screenshots**: iPhone 6.9" and iPad 13").
 
 ## Checks

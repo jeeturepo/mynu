@@ -1,6 +1,6 @@
 // Makes the store screenshots and Google Play's feature graphic from the real game, with a caption above each.
 //   node prepare.mjs && node store/shots.cjs OUT_DIR [targets] [lang]
-// targets: iphone, ipad, android, androidtab, feature (default: all). lang: en or hi (default en).
+// targets: iphone, ipad, duo, duoinner, android, androidtab, feature (default: all). lang: en or hi (default en).
 // The engine comes from the folder you run it in:
 //   puppeteer-core + @sparticuz/chromium  (Chromium, Android's emoji)     ENGINE=puppeteer (default)
 //   playwright with WebKit                (Safari, iPhone's emoji, on a Mac) ENGINE=webkit
@@ -16,6 +16,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TARGETS = {
   iphone: {w: 440, h: 956, scale: 3, cap: 210, sw: 336, sh: 690},        // 1320 x 2868, App Store 6.9" iPhone
   ipad: {w: 1032, h: 1376, scale: 2, cap: 230, sw: 780, sh: 1080},       // 2064 x 2752, App Store 13" iPad
+  duo: {w: 466, h: 678, scale: 3, cap: 150, sw: 322, sh: 470},          // 1398 x 2034, App Store iPhone Duo, closed (outer screen)
+  duoinner: {w: 669, h: 951, scale: 3, cap: 190, sw: 500, sh: 712},     // 2007 x 2853, App Store iPhone Duo, open (inner screen)
   android: {w: 432, h: 864, scale: 2.5, cap: 170, sw: 340, sh: 640},     // 1080 x 2160, Google Play phone
   androidtab: {w: 800, h: 1280, scale: 2, cap: 200, sw: 620, sh: 1020},  // 1600 x 2560, Google Play 10" tablet
 };
@@ -56,7 +58,7 @@ const frame = (t, caption) => `<!DOCTYPE html><html><head><meta charset="utf-8">
 html,body{margin:0;width:${t.w}px;height:${t.h}px;overflow:hidden;font-family:system-ui,-apple-system,Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif}
 body{background:linear-gradient(#bfe8ff 0,#d9f2ff 55%,#3aa66a 55.1%,#2f8f5a 100%);display:flex;flex-direction:column;align-items:center}
 h1{margin:0;height:${t.cap}px;box-sizing:border-box;padding:0 ${Math.round(t.w * .07)}px;display:flex;align-items:center;justify-content:center;text-align:center;
-  color:#1f3a2c;font-size:${Math.round(t.cap * .2)}px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+  color:#1f3a2c;font-size:${Math.round(t.cap * .2)}px;line-height:1.15;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 .phone{width:${t.sw}px;height:${t.sh}px;border-radius:${Math.round(t.sw * .09)}px;border:${Math.round(t.sw * .03)}px solid #21313a;background:#21313a;overflow:hidden;box-shadow:0 18px 40px #0004}
 iframe{width:${t.sw}px;height:${t.sh}px;border:0;display:block;border-radius:${Math.round(t.sw * .07)}px}
 </style></head><body><h1>${caption}</h1><div class="phone"><iframe src="/game/index.html"></iframe></div></body></html>`;

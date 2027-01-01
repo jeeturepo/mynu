@@ -72,7 +72,7 @@ jobs:
         run: |
           npm i --no-save playwright@1.66.1
           npx playwright install webkit
-          ENGINE=webkit node store/shots.cjs test/out/app-store-screenshots iphone,ipad
+          ENGINE=webkit node store/shots.cjs test/out/app-store-screenshots iphone,ipad,duo,duoinner
       - uses: actions/upload-artifact@v5
         with:
           name: mynu-app-store-screenshots

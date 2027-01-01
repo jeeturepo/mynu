@@ -57,6 +57,7 @@ jobs:
           retention-days: 30
   ios:
     runs-on: macos-latest
+    permissions: {contents: write}   # only to keep the screenshots on the store-screenshots branch
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -77,3 +78,10 @@ jobs:
           name: mynu-app-store-screenshots
           path: app/test/out/app-store-screenshots/
           retention-days: 30
+      - name: Keep the App Store screenshots on the store-screenshots branch, so they can be fetched with git
+        if: github.event_name == 'push'
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          d=$(mktemp -d); cp app/test/out/app-store-screenshots/*.png "$d"/
+          cd "$d" && git init -q -b store-screenshots && git add . && git -c user.name=mynu-ci -c user.email=ci@users.noreply.github.com commit -qm "App Store screenshots from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-screenshots

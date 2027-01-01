@@ -14,7 +14,7 @@ function check() {
   const out = [], W = innerWidth, seen = new Set();
   const name = el => { let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 3).join('.'); return s; };
   const where = el => { const p = []; for (let e = el; e && e !== document.body && p.length < 3; e = e.parentElement) p.unshift(name(e)); return p.join('>'); };
-  const visible = el => { const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const visible = el => { const shut = el.parentElement?.closest('details:not([open])'); if (shut && !el.closest('summary')) return false; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const add = (kind, el, extra = '') => { const k = kind + '|' + where(el) + '|' + extra; if (seen.has(k)) return; seen.add(k); out.push({kind, where: where(el), text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 50), extra}); };
   if (document.documentElement.scrollWidth > W + 1) add('page scrolls sideways', document.body, `${document.documentElement.scrollWidth} > ${W}`);
   const all = [...document.querySelectorAll('body *')].filter(e => !['SCRIPT', 'STYLE', 'svg'].includes(e.tagName) && !e.closest('svg') && visible(e));
@@ -136,6 +136,8 @@ function check() {
       await pg.evaluate(() => document.querySelector('#lock')?.dispatchEvent(new PointerEvent('pointerup'))); await snap(`${lang} PIN gate with reset asked`);
       await pg.click('#forgot').catch(() => {}); await snap(`${lang} reset waiting`);
       await load(lang, 8); await pg.evaluate(() => window.__mynu.parent(false)); await snap(`${lang} grown-ups`);
+      await pg.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); await new Promise(r => setTimeout(r, 200)); await snap(`${lang} grown-ups, all open`);
+      await pg.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({outcome: 'dismissed'}); dispatchEvent(e); }); await snap(`${lang} grown-ups with the home-screen card`);
       for (let c = 0; c < 6; c++) { await load(lang, 8); await pg.evaluate((lang, c) => { window.__mynu.guide(null, c); if (lang === 'hi' && document.querySelector('#gl')?.textContent.includes('हिन्दी')) document.querySelector('#gl').click(); }, lang, c); await snap(`${lang} guide card ${c + 1}`); }
       await load(lang, 8); await pg.evaluate(() => window.__mynu.moveScreen(() => {})); await snap(`${lang} move to another phone`);
       await load(lang, 8); await pg.evaluate(lang => window.__mynu.aboutScreen(() => {}, lang), lang); await snap(`${lang} about`);

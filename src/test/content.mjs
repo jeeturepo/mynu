@@ -43,6 +43,12 @@ for (const reg of REGION_ORDER) for (const code of Object.keys(LANGS)) {
     if (ok.length !== 1) { fail(`${where}: ${ok.length} right answers: ${q.text} ${q.choices.map(c => c.label).join('|')}`); break; }
     if (new Set(q.choices.map(c => c.html)).size !== q.choices.length) { fail(`${where}: repeated choices ${q.text} ${q.choices.map(c => c.label).join('|')}`); break; }
     if (q.choices.length < 2) { fail(`${where}: only one choice`); break; }
+    if (g.id === 'fractions') { // no two fraction choices may be the same amount (4/8 and 1/2)
+      const vals = q.choices.map(c => (c.html.match(/<span class="frac"><b>(\d+)<\/b><b>(\d+)<\/b><\/span>/) || []).slice(1).map(Number)).filter(v => v.length === 2).map(([n, d]) => n / d);
+      if (new Set(vals.map(v => v.toFixed(9))).size !== vals.length) { fail(`${where}: two choices are the same amount: ${q.choices.map(c => c.label).join('|')}`); break; }
+      if (lvl === 3) { const f = q.choices.map(c => (c.html.match(/<b>(\d+)<\/b><b>(\d+)<\/b>/) || []).slice(1).map(Number));
+        if (!(f[0][1] === f[1][1] || f[0][0] === f[1][0] || Math.abs(f[0][0] / f[0][1] - f[1][0] / f[1][1]) >= 1 / 6 - 1e-9)) { fail(`${where}: roti amounts too close to compare: ${q.choices.map(c => c.label).join('|')}`); break; } }
+    }
     if (g.id === 'find' && lvl < 5 && new Set(q.choices.map(c => c.label)).size !== q.choices.length) { fail(`${where}: two pictures share a name`); break; }
   }
 }

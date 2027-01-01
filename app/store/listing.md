@@ -133,9 +133,12 @@ To try it: open the app, tap Next through the short guide, tap "Let's set up", a
 ```
 
 ### Screenshots
-- **iPhone 6.9"** (1320 × 2868): `iphone-1-home.png` … `iphone-9-grownups.png`
-- **iPad 13"** (2064 × 2752): `ipad-1-home.png` … `ipad-9-grownups.png`
-The GitHub run "Apps" makes both sets with Safari's engine (artifact **mynu-app-store-screenshots**), so emoji and fonts look as on an iPhone. Upload them in this order.
+App Store Connect's first iPhone slot is **iPhone with Dynamic Island, medium display** (6.3"), and it refuses the 6.9" size. Fill that slot first; the 6.9" slot is optional.
+- **iPhone 6.3"** (1206 × 2622): `iphone63-1-home.png` … `iphone63-9-grownups.png`
+- **iPhone 6.9"** (1320 × 2868, optional): `iphone-1-home.png` … `iphone-9-grownups.png`
+- **iPad 13"** (2064 × 2752, needed because the app runs on iPad): `ipad-1-home.png` … `ipad-9-grownups.png`
+- **iPhone Duo** (optional until April 2027; adds the "made for iPhone Duo" badge): closed screen 1398 × 2034 `duo-1-home.png` …, open screen 2007 × 2853 `duoinner-1-home.png` …
+The GitHub run "Apps" makes every set with Safari's engine and keeps them on the `store-screenshots` branch (also artifact **mynu-app-store-screenshots**), so emoji and fonts look as on an iPhone. Upload them in this order.
 
 ---
 

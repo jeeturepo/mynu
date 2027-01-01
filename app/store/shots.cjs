@@ -1,6 +1,6 @@
 // Makes the store screenshots and Google Play's feature graphic from the real game, with a caption above each.
 //   node prepare.mjs && node store/shots.cjs OUT_DIR [targets] [lang]
-// targets: iphone, ipad, duo, duoinner, android, androidtab, feature (default: all). lang: en or hi (default en).
+// targets: iphone, iphone63, ipad, duo, duoinner, android, androidtab, feature (default: all). lang: en or hi (default en).
 // The engine comes from the folder you run it in:
 //   puppeteer-core + @sparticuz/chromium  (Chromium, Android's emoji)     ENGINE=puppeteer (default)
 //   playwright with WebKit                (Safari, iPhone's emoji, on a Mac) ENGINE=webkit
@@ -15,6 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Each store size: the page size and pixel scale that give the exact pixels the store asks for, the caption band, and the phone's own screen size.
 const TARGETS = {
   iphone: {w: 440, h: 956, scale: 3, cap: 210, sw: 336, sh: 690},        // 1320 x 2868, App Store 6.9" iPhone
+  iphone63: {w: 402, h: 874, scale: 3, cap: 192, sw: 307, sh: 631},    // 1206 x 2622, App Store 6.3" iPhone (the slot App Store Connect asks for first)
   ipad: {w: 1032, h: 1376, scale: 2, cap: 230, sw: 780, sh: 1080},       // 2064 x 2752, App Store 13" iPad
   duo: {w: 466, h: 678, scale: 3, cap: 150, sw: 322, sh: 470},          // 1398 x 2034, App Store iPhone Duo, closed (outer screen)
   duoinner: {w: 669, h: 951, scale: 3, cap: 190, sw: 500, sh: 712},     // 2007 x 2853, App Store iPhone Duo, open (inner screen)

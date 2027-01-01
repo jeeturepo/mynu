@@ -158,11 +158,14 @@ const homeBtn = `<button class="round" data-back aria-label="Home">🏠</button>
 const starCount = () => ks().scores ? `<span class="score" aria-label="${Shop.wallet(kid())} ${T().stars}">⭐ ${Shop.wallet(kid())}</span>` : '';
 const leaves = () => `<div class="leaves" aria-hidden="true">${Array.from({length: ks().rounds}, (_, i) => `<i class="${i < (kid()?.sit.done || 0) ? 'on' : ''}"></i>`).join('')}</div>`;
 
+let pinJustSet = false;
 function route() {
   if (!db.guideSeen && !db.kids.length) return guide(); // a new phone: the short guide for grown-ups first
   if (db.pinReset) { db.pinResets = [db.pinReset]; delete db.pinReset; } // older phones kept one date
-  if (!db.pin) return setPin(route); // the first grown-up on this phone chooses a PIN
-  if (!db.kids.length) return parent(true);
+  // the first grown-up on this phone answers a sum written in words, then chooses a PIN (the app stores ask for a grown-up's task here)
+  if (!db.pin) return adultCheck(() => { pinJustSet = true; route(); }, null, false, true);
+  // no children yet: straight on after choosing the PIN, otherwise the PIN first, so the grown-ups area never opens without it
+  if (!db.kids.length) return pinJustSet ? parent(true) : grownUpGate(() => { pinJustSet = true; parent(true); }, () => guide());
   if (!kid()) return who();
   home();
 }
@@ -320,13 +323,13 @@ function forgotPin(then, back) {
     db.pinAsk = resetAt(); flushSave(); forgotPin(then, back); };
 }
 // An adult-level task before a new PIN, as the app stores ask of a parental gate: a sum written in words, answered in numbers
-function adultCheck(then, back, wrong = false) {
+function adultCheck(then, back, wrong = false, first = false) {
   const r = (lo, n) => lo + Math.floor(Math.random() * n), a = r(12, 8), b = r(3, 7), c = r(11, 29), L = lang(), w = n => (L.numberWords ? L : LANGS.en).numberWords(n);
-  show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(P().forgotTitle)}</h1>
-    <div class="panel"><label for="ac">${esc(fill(P().adultCheck, {a: w(a), b: w(b), c: w(c)}))}</label><input id="ac" inputmode="numeric" autocomplete="off" autocorrect="off">
-    <p class="oops" role="alert">${wrong ? esc(P().adultWrong) : ''}</p><button class="big">${esc(P().resetPin)}</button></div></form>`, 'blue');
-  $('#no').onclick = () => grownUpGate(then, back);
-  $('form').onsubmit = e => { e.preventDefault(); +$('#ac').value.trim() === a * b + c ? setPin(then, true) : adultCheck(then, back, true); };
+  show(`<form class="screen door">${bar(`<button type="button" class="round" id="no" aria-label="Back">←</button>`)}<h1>${esc(first ? P().gateTitle : P().forgotTitle)}</h1>
+    <div class="panel"><label for="ac">${esc(fill(first ? P().adultFirst : P().adultCheck, {a: w(a), b: w(b), c: w(c)}))}</label><input id="ac" inputmode="numeric" autocomplete="off" autocorrect="off">
+    <p class="oops" role="alert">${wrong ? esc(P().adultWrong) : ''}</p><button class="big">${esc(first ? P().guideNext : P().resetPin)}</button></div></form>`, 'blue');
+  $('#no').onclick = () => first ? guide() : grownUpGate(then, back);
+  $('form').onsubmit = e => { e.preventDefault(); +$('#ac').value.trim() === a * b + c ? setPin(then, !first) : adultCheck(then, back, true, first); };
 }
 function setPin(then, reset = false) {
   show(`<form class="screen door"><h1>${esc(P().gateTitle)}</h1><div class="panel"><label for="pin">${esc(P().newPin)}</label>
@@ -961,7 +964,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; db.installed = true; save(); document.querySelector('.installcard')?.remove(); });
 const inAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent);
 function installWay() {
-  if (standalone || db.installed) return '';
+  if (window.NATIVE_APP || standalone || db.installed) return ''; // the iPhone and Android apps are installed already
   if (isIOS) return /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'iosOther' : 'ios';
   if (/Android/.test(navigator.userAgent)) return inAppBrowser() ? 'androidApp' : installEvt ? 'button' : 'android';
   return installEvt ? 'button' : '';

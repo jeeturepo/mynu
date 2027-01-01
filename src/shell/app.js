@@ -143,7 +143,7 @@ Voice.onTalk(on => $$('.mynu').forEach(m => m.classList.toggle('talk', on)));
 let timers = [];
 const later = (f, ms) => timers.push(setTimeout(f, ms));
 const show = (html, cls = '') => {
-  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = ''; holdTip(false);
+  timers.forEach(clearTimeout); timers = []; Voice.hush(); inRound = false; freePlay = null; quiet = ''; holdTip(false); holdTop(-1);
   counting = !!kid() && !/night|grownups|blue|wait/.test(cls); // time counts on every child screen
   const sc = SCENES.find(s => s.id === kid()?.scene) || SCENES[0];
   document.documentElement.style.setProperty('--sky', sc.sky); document.documentElement.style.setProperty('--grass', sc.ground);
@@ -172,9 +172,9 @@ async function hash(s) { return [...new Uint8Array(await crypto.subtle.digest('S
 // Grown-ups: hold for 2 seconds, then the password. Children rarely get past both.
 function holdButton(btn, done, ms = 2000, hint = btn.id === 'lock' ? P().holdHint : fill(P().holdHintBtn, {n: ms / 1000})) {
   let t, start; const fillBar = document.createElement('i'); btn.classList.add('hold'); btn.prepend(fillBar);
-  const stop = () => { clearInterval(t); t = 0; fillBar.style.transform = 'scaleX(0)'; };
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); start = Date.now(); clearInterval(t); holdTip(false);
-    t = setInterval(() => { const p = (Date.now() - start) / ms; fillBar.style.transform = `scaleX(${Math.min(p, 1)})`; if (p >= 1) { start = 0; stop(); done(); } }, 40); });
+  const stop = () => { clearInterval(t); t = 0; fillBar.style.transform = 'scaleX(0)'; holdTop(-1); };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); start = Date.now(); clearInterval(t); holdTip(false); holdTop(0);
+    t = setInterval(() => { const p = (Date.now() - start) / ms; fillBar.style.transform = `scaleX(${Math.min(p, 1)})`; holdTop(p, ms - (Date.now() - start)); if (p >= 1) { start = 0; stop(); try { navigator.vibrate?.(30); } catch {} Voice.tick(); done(); } }, 40); });
   // a short tap says what to do, so a grown-up isn't left guessing; a small child gets only words they can't read yet
   btn.addEventListener('pointerup', () => { if (t && start && Date.now() - start < ms) holdTip(hint, btn); stop(); });
   for (const ev of ['pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
@@ -183,6 +183,13 @@ function holdButton(btn, done, ms = 2000, hint = btn.id === 'lock' ? P().holdHin
 }
 // Grown-ups have their own 4-digit PIN on this phone; it opens the grown-ups area and extra play
 const PIN_WAITS = [5, 15, 60, 240]; // minutes the gate waits after each round of 3 wrong PINs
+function holdTop(p, left = 0) {
+  let el = document.querySelector('.holdtop');
+  if (p < 0) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'holdtop'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><span></span>'; document.body.append(el); }
+  el.firstChild.style.transform = `scaleX(${Math.min(Math.max(p, 0), 1)})`;
+  el.lastChild.textContent = `${P().holdKeep} ${Math.max(1, Math.ceil(left / 1000))}`;
+}
 function holdTip(on, near) {
   document.querySelector('.holdtip')?.remove(); clearTimeout(holdTip.t); if (!on) return;
   const p = document.createElement('p'); p.className = 'holdtip'; p.setAttribute('role', 'status'); p.textContent = on; document.body.append(p);
@@ -948,41 +955,59 @@ function wireVoices(pp) {
   $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
   $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
 }
+const openSecs = new Set(); let showMore = false; // the grown-ups screen remembers which sections are open while the game is open
 function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
   const opt = (name, val, label, cur) => `<button type="button" class="pill${cur === val ? ' on' : ''}" data-kid="${name}" data-val="${val}">${esc(label)}</button>`;
   const yesno = (name, label, help, scope, cur) => `<label class="sw"><input type="checkbox" data-${scope}flag="${name}"${cur ? ' checked' : ''}><span>${esc(label)}${help ? `<small>${esc(help)}</small>` : ''}</span></label>`;
   const progress = c => GAMES.filter(x => c.games[x.id]).map(x => `<li>${x.icon} ${esc(LL(c.lang).t.games[x.id])}: ${esc(fill(pp.level, {n: c.games[x.id].lvl, m: x.levels}))}${x.stepName ? ' (' + esc(x.stepName({t: LANGS[c.lang].t}, c.games[x.id].lvl)) + ')<br><small>💡 ' + esc(x.tip ? x.tip(LANGS[c.lang].t, c.games[x.id].lvl) : LANGS[c.lang].t.eng.tips[c.games[x.id].lvl - 1]) + '</small> <button type="button" class="pill" data-recheck="' + c.id + '" data-game="' + x.id + '">' + esc(pp.recheck) + '</button>' : ''}, ${c.games[x.id].plays}×</li>`).join('') || `<li>${esc(pp.notYet)}</li>`;
 
+  const dateText = d => new Date(d + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'});
+  // a section that opens and closes; its title line says what is set now, so a grown-up can read it without opening
+  const sec = (id, title, sum, body) => `<details class="sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary><b>${esc(title)}</b>${sum ? `<small>${esc(sum)}</small>` : ''}</summary><div class="secbody">${body}</div></details>`;
+  const over = s && (s.daily === 0 || (k.age < 6 ? s.daily > 60 : s.daily > 120)); // more than doctors advise
+  const dailyMain = [15, 20, 30, 60, 90, 120], dailyMore = [150, 180, 0];
+  const onOff = (on, a, b) => on ? a : b;
+
   show(`<section class="screen grown">${bar(first ? '<span></span>' : `<button class="round" id="out" aria-label="${esc(pp.back)}">←</button>`, `<span class="off" id="off">${esc(offText())}</span>`)}
-    <h1>${esc(pp.gateTitle)}</h1><p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? new Date(CONFIG.date + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'}) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: new Date(db.movedFrom + 'T12:00:00').toLocaleDateString(lang().voice[0], {day: 'numeric', month: 'long', year: 'numeric'})}))}</p>` : ''}${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinFailsSeen ? `<p class="bubble soft">${esc(fill(pp.pinMisses, {n: db.pinFailsSeen}))}</p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
+    <h1>${esc(pp.gateTitle)}</h1>${db.pinAsk ? `<p class="bubble soft">${esc(pp.resetAsked2)} <button class="pill" id="noreset">${esc(pp.resetCancel)}</button></p>` : ''}${db.pinFailsSeen ? `<p class="bubble soft">${esc(fill(pp.pinMisses, {n: db.pinFailsSeen}))}</p>` : ''}${db.pinResets?.length ? `<div class="bubble soft" id="resets"><p>${esc(fill(pp.pinWasReset, {d: db.pinResets.join(', ')}))}</p>${db.pinResets.at(-1) !== new Date().toLocaleDateString('en-IN') ? `<button class="pill" id="wasme">${esc(pp.wasMe)}</button>` : ''}</div>` : ''}
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
-    ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
-    ${k && !first ? `<div class="row wrap"><button type="button" class="big" id="play">${esc(k.sit.done || k.sit.start ? pp.another : pp.done)}</button><button type="button" class="pill" id="end">${esc(pp.endNow)}</button></div>` : ''}
-    <div class="panel"><h2>${esc(pp.kids)}</h2>
-      ${db.kids.map(c => `<div class="kidcard${c === k ? ' on' : ''}"><div class="kidhead"><button type="button" class="kidpick" data-pick="${c.id}" aria-pressed="${c === k}"><span class="av">${esc(c.av)}</span><span><b>${esc(c.name || '…')}</b><small>${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</small></span></button>
+    ${k && !first ? `<div class="row wrap grownacts">${k.sit.done ? `<button type="button" class="pill big2" id="play">${esc(pp.another)}</button><button type="button" class="pill big2" id="end">${esc(pp.endNow)}</button>` : `<button type="button" class="big" id="play">${esc(pp.backToGame)}</button><button type="button" class="quiet" id="end">${esc(pp.endNow)}</button>`}</div>` : ''}
+    <div class="panel"><h2>${esc(pp.kids)}</h2>${db.kids.length > 1 && k ? `<p class="fine">${esc(pp.tapKid)}</p>` : ''}
+      ${db.kids.map(c => `<div class="kidcard${c === k ? ' on' : ''}"><div class="kidhead"><button type="button" class="kidpick" data-pick="${c.id}" aria-pressed="${c === k}"><span class="av">${esc(c.av)}</span><span><b>${esc(c.name || '…')}</b><small>${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</small>${c === k && db.kids.length > 1 ? `<small class="sel">✓ ${esc(pp.shownBelow)}</small>` : ''}</span></button>
         <button type="button" class="pill edit" data-edit="${c.id}" aria-label="Edit">✏️</button></div>
-        <div class="kidfoot"><details><summary>${esc(pp.progress)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}" aria-label="${esc(fill(pp.switchTo, {name: c.name || c.av}))}">▶ ${esc(pp.playShort)}</button>` : ''}</div></div>`).join('')}
-      <button type="button" class="big" id="add">${esc(pp.addKid)}</button></div>
-    ${k ? `<div class="panel"><h2>${esc(pp.playTime)}</h2><p class="fine">${esc(fill(pp.perKid, {name: k.name || k.av}))} ${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
+        <div class="kidfoot"><details><summary>${esc(pp.progressShort)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}">▶ ${esc(fill(pp.switchTo, {name: c.name || c.av}))}</button>` : ''}</div></div>`).join('')}
+      <button type="button" class="pill addkid" id="add">＋ ${esc(pp.addKid)}</button></div>
+    ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
+    ${k ? `<h3 class="divider">${esc(fill(pp.settingsFor, {name: k.name || k.av}))}</h3>
+    ${sec('play', pp.playPace, [fill(pp.sumRounds, {r: s.rounds}), fill(pp.sumSit, {n: s.sitMax}), (s.daily ? fill(pp.sumDaily, {n: s.daily}) : pp.sumNoLimit) + (over ? ' ⚠️ ' + pp.sumOver : ''), s.autoNext ? pp.sumAuto : '', s.slow ? pp.sumSlow : ''].filter(Boolean).join(' · '), `
+      <p class="fine">${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
       ${k.age < 2 ? `<p class="bubble soft">${esc(pp.under2)}</p>` : ''}
-      <p>${esc(pp.rounds)}</p><div class="row wrap">${[2, 4, 6, 8, 10, 12].map(r => opt('rounds', r, `${r} · ${fill(pp.aboutMin, {n: Math.round(r * 2.5)})}`, s.rounds)).join('')}</div>
-      <p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p><div class="row wrap">${[10, 15, 20, 30, 40, 60].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div>
-      <p>${esc(pp.daily)}</p><div class="row wrap">${[15, 30, 60, 90, 120, 150, 180, 0].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}</div><p class="fine">${esc(pp.dailyNote)}</p>
-      ${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('slow', pp.speed + ': ' + pp.slow, '', 'kid', s.slow)}
-      ${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
-      <p>${esc(pp.mealStep)}</p><div class="row wrap">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>
-      <p>🌙 ${esc(pp.bed)}</p><div class="row wrap">${BEDS.map(h => `<button type="button" class="pill${(s.bed || 0) === h ? ' on' : ''}" data-bed="${h}">${esc(h ? hourText(h) : pp.bedNone)}</button>`).join('')}</div><p class="fine">${esc(s.bed ? fill(pp.bedNote, {t: hourText(s.bed - 1)}) : pp.bedOff)}</p>
-      <button type="button" class="pill" id="reset">${esc(pp.resetToday)}</button></div>
-    <div class="panel"><h2>${esc(pp.region)}</h2><p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div></div>
-    <div class="panel"><h2>${esc(pp.voice)}</h2>${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
+      <p class="optlabel">${esc(pp.rounds)}</p><div class="row wrap opts">${[2, 4, 6, 8, 10, 12].map(r => opt('rounds', r, String(r), s.rounds)).join('')}</div><p class="fine">${esc(fill(pp.aboutMin, {n: Math.round(s.rounds * 2.5)}))}</p>
+      <p class="optlabel">${esc(pp.longestSit)}</p><div class="row wrap opts">${[10, 15, 20, 30, 40, 60].map(m => opt('sitMax', m, fill(pp.min, {n: m}), s.sitMax)).join('')}</div><p class="fine">${esc(fill(pp.sittingMax, {n: s.sitMax}))}</p>
+      <p class="optlabel">${esc(pp.daily)}</p><div class="row wrap opts">${[...dailyMain, ...(showMore || dailyMore.includes(s.daily) ? dailyMore : [])].map(m => opt('daily', m, m ? fill(pp.min, {n: m}) : pp.off, s.daily)).join('')}${showMore || dailyMore.includes(s.daily) ? '' : `<button type="button" class="pill quietpill" id="more">${esc(pp.more)}</button>`}</div>${over ? `<p class="fine">${esc(pp.dailyNote)}</p>` : ''}
+      <p class="optlabel">${esc(pp.breaksLabel)}</p>${yesno('breaks', pp.breaks, '', 'kid', s.breaks)}${yesno('autoNext', fill(pp.autoNext, {n: breakMin(k)}), '', 'kid', s.autoNext)}<p class="optlabel">${esc(pp.paceLabel)}</p>${yesno('slow', pp.slower, pp.slowerHelp, 'kid', s.slow)}
+      <p class="optlabel"></p><button type="button" class="pill" id="reset">${esc(pp.resetTodayLong)}</button>`)}
+    ${sec('meals', pp.mealsBed, [onOff(s.meal, pp.sumMealOn, pp.sumMealOff), s.bed ? fill(pp.sumBed, {t: hourText(s.bed)}) : pp.sumNoBed].join(' · '), `
+      ${yesno('meal', pp.mealtime, pp.mealtimeHelp, 'kid', s.meal)}
+      ${s.meal ? `<p class="optlabel">${esc(pp.mealStep)}</p><div class="row wrap opts">${[1, 2, 3].map(n => opt('mealStep', n, pp['step' + n], s.mealStep)).join('')}</div><p class="fine">${esc(pp.mealStepHelp)}</p>` : ''}
+      <p class="optlabel">🌙 ${esc(pp.bed)}</p><div class="row wrap opts">${BEDS.map(h => `<button type="button" class="pill${(s.bed || 0) === h ? ' on' : ''}" data-bed="${h}">${esc(h ? hourText(h) : pp.bedNone)}</button>`).join('')}</div><p class="fine">${esc(s.bed ? fill(pp.bedNote, {t: hourText(s.bed - 1)}) : pp.bedOff)}</p>`)}
+    ${sec('rewards', pp.rewardsFest, [onOff(s.scores, pp.sumStars, pp.sumNoStars), onOff(s.fest !== false, pp.sumFest, pp.sumNoFest)].join(' · '), `
+      ${yesno('scores', pp.scores, '', 'kid', s.scores)}${yesno('fest', pp.festivals, pp.festivalsHelp, 'kid', s.fest !== false)}`)}
+    <h3 class="divider">${esc(pp.forEveryone)}</h3>
+    ${sec('voice', pp.voiceSound, [onOff(g.voice, pp.sumVoice, pp.sumNoVoice), onOff(g.sound, pp.sumSound, pp.sumNoSound)].join(' · '), `
+      ${yesno('voice', pp.voice, '', 'all', g.voice)}${yesno('sound', pp.sound, '', 'all', g.sound)}
       ${window.CLIPS ? `<div class="row">${yesno('clips', pp.clips, pp.clipsHelp, 'all', g.clips !== false)}${LANG_ORDER.filter(c => Object.keys(CLIPS[c] || {}).length).map(c => `<button type="button" class="pill" data-rec="${c}" aria-label="${esc(pp.test + ': ' + pp.clips + ', ' + LANGS[c].name)}">▶ ${esc(LANGS[c].name)}</button>`).join('')}</div>` : ''}
-      <div id="voices">${voicePanel(pp)}</div></div>
-    <div class="panel"><h2>${esc(pp.tips)}</h2><ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><button type="button" class="pill" id="share">💌 ${esc(pp.share)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div></div>
+      <div id="voices">${voicePanel(pp)}</div>`)}
+    ${sec('region', pp.region, `${REGIONS[region()].flag} ${REGIONS[region()].name}`, `<p class="fine">${esc(pp.regionHelp)}</p><div class="row wrap">${REGION_ORDER.map(r => `<button type="button" class="pill${r === region() ? ' on' : ''}" data-region="${r}">${REGIONS[r].flag} ${esc(REGIONS[r].name)}</button>`).join('')}</div>`)}
+    ${sec('tips', pp.tips, '', `<ul class="tips">${T().tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`)}
+    ${sec('help', pp.helpMore, '', `<div class="row wrap"><button type="button" class="pill" id="guide">📖 ${esc(pp.guideShow)}</button><button type="button" class="pill" id="move">📲 ${esc(pp.move)}</button><button type="button" class="pill" id="share">💌 ${esc(pp.share)}</button><a class="pill" href="privacy.html">🔐 ${esc(pp.privacy)}</a><button type="button" class="pill" id="about">ℹ️ ${esc((ABOUT[kid()?.lang] || ABOUT.en).button)}</button></div>
+      <p class="fine">${esc(fill(pp.version, {v: CONFIG.version, d: CONFIG.date ? dateText(CONFIG.date) : ''}))}</p>${db.movedFrom ? `<p class="fine">${esc(fill(pp.movedHere, {d: dateText(db.movedFrom)}))}</p>` : ''}`)}
     ${first ? `<button type="button" class="big" id="play">${esc(pp.done)}</button>` : ''}` : ''}</section>`, 'grownups');
-  const again = () => parent(first);
+  $$('details.sec').forEach(d => d.addEventListener('toggle', () => { d.open ? openSecs.add(d.dataset.sec) : openSecs.delete(d.dataset.sec); }));
+  $('#more')?.addEventListener('click', () => { showMore = true; again(); });
+  const again = () => { const y = scrollY; parent(first); scrollTo(0, y); };
   $('#out')?.addEventListener('click', route);
   $('#add').onclick = () => editKid(newKid(), true);
   $$('[data-pick]').forEach(b => b.onclick = () => { db.now = b.dataset.pick; save(); applySettings(); again(); });
@@ -996,8 +1021,8 @@ function parent(first) {
   $$('[data-switch]').forEach(b => b.onclick = () => { db.now = b.dataset.switch; save(); applySettings(); home(); });
   $$('[data-kid]').forEach(b => b.onclick = () => { s[b.dataset.kid] = +b.dataset.val; s.auto = false; save(); applySettings(); again(); });
   $$('[data-bed]').forEach(b => b.onclick = () => { s.bed = +b.dataset.bed; delete k.late; save(); again(); }); // not a limit that follows the age, so the age limits still do
-  $$('[data-kidflag]').forEach(c => c.onchange = () => { s[c.dataset.kidflag] = c.checked; s.auto = false; save(); applySettings(); });
-  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); if (c.dataset.allflag === 'voice') { $('#voices').innerHTML = voicePanel(pp); wireVoices(pp); } });
+  $$('[data-kidflag]').forEach(c => c.onchange = () => { s[c.dataset.kidflag] = c.checked; s.auto = false; save(); applySettings(); again(); }); // redrawn, so the section's title line and what it shows follow
+  $$('[data-allflag]').forEach(c => c.onchange = () => { g[c.dataset.allflag] = c.checked; save(); applySettings(); again(); });
   wireVoices(pp); Voice.onVoices(() => { const box = $('#voices'); if (box && !box.contains(document.activeElement)) { box.innerHTML = voicePanel(pp); wireVoices(pp); } });
   $('#reset')?.addEventListener('click', () => { k.today = {d: today(), ms: 0}; k.sit = {done: 0, at: 0, start: 0}; save(); again(); });
   $('#play')?.addEventListener('click', () => { if (k) { db.now ??= k.id; kid().sit = {done: 0, at: 0, start: 0}; } if (db.kids.length > 1 && first) db.now = null; save(); route(); });

@@ -25,7 +25,10 @@ button:disabled{cursor:default}
 .bar>*{display:flex;align-items:center;gap:8px}
 .round{width:54px;height:54px;border-radius:50%;background:var(--card);font-size:26px;display:grid!important;place-items:center;box-shadow:0 4px 0 #0002;flex:none}
 .round:active{transform:translateY(2px)}
-.lock{height:44px;padding:0 12px;border-radius:22px;background:#fff8;font-size:18px;position:relative;overflow:hidden}
+.lock{height:52px;min-width:60px;padding:0 14px;border-radius:26px;background:#fff8;font-size:22px;position:relative;overflow:hidden}
+.holdtop{position:fixed;z-index:70;left:0;right:0;top:0;padding-top:env(safe-area-inset-top);pointer-events:none}
+.holdtop i{display:block;height:12px;background:#ffc93c;transform-origin:left;transform:scaleX(0);box-shadow:0 1px 4px #0003}
+.holdtop span{display:block;width:max-content;margin:78px auto 0;padding:6px 14px;border-radius:14px;background:#fff;color:#333;font-weight:700;font-size:16px;box-shadow:0 3px 12px #0003}
 .holdtip::before{content:"";position:absolute;top:-8px;right:var(--caret,24px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
 .holdtip{pointer-events:none;position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 62px);right:10px;max-width:min(78vw,320px);margin:0;padding:10px 14px;border-radius:14px;background:#fff;color:#333;box-shadow:0 4px 16px #0003;font-size:15px;line-height:1.35}
 .hold i{position:absolute;inset:0;background:#ffc93c;transform-origin:left;transform:scaleX(0);pointer-events:none}
@@ -193,15 +196,30 @@ input[type=password],input:not([type]),input[type=text]{font:inherit;font-size:1
 .sw input{width:26px;height:26px;flex:none;accent-color:var(--deep);margin-top:1px}
 .sw small{display:block;opacity:.75;font-size:14px}
 /* one card for each child in the grown-ups area: who, then Play and edit, then what they practised */
-.kidcard{border:2px solid #e2eae2;border-radius:18px;padding:6px 8px 4px;margin:10px 0;background:#fff}
+.kidcard{border:2px solid #e2eae2;border-radius:18px;padding:6px 8px 4px;margin:6px 0;background:#fff}
 .kidcard.on{border-color:var(--deep);box-shadow:inset 0 0 0 1px var(--deep)}
 .kidhead{display:flex;align-items:center;gap:6px}
 .kidpick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;padding:4px;border-radius:12px}
 .kidpick .av{font-size:30px;line-height:1;flex:none}
 .kidpick b{display:block;font-size:17px;overflow-wrap:anywhere}
 .kidpick small{display:block;font-size:14px;color:#5a6660}
-.kidcard.on .kidpick b::after{content:" ✓";color:var(--deep)}
+
 .kidhead .pill{flex:none;min-height:44px;padding:8px 12px}
+.sec{background:#fff;border:2px solid #e2eae2;border-radius:18px;margin:8px 0;padding:0 12px;width:100%;box-sizing:border-box;align-self:stretch;text-align:left}
+.sec>summary{list-style:none;cursor:pointer;min-height:52px;padding:10px 28px 10px 0;position:relative;display:flex;flex-direction:column;justify-content:center}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"⌄";position:absolute;right:4px;top:50%;transform:translateY(-60%);font-size:22px;font-weight:700;color:#5a6660;transition:transform .15s}
+.sec[open]>summary::after{transform:translateY(-30%) rotate(180deg)}
+.sec>summary b{font-size:17px}.sec>summary small{font-size:14px;color:#5a6660;overflow-wrap:anywhere}
+.secbody{padding:0 0 12px}
+.secbody .optlabel{margin:18px 0 6px;font-weight:700}
+.secbody .opts{justify-content:flex-start}
+.big2{flex:1 1 40%;min-height:52px;font-size:17px;font-weight:700}
+.divider{font-size:15px;margin:22px 4px 4px;color:#3d4a44;align-self:stretch;text-align:left}
+.kidpick small.sel{color:var(--deep);font-weight:700}
+.addkid{width:100%;margin-top:6px}
+.quietpill{background:transparent;border-color:#c9d6cc}
+.grownacts{align-items:center}
 .kidfoot{display:flex;align-items:flex-start;gap:8px;margin:10px 0 4px 4px}
 .kidfoot details{flex:1;min-width:0;font-size:15px;padding-top:10px}
 .kidfoot summary{list-style:none;cursor:pointer}.kidfoot summary::-webkit-details-marker{display:none}
@@ -393,3 +411,11 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 /* the end-of-play and bedtime screen in landscape: Mynu on the left, the words and the grown-ups button beside her */
 @media (orientation:landscape) and (max-height:500px){.screen.calm.end{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:16px;row-gap:8px;padding-bottom:12px}.screen.calm.end>.bar{grid-column:1/-1}.screen.calm.end>.moon{display:none}.screen.calm.end>.mynu{grid-column:1;grid-row:2/span 3;width:min(34vh,130px)}.screen.calm.end>:not(.bar,.mynu,.moon){grid-column:2}.screen.calm.end .bubble{font-size:18px;padding:8px 14px}}
 @media (max-height:600px) and (orientation:portrait){.screen.calm.end .moon{font-size:40px;margin:0}}
+.grown .sec{margin:0}.grown .screen,.screen.grown{gap:10px}.grown .kidcard{margin:0}.grown .kidfoot{margin:6px 0 2px 4px}.grown .divider{margin:10px 4px 0}
+.kidfoot summary{white-space:nowrap}
+.grown .secbody .fine,.grown .panel>.fine{text-align:left}
+.grown .kidfoot{justify-content:space-between;gap:12px}.grown .kidfoot .play{flex:0 1 auto;min-width:0;white-space:normal;text-align:center}
+.grown .bubble.soft{text-align:left}.grown .secbody .opts{gap:8px}
+.grownacts .big2{background:#fff;border:2px solid var(--deep);color:var(--deep);box-shadow:0 3px 0 #0001}
+.grown .kidfoot>details{flex:0 0 auto}
+.grown .kidfoot{flex-wrap:wrap}.grown .kidfoot>details[open]{flex:1 1 100%;min-width:0}.grown .kidfoot>details[open]~.play{margin-left:auto}

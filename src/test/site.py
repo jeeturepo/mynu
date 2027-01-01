@@ -43,7 +43,8 @@ def file_for(url):
     return p / 'index.html' if u.path.endswith('/') else p
 
 BANNED = [r'\bWHO\b', 'World Health', 'recommended by', 'approved by', 'endorsed', 'Credit Acceptance', r'<script[^>]+src=["\']?https?:', 'analytics.js', 'gtag', 'googletagmanager']
-pages = {HOME: 'index.html', HOME + 'parents/': 'parents/index.html', HOME + 'parents/hi/': 'parents/hi/index.html'}
+pages = {HOME: 'index.html', HOME + 'parents/': 'parents/index.html', HOME + 'parents/hi/': 'parents/hi/index.html',
+         HOME + 'share/': 'share/index.html', HOME + 'share/hi/': 'share/hi/index.html'}
 parsed = {}
 for url, rel in pages.items():
     f = site / rel
@@ -68,20 +69,35 @@ for url, rel in pages.items():
     if len(b) > 300_000: bad(rel, 'og:image is over 300 KB (WhatsApp may skip it):', len(b))
     for src in p.scripts:
         if src and urlparse(src).scheme: bad(rel, 'loads a script from elsewhere:', src)
-    if rel != 'index.html' and p.scripts: bad(rel, 'parents pages should have no scripts')
+    if rel.startswith('parents/') and p.scripts: bad(rel, 'parents pages should have no scripts')
+    if rel.startswith('share/') and [x for x in p.scripts if x not in ('share.js', '../share.js')]: bad(rel, 'share pages load only share.js:', p.scripts)
     for h in p.hrefs + p.imgs:   # every link on the site's own pages goes somewhere that exists
         if h.startswith(('mailto:', 'https://', 'http://')): continue
         t = urlparse(urljoin(url, h))
         if not file_for(f'https://mynu.in{t.path}').exists(): bad(rel, 'link to nowhere:', h)
 
 # hreflang: each parents page names both languages and x-default, and both pages agree
-a, b = parsed.get(HOME + 'parents/'), parsed.get(HOME + 'parents/hi/')
-want = {'en': HOME + 'parents/', 'hi': HOME + 'parents/hi/', 'x-default': HOME + 'parents/'}
-for p, name in ((a, 'parents'), (b, 'parents/hi')):
-    if p and p.alts != want: bad(name, 'hreflang', p.alts)
-if a and a.lang != 'en': bad('parents: lang', a.lang)
-if b and b.lang != 'hi': bad('parents/hi: lang', b.lang)
-if b and not re.search('[\u0900-\u097F]', b.meta.get('og:title', '')): bad('parents/hi: og:title is not in Hindi')
+for sec in ('parents', 'share'):
+    a, b = parsed.get(HOME + sec + '/'), parsed.get(HOME + sec + '/hi/')
+    want = {'en': HOME + sec + '/', 'hi': HOME + sec + '/hi/', 'x-default': HOME + sec + '/'}
+    for p, name in ((a, sec), (b, sec + '/hi')):
+        if p and p.alts != want: bad(name, 'hreflang', p.alts)
+    if a and a.lang != 'en': bad(sec, 'lang', a.lang)
+    if b and b.lang != 'hi': bad(sec + '/hi: lang', b.lang)
+    if b and not re.search('[\u0900-\u097F]', b.meta.get('og:title', '')): bad(sec + '/hi: og:title is not in Hindi')
+# the share pages: videos load only when played, and every wa.me link carries only the plain address
+for rel in ('share/index.html', 'share/hi/index.html'):
+    h = (site / rel).read_text() if (site / rel).exists() else ''
+    for v in re.findall(r'<video[^>]*>', h):
+        if 'preload="none"' not in v: bad(rel, 'a video loads before it is played:', v)
+    for w in re.findall(r'href="(https://wa\.me/[^"]*)"', h):
+        from urllib.parse import unquote
+        t = unquote(w.split('text=', 1)[1]) if 'text=' in w else ''
+        if 'mynu.in' not in t or re.search(r'utm_|\?ref=|fbclid', t): bad(rel, 'WhatsApp link without a plain mynu.in address:', t[:60])
+    for v in re.findall(r'<source src="([^"]+)"', h):
+        if not (site / Path(rel).parent / v).resolve().exists(): bad(rel, 'video file missing:', v)
+    for img in re.findall(r'<img [^>]*>', h):
+        if 'icon-192' not in img and 'loading="lazy"' not in img: bad(rel, 'picture not lazy-loaded:', img[:80])
 
 robots = (site / 'robots.txt').read_text() if (site / 'robots.txt').exists() else ''
 if 'Sitemap: https://mynu.in/sitemap.xml' not in robots or re.search(r'Disallow:\s*/\s*$', robots, re.M): bad('robots.txt', robots)
@@ -96,6 +112,8 @@ for u in locs + re.findall(r'href="(.*?)"', sm):
 files = json.loads(re.search(r'const FILES = (\{.*?\});', (site / 'sw.js').read_text()).group(1))
 for f in files:
     if f.startswith(('parents/', 'share/')) or f in ('robots.txt', 'sitemap.xml'): bad('sw.js saves a website-only file for offline:', f)
+for f in ('share/mynu-status-pictures.zip', 'share/flyers/flyer-hi-a4.pdf', 'share/status/en-1-home.png', 'share/share.js'):
+    if not (site / f).exists(): bad('missing', f)
 if 'index.html' not in files: bad('sw.js no longer saves index.html')
 
 print('\n'.join(problems) or f'Site check passed: {len(pages)} pages, previews, hreflang, robots.txt, sitemap.xml, nothing extra for offline')

@@ -269,7 +269,8 @@ function shareScreen(back, lc = kid()?.lang === 'hi' ? 'hi' : 'en') {
       <p class="bubble soft sharemsg" id="msg" lang="${lc}">${esc(msg)}</p>
       <div class="row wrap"><a class="big" id="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">💬 ${esc(pp.shareWa)}</a>
       ${navigator.share ? `<button type="button" class="pill" id="sh">📤 ${esc(pp.shareMore)}</button>` : ''}<button type="button" class="pill" id="cp">📋 ${esc(pp.shareCopy)}</button></div></div>
-    <div class="panel"><h2>${esc(pp.shareQr)}</h2><div class="qr">${Share.QR.replace('QR code for mynu.in', esc(pp.shareQrLabel))}</div><p class="fine">${esc(pp.shareQrHelp)}</p></div></section>`, 'grownups');
+    <div class="panel"><h2>${esc(pp.shareQr)}</h2><div class="qr">${Share.QR.replace('QR code for mynu.in', esc(pp.shareQrLabel))}</div><p class="fine">${esc(pp.shareQrHelp)}</p></div>
+    <div class="panel"><h2>${esc(pp.shareKit)}</h2><p>${esc(pp.shareKitHelp)}</p><a class="pill" href="${esc(Share.URL + 'share/' + (lc === 'hi' ? 'hi/' : ''))}" target="_blank" rel="noopener noreferrer">${esc(pp.shareKitOpen)} ↗</a></div></section>`, 'grownups');
   $('#out').onclick = back;
   $$('[data-sl]').forEach(b => b.onclick = () => shareScreen(back, b.dataset.sl));
   $('#sh')?.addEventListener('click', () => navigator.share({text: msg}).catch(() => {}));

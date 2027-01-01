@@ -41,10 +41,10 @@ def make(lang, fname):
     m = Image.new('L', (150, 150), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 149, 149), radius=34, fill=255); ic.putalpha(m)
     img.alpha_composite(ic, ((W - 150) // 2, 44))
     if lang == 'en':
-        title, tsize, lines = "Mynu's Garden", 78, [("Free games for ages 1½ to 13", 38), ("बच्चों के लिए मुफ़्त सीखने वाले खेल", 36)]
+        title, tsize, lines = "Mynu's Garden", 78, [("Free games for ages 2 to 13", 38), ("बच्चों के लिए मुफ़्त सीखने वाले खेल", 36)]
         chips = ["English + हिंदी", "Works offline", "No ads"]
     else:
-        title, tsize, lines = 'मैनू का बगीचा', 76, [('डेढ़ से 13 साल के बच्चों के लिए मुफ़्त खेल', 36), ('Free games in Hindi and English', 32)]
+        title, tsize, lines = 'मैनू का बगीचा', 76, [('2 से 13 साल के बच्चों के लिए मुफ़्त खेल', 36), ('Free games in Hindi and English', 32)]
         chips = ['हिंदी + English', 'बिना इंटरनेट भी', 'बिना विज्ञापन']
     # every line stays inside the centre square (x 300 to 900) that some apps crop the picture to
     for t, z in [(title, tsize)] + lines: assert width(d, t, z) <= 590, (t, width(d, t, z))

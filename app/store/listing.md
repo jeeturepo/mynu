@@ -49,6 +49,7 @@ MADE FOR FAMILIES
 • A profile for each child, each with their own limits and progress
 • English or Hindi for each child; money, names and numbers fit India, the US, the UK or the UAE
 • Move everything to a new phone with one file
+• Tell another family about Mynu with a ready message or a QR code, from the grown-ups area
 
 PRIVATE BY DESIGN
 No ads. No in-app purchases. No accounts. No tracking or analytics. Mynu's Garden never sends anything about your child anywhere, and it works with no internet at all.

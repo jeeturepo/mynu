@@ -955,6 +955,35 @@ function wireVoices(pp) {
   $$('[data-test]').forEach(b => b.onclick = () => hear(b.dataset.test));
   $$('[data-voice]').forEach(sel => sel.onchange = () => { db.set.voices = {...db.set.voices, [sel.dataset.voice]: sel.value || undefined}; if (!sel.value) delete db.set.voices[sel.dataset.voice]; save(); applySettings(); hear(sel.dataset.voice); });
 }
+// Putting Mynu on the home screen, told to grown-ups only: Android Chrome gives an Install button; iPhone needs Share, then Add to Home Screen
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const c = document.querySelector('.installcard'); if (c) c.outerHTML = installCard(P()); wireInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; db.installed = true; save(); document.querySelector('.installcard')?.remove(); });
+const inAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent);
+function installWay() {
+  if (standalone || db.installed) return '';
+  if (isIOS) return /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'iosOther' : 'ios';
+  if (/Android/.test(navigator.userAgent)) return inAppBrowser() ? 'androidApp' : installEvt ? 'button' : 'android';
+  return installEvt ? 'button' : '';
+}
+function installCard(pp) {
+  const way = installWay();
+  if (!way || (db.installLater || 0) > Date.now()) return '';
+  const steps = {ios: pp.installIos, iosOther: pp.installIosOther, android: pp.installAndroid, androidApp: pp.installAndroidApp, button: ''}[way];
+  // on iPhone the home-screen Mynu keeps its own garden, apart from Safari's, so a garden that already grew here is saved to a file first
+  const played = db.kids.some(c => c.stars || Object.keys(c.games || {}).length);
+  const ios = way === 'ios' || way === 'iosOther';
+  return `<div class="panel installcard"><p><b>📲 ${esc(pp.installTitle)}</b><br>${esc(ios ? pp.installWhyIos : pp.installWhy)}</p>
+    ${ios && played ? `<div class="installfirst"><p class="fine">${esc(pp.installIosMove)}</p><button type="button" class="pill installbtn" id="installmove">${esc(pp.installSaveFirst)}</button></div>` : ''}
+    ${steps ? `<ol class="installsteps">${steps.split('|').map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
+    ${ios && !played ? `<p class="fine">${esc(pp.installIosFirst)}</p>` : ''}
+    <div class="row wrap">${way === 'button' ? `<button type="button" class="pill installbtn" id="install">${esc(pp.installButton)}</button>` : ''}<button type="button" class="quiet" id="installlater">${esc(pp.installLater)}</button></div></div>`;
+}
+function wireInstall() {
+  $('#install')?.addEventListener('click', async () => { const e = installEvt; if (!e) return; installEvt = null; e.prompt(); try { const c = await e.userChoice; if (c.outcome === 'accepted') { db.installed = true; save(); } } catch {} const c = document.querySelector('.installcard'); if (c) c.outerHTML = installCard(P()); wireInstall(); });
+  $('#installmove')?.addEventListener('click', () => moveScreen(() => parent(false)));
+  $('#installlater')?.addEventListener('click', () => { db.installLater = Date.now() + 14 * 864e5; save(); document.querySelector('.installcard')?.remove(); });
+}
 const openSecs = new Set(); let showMore = false; // the grown-ups screen remembers which sections are open while the game is open
 function parent(first) {
   const g = db.set, pp = P(), k = kid() || db.kids[0], s = k?.set;
@@ -974,13 +1003,13 @@ function parent(first) {
     ${dayOver(k || {set: {daily: 0}, today: {}}) ? `<p class="bubble soft">${esc(pp.limitReached)}</p>` : ''}
     ${first ? `<p class="bubble">${esc(pp.firstRun)}</p>` : ''}
     ${k && !first ? `<div class="row wrap grownacts">${k.sit.done ? `<button type="button" class="pill big2" id="play">${esc(pp.another)}</button><button type="button" class="pill big2" id="end">${esc(pp.endNow)}</button>` : `<button type="button" class="big" id="play">${esc(pp.backToGame)}</button><button type="button" class="quiet" id="end">${esc(pp.endNow)}</button>`}</div>` : ''}
-    <div class="panel sharecard"><p><b>💌 ${esc(pp.shareCardTitle)}</b><br>${esc(pp.shareCardText)}</p><button type="button" class="pill sharebtn" id="share">${esc(pp.shareCardButton)}</button></div>
+    ${installCard(pp)}
+    <div class="panel sharecard${installCard(pp) ? ' small' : ''}"><p><b>💌 ${esc(pp.shareCardTitle)}</b><br><span class="sharetext">${esc(pp.shareCardText)}</span></p><button type="button" class="pill sharebtn" id="share">${esc(pp.shareCardButton)}</button></div>
     <div class="panel"><h2>${esc(pp.kids)}</h2>${db.kids.length > 1 && k ? `<p class="fine">${esc(pp.tapKid)}</p>` : ''}
       ${db.kids.map(c => `<div class="kidcard${c === k ? ' on' : ''}"><div class="kidhead"><button type="button" class="kidpick" data-pick="${c.id}" aria-pressed="${c === k}"><span class="av">${esc(c.av)}</span><span><b>${esc(c.name || '…')}</b><small>${esc(fill(pp.years, {n: c.age}))} · ${esc(LANGS[c.lang].name)}</small>${c === k && db.kids.length > 1 ? `<small class="sel">✓ ${esc(pp.shownBelow)}</small>` : ''}</span></button>
         <button type="button" class="pill edit" data-edit="${c.id}" aria-label="Edit">✏️</button></div>
         <div class="kidfoot"><details><summary>${esc(pp.progressShort)}</summary><p class="fine">${esc(fill(pp.today, {n: minutesToday(c)}))} · ⭐ ${c.stars} · ${esc(fill(pp.toSpend, {n: Shop.wallet(c)}))}</p>${unlockLog(c, pp)}<ul>${progress(c)}</ul></details>${db.kids.length > 1 ? `<button type="button" class="pill play" data-switch="${c.id}">▶ ${esc(fill(pp.switchTo, {name: c.name || c.av}))}</button>` : ''}</div></div>`).join('')}
       <button type="button" class="pill addkid" id="add">＋ ${esc(pp.addKid)}</button></div>
-    ${isIOS && !standalone ? `<p class="bubble soft">${esc(pp.iphone)}</p>` : ''}
     ${k ? `<h3 class="divider">${esc(fill(pp.settingsFor, {name: k.name || k.av}))}</h3>
     ${sec('play', pp.playPace, [fill(pp.sumRounds, {r: s.rounds}), fill(pp.sumSit, {n: s.sitMax}), (s.daily ? fill(pp.sumDaily, {n: s.daily}) : pp.sumNoLimit) + (over ? ' ⚠️ ' + pp.sumOver : ''), s.autoNext ? pp.sumAuto : '', s.slow ? pp.sumSlow : ''].filter(Boolean).join(' · '), `
       <p class="fine">${s.auto ? esc(fill(pp.ageDefaults, {n: k.age, r: s.rounds, d: s.daily})) : ''}</p>
@@ -1032,7 +1061,7 @@ function parent(first) {
   $$('[data-region]').forEach(b => b.onclick = () => { db.set.region = b.dataset.region; db.set.regionPicked = true; save(); again(); });
   $('#guide')?.addEventListener('click', () => { guideLang = kid()?.lang === 'hi' ? 'hi' : 'en'; guide(again); });
   $('#move')?.addEventListener('click', () => moveScreen(again));
-  $('#share')?.addEventListener('click', () => shareScreen(again));
+  $('#share')?.addEventListener('click', () => shareScreen(again)); wireInstall();
   $('#about')?.addEventListener('click', () => aboutScreen(again));
 }
 const AVATARS = ['🐯', '🐘', '🦚', '🐒', '🐰', '🦁', '🐼', '🐢', '🦋', '🐬'];

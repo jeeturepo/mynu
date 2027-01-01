@@ -421,3 +421,8 @@ a.pill{display:inline-flex;align-items:center;justify-content:center;color:inher
 .grown .kidfoot{flex-wrap:nowrap}.grown .kidfoot:has(>details[open]){flex-wrap:wrap}.grown .kidfoot>details[open]{flex:1 1 100%;min-width:0}.grown .kidfoot>details[open]~.play{margin-left:auto}
 .grown .sharecard{background:#fff4e0;border:2px solid #ffc93c;text-align:left}.grown .sharecard p{margin:0;font-size:16px}.grown .sharecard .big{align-self:stretch}
 .grown .sharecard .sharebtn{align-self:flex-start;background:#fff;border:2px solid var(--coral);color:#b8452a;font-weight:700;min-height:48px;padding:8px 18px;margin-top:4px}
+.grown .installcard{background:#e6f6ec;border:2px solid var(--deep);text-align:left}.grown .installcard p{margin:0;font-size:16px}.grown .installsteps{background:#fff;border-radius:12px;margin:0;padding:8px 10px 8px 30px;font-weight:600;font-size:15px}.grown .installsteps li{margin:2px 0}
+.grown .installbtn{background:#fff;border:2px solid var(--deep);color:var(--deep);font-weight:700;min-height:48px}
+.grown .sharecard.small{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}.grown .sharecard.small p{flex:1 1 60%}.grown .sharecard.small p br,.grown .sharecard.small p .sharetext{display:none}
+.grown .installfirst{background:#fff8e1;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.grown .installfirst .fine{margin:0;color:#3d4a44}
+.grown .installcard .fine{text-align:left;color:#3d4a44}

@@ -137,6 +137,7 @@ function check() {
       await pg.click('#forgot').catch(() => {}); await snap(`${lang} reset waiting`);
       await load(lang, 8); await pg.evaluate(() => window.__mynu.parent(false)); await snap(`${lang} grown-ups`);
       await pg.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); await new Promise(r => setTimeout(r, 200)); await snap(`${lang} grown-ups, all open`);
+      await pg.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => {}; e.userChoice = Promise.resolve({outcome: 'dismissed'}); dispatchEvent(e); }); await snap(`${lang} grown-ups with the home-screen card`);
       for (let c = 0; c < 6; c++) { await load(lang, 8); await pg.evaluate((lang, c) => { window.__mynu.guide(null, c); if (lang === 'hi' && document.querySelector('#gl')?.textContent.includes('हिन्दी')) document.querySelector('#gl').click(); }, lang, c); await snap(`${lang} guide card ${c + 1}`); }
       await load(lang, 8); await pg.evaluate(() => window.__mynu.moveScreen(() => {})); await snap(`${lang} move to another phone`);
       await load(lang, 8); await pg.evaluate(lang => window.__mynu.aboutScreen(() => {}, lang), lang); await snap(`${lang} about`);
